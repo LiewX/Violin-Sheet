@@ -15,9 +15,7 @@ Status overview. Scope is in [`docs/SPECS.md`](docs/SPECS.md); detailed work ite
 | 1. Annotation editing | Fixes from use (2026-11-27): toolbar keeps one width, palm rejection for navigation, strokes split at Page edges | Done | #23 toolbar, #24 palm rules, #25 strokes split at Page edges |
 | 1. Annotation editing | Symbols: fingerings | Done | #12: Edit mode (Symbol, Select, Eraser; Cover greyed until #18), mode switch and one-width bar across modes, fingerings 0–4 in Bravura, place/select/move/resize/erase with undo; Symbol table (DB v7). Next: #13 |
 | 1. Annotation editing | Fixes from the manual check (2026-11-28) | Done | #27 done: drag-to-place, Edit Lasso (move/delete several; recolour swatches in #14), side button erases Symbols, finger tap clears the selection. #28 done: palm window 0.15 s, the panel closes only on a pen touch or a navigating finger (a middle tap only closes it). #29 done: size circle under the hovering pen. #30 done: text-free panels, Restore confirmation, reorder feedback, mosaic Cover icon. Next: #13 |
-| 1. Annotation editing | Symbols: articulations | Not Started | — |
-| 1. Annotation editing | Symbols: bowings | Not Started | — |
-| 1. Annotation editing | Symbols: dynamic letters | Not Started | — |
+| 1. Annotation editing | Symbols: articulations, bowings, dynamic letters | Done | #13: tenuto, staccato, accent, fermata; down-bow, up-bow, retake (breath comma); pp–ff, sfz, fp, in Bravura, placed and edited like fingerings. Next: #14 Symbol colour |
 | 1. Annotation editing | Symbols: ties/slurs | Not Started | — |
 | 1. Annotation editing | Symbols: hairpins | Not Started | — |
 | 1. Annotation editing | Symbol scale (staff-line detection + overrides) | Not Started | — |

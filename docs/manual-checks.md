@@ -165,3 +165,9 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Holding a palette swatch in Settings vibrates, and the other swatches slide aside while dragging; on drop nothing jumps.
 - [ ] Cover icon in Edit mode looks like a mosaic.
 - [ ] Colour and size panels (Sheet and Settings) show only buttons.
+
+## Articulation, bowing and dynamic Symbols (#13)
+
+- [ ] Open the Symbol toolbar in each of the Articulation, Bowing and Dynamic groups. Check that every glyph is legible and the same size class as the neighbours, especially sfz, mf and fp.
+- [ ] Place a fermata, an up-bow and a retake comma. Check that they look right on a real score.
+- [ ] In the Dynamic group, single letters (p, f) look larger in the toolbar than two-letter ones (each glyph fills its button). Fine, or should they share one size?

@@ -126,12 +126,9 @@ private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: To
     }
 }
 
-/** A kind's accessible name: "Fingering 3" for Fingering3. */
-private val SymbolKind.label: String get() = name.replace(Regex("(\\D)(\\d)"), "$1 $2")
-
 /**
  * The group panel's content: the six groups as their printed representatives, the current one filled. A group with no
- * kinds yet (all but Fingering in #12) is greyed out. Choosing a group shows its Symbols and closes the panel.
+ * kinds yet (Slur and Hairpin until #16 and #17) is greyed out. Choosing a group shows its Symbols and closes the panel.
  */
 @Composable
 internal fun SymbolGroupPanel(tools: EditTools, onTools: (EditTools) -> Unit, panel: ToolPanelState) {

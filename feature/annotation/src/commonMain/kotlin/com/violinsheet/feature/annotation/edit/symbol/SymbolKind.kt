@@ -14,16 +14,43 @@ enum class SymbolShape { Glyph }
 
 /**
  * A Symbol that can be placed: its [stored] name (Symbol.kind), its [group], its SMuFL [codepoint] in Bravura and its
- * glyph [box] in staff spaces, y down, from the glyph origin.
+ * glyph [box] in staff spaces, y down, from the glyph origin; [label] is its accessible name in the toolbar.
  */
-enum class SymbolKind(val stored: String, val group: SymbolGroup, val codepoint: Int, val box: Rect, val shape: SymbolShape = SymbolShape.Glyph) {
-    // Boxes from Bravura 1.482, redist/Bravura.json -> glyphBBoxes (bBoxSW, bBoxNE), y flipped: left = SW.x,
-    // top = -NE.y, right = NE.x, bottom = -SW.y.
-    Fingering0("fingering.0", SymbolGroup.Fingering, 0xED10, Rect(0.08f, -1.004f, 0.94f, 0.004f)),
-    Fingering1("fingering.1", SymbolGroup.Fingering, 0xED11, Rect(0.08f, -1.016f, 0.548f, 0f)),
-    Fingering2("fingering.2", SymbolGroup.Fingering, 0xED12, Rect(0.08f, -1.012f, 0.888f, 0.012f)),
-    Fingering3("fingering.3", SymbolGroup.Fingering, 0xED13, Rect(0.08f, -1.008f, 0.82f, 0f)),
-    Fingering4("fingering.4", SymbolGroup.Fingering, 0xED14, Rect(0.08f, -1.012f, 0.864f, -0.004f)),
+enum class SymbolKind(
+    val stored: String,
+    val label: String,
+    val group: SymbolGroup,
+    val codepoint: Int,
+    val box: Rect,
+    val shape: SymbolShape = SymbolShape.Glyph,
+) {
+    // Boxes from Bravura 1.482 (the bundled OTF's version), glyph bounds in staff spaces (= Bravura.json
+    // glyphBBoxes), y flipped: left = SW.x, top = -NE.y, right = NE.x, bottom = -SW.y. [label] is the accessible name.
+    Fingering0("fingering.0", "Fingering 0", SymbolGroup.Fingering, 0xED10, Rect(0.08f, -1.004f, 0.94f, 0.004f)),
+    Fingering1("fingering.1", "Fingering 1", SymbolGroup.Fingering, 0xED11, Rect(0.08f, -1.016f, 0.548f, 0f)),
+    Fingering2("fingering.2", "Fingering 2", SymbolGroup.Fingering, 0xED12, Rect(0.08f, -1.012f, 0.888f, 0.012f)),
+    Fingering3("fingering.3", "Fingering 3", SymbolGroup.Fingering, 0xED13, Rect(0.08f, -1.008f, 0.82f, 0f)),
+    Fingering4("fingering.4", "Fingering 4", SymbolGroup.Fingering, 0xED14, Rect(0.08f, -1.012f, 0.864f, -0.004f)),
+
+    // The "Above" forms: the user places them where they want, nothing flips them.
+    ArticulationTenuto("articulation.tenuto", "Tenuto", SymbolGroup.Articulation, 0xE4A4, Rect(-0.004f, -0.192f, 1.352f, 0f)),
+    ArticulationStaccato("articulation.staccato", "Staccato", SymbolGroup.Articulation, 0xE4A2, Rect(0f, -0.336f, 0.336f, 0f)),
+    ArticulationAccent("articulation.accent", "Accent", SymbolGroup.Articulation, 0xE4A0, Rect(0f, -0.98f, 1.356f, -0.004f)),
+    ArticulationFermata("articulation.fermata", "Fermata", SymbolGroup.Articulation, 0xE4C0, Rect(0.012f, -1.316f, 2.42f, 0.012f)),
+
+    BowingDown("bowing.down", "Down-bow", SymbolGroup.Bowing, 0xE610, Rect(0f, -1.272f, 1.248f, 0f)),
+    BowingUp("bowing.up", "Up-bow", SymbolGroup.Bowing, 0xE612, Rect(0.004f, -1.98f, 0.996f, -0.004f)),
+    // SMuFL has no retake glyph; the conventional mark is a comma (breathMarkComma) above the staff.
+    BowingRetake("bowing.retake", "Retake", SymbolGroup.Bowing, 0xE4CE, Rect(0.004f, -1.004f, 0.608f, -0.008f)),
+
+    DynamicPP("dynamic.pp", "pp", SymbolGroup.Dynamic, 0xE52B, Rect(-0.328f, -1.096f, 2.912f, 0.568f)),
+    DynamicP("dynamic.p", "p", SymbolGroup.Dynamic, 0xE520, Rect(-0.356f, -1.096f, 1.464f, 0.568f)),
+    DynamicMP("dynamic.mp", "mp", SymbolGroup.Dynamic, 0xE52C, Rect(-0.08f, -1.096f, 3.3f, 0.568f)),
+    DynamicMF("dynamic.mf", "mf", SymbolGroup.Dynamic, 0xE52D, Rect(-0.08f, -1.724f, 3.272f, 0.66f)),
+    DynamicF("dynamic.f", "f", SymbolGroup.Dynamic, 0xE522, Rect(-0.564f, -1.776f, 1.456f, 0.608f)),
+    DynamicFF("dynamic.ff", "ff", SymbolGroup.Dynamic, 0xE52F, Rect(-0.54f, -1.776f, 2.44f, 0.608f)),
+    DynamicSfz("dynamic.sfz", "sfz", SymbolGroup.Dynamic, 0xE539, Rect(0f, -1.776f, 2.932f, 0.608f)),
+    DynamicFP("dynamic.fp", "fp", SymbolGroup.Dynamic, 0xE534, Rect(-0.564f, -1.776f, 2.476f, 0.608f)),
     ;
 
     /** This kind's glyph box on the Page: [box] × staff space × [scale], centred on ([x], [y]), Page points. */

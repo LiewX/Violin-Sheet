@@ -482,7 +482,7 @@ class SymbolEditingTest {
     }
 
     @Test fun anUnknownStoredKindIsNotShownAndNeverDeleted() = runTest {
-        symbolDao.rows += row(5, "dynamic.mf", 20f, 20f)
+        symbolDao.rows += row(5, "slur.plain", 20f, 20f)
         symbolDao.rows += row(6, "fingering.2", 20f, 20f)
         val vm = editing()
         assertEquals(listOf(6L), vm.symbols.value.map { it.id })
@@ -535,10 +535,10 @@ class SymbolEditingTest {
         assertTrue(vm.saveFailed.value)
     }
 
-    @Test fun fromStoredKnowsTheFiveFingeringsOnly() {
+    @Test fun fromStoredKnowsTheFiveFingerings() {
         assertEquals(SymbolKind.Fingering3, SymbolKind.fromStored("fingering.3"))
         assertNull(SymbolKind.fromStored("fingering.5"))
-        assertEquals(SymbolKind.entries, SymbolGroup.Fingering.kinds)
+        assertEquals(5, SymbolGroup.Fingering.kinds.size)
         assertTrue(SymbolGroup.Slur.kinds.isEmpty())
         // The group's box is a hand copy of Fingering 1's.
         assertEquals(SymbolKind.Fingering1.box, SymbolGroup.Fingering.representativeBox)

@@ -160,3 +160,5 @@ Status: **open**, **done** or **dropped**.
 | 95 | #29: Compose drops a repeated hover Enter and sends no Move for an unmoving hover, so injected hovers showed nothing at first | Note in `device-check`: a hover test sends Exit, Enter, then several moving Moves | open |
 | 96 | #29: A device test can't write screenshots into the repo; needed the app's external files dir and `adb pull` | Add a `device_test_files` helper or note the path in `device-check` | open |
 | 97 | #30: Tapping an already-selected size preset opens its panel on one tap; my first script tapped twice and closed it | note in device-check traps | open |
+| 98 | #13: `check-edit.sh` silently re-runs the 15-Symbol placement (about 2 min) when the test Sheet is empty, and the 120 s tool timeout pushes it into the background | Have one-step scripts print a "setting up" line, and use `run_in_background` for scripts that may run long | open |
+| 99 | #13: A placeholder kind name in an old test ("dynamic.mf") became valid when a later issue added it | Use clearly fake names such as "unknown.kind" for unknown-kind tests | open |
