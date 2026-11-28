@@ -27,10 +27,11 @@ class PalmGuardTest {
         assertTrue(guard.penSeenSince(gestureStartMillis = 10_000))
     }
 
-    @Test fun defaultWindowIs300Millis() {
+    @Test fun defaultWindowIs150Millis() {
         val guard = PalmGuard()
         guard.penSeen(10_000)
-        assertTrue(guard.isPalm(10_250))
-        assertFalse(guard.isPalm(10_350))
+        assertTrue(guard.isPalm(10_149))
+        assertFalse(guard.isPalm(10_150))
+        assertFalse(guard.isPalm(10_151))
     }
 }

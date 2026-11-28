@@ -77,7 +77,9 @@ class MainActivity : ComponentActivity() {
                             viewModel,
                             overlay = { placements -> AnnotationOverlay(annotations, placements) },
                             toolbar = { AnnotationBar(annotations, panel) },
-                            onFingerTap = { atEdge -> annotations.onFingerTap(atEdge) },
+                            // A middle tap with the panel open only closes it; the selection stays (SPECS: The panel).
+                            onFingerTap = { atEdge -> if (atEdge || !panel.fingerTapped()) annotations.onFingerTap(atEdge) },
+                            onFingerNavigate = { panel.fingerNavigated() },
                             modifier = Modifier.closesToolPanel(panel),
                         )
                     }

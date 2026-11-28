@@ -41,7 +41,7 @@ private val SCREEN_GUTTER = 16.dp
 
 /**
  * The open Sheet's toolbar wired to its [viewModel]: [BarLayout] with the current mode's region and panel content.
- * [panel] is shared with the screen, whose touches close it (closesToolPanel).
+ * [panel] is shared with the screen, whose pen touches and finger taps or page turns close it (see ToolPanelState).
  */
 @Composable
 fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState) {

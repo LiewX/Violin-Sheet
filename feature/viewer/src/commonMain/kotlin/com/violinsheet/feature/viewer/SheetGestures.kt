@@ -42,6 +42,12 @@ internal interface SheetGestureHandler {
      * before the edge tap's [turn].
      */
     fun tapped(atEdge: Boolean)
+
+    /**
+     * A finger gesture that isn't a palm navigates: told just before a [turn] (edge tap or flick), and once per gesture
+     * before the first [transform] of a pinch past [PinchGate]. A one-finger pan while zoomed doesn't count.
+     */
+    fun navigated()
 }
 
 /** Two or more fingers now: their [centroid] and [spread], and the [pan] and [zoom] factor since the last event. */
@@ -69,7 +75,9 @@ internal fun isCancel(changes: List<PointerInputChange>): Boolean =
 
 /**
  * Pinch zooms; one finger pans when zoomed; swipes (past the edge when zoomed) and edge taps turn the page. A finger
- * that is really a palm resting while writing does nothing: see [PalmGuard].
+ * that is really a palm resting while writing does nothing: see [PalmGuard]. Taps and navigating gestures are told to
+ * [SheetGestureHandler.tapped] and [SheetGestureHandler.navigated] (which close the panel above the toolbar) only
+ * after those palm rules, so a resting hand never closes it.
  */
 @Composable
 internal fun Modifier.sheetGestures(handler: SheetGestureHandler): Modifier {
@@ -99,6 +107,7 @@ internal fun Modifier.sheetGestures(handler: SheetGestureHandler): Modifier {
             var drag = Offset.Zero
             var overscroll = Offset.Zero
             var multiTouch = false
+            var pinched = false
             val gate = PinchGate(pinchCentreSlop, viewConfiguration.touchSlop)
             while (true) {
                 val event = awaitPointerEvent()
@@ -124,7 +133,10 @@ internal fun Modifier.sheetGestures(handler: SheetGestureHandler): Modifier {
                         down.position, drag, overscroll, zoomedAtStart, size.width.toFloat(), swipeDistance,
                         viewConfiguration.touchSlop, leftEdgeAtStart, rightEdgeAtStart, liftMillis - down.uptimeMillis,
                     )
-                    if (turn != 0) current.turn(turn)
+                    if (turn != 0) {
+                        current.navigated()
+                        current.turn(turn)
+                    }
                     return@awaitEachGesture
                 }
                 if (fingers.size > 1) {
@@ -132,6 +144,8 @@ internal fun Modifier.sheetGestures(handler: SheetGestureHandler): Modifier {
                     val pinch = pinchOf(fingers)
                     // A hand resting with two fingers that barely move does nothing: see PinchGate.
                     if (gate.shouldApply(fingers.map { it.id.value }.toSet(), pinch.spread, pinch.centroid)) {
+                        if (!pinched) current.navigated()
+                        pinched = true
                         current.transform(pinch.centroid, pinch.pan, pinch.zoom)
                     }
                 } else if (!multiTouch) {

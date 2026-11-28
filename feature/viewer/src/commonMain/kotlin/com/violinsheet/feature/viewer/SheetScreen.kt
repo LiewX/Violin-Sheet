@@ -51,6 +51,8 @@ private const val SETTLE_MILLIS = 150L
  * Reads one Sheet: one Page in portrait, two side by side in landscape, with pinch zoom. [overlay] draws Annotations
  * over the Pages, given where each shown Page is on screen; [toolbar] sits at the bottom edge. [onFingerTap] hears
  * each one-finger tap on the Sheet that isn't a palm, `atEdge` true for a Page-turn edge tap (told before it turns).
+ * [onFingerNavigate] hears each finger gesture, not a palm, that turns the Page (edge tap or flick) or first pinches
+ * past the threshold, before it does; the app closes the panel above the toolbar on it and on [onFingerTap].
  */
 @Composable
 fun SheetScreen(
@@ -58,6 +60,7 @@ fun SheetScreen(
     overlay: @Composable (List<PagePlacement>) -> Unit = {},
     toolbar: @Composable () -> Unit = {},
     onFingerTap: (atEdge: Boolean) -> Unit = {},
+    onFingerNavigate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val index by viewModel.pageIndex.collectAsState()
@@ -102,6 +105,8 @@ fun SheetScreen(
             }
 
             override fun tapped(atEdge: Boolean) = onFingerTap(atEdge)
+
+            override fun navigated() = onFingerNavigate()
 
             override fun turn(direction: Int) {
                 viewModel.turn(direction, spread)

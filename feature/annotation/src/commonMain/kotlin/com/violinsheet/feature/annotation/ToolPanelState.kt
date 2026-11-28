@@ -10,6 +10,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -43,8 +46,10 @@ fun InkTools.withColourSaved(panel: Panel, colour: Int): InkTools = when (panel)
 }
 
 /**
- * Which panel is open and the colour being picked in it, unsaved until Save. A touch anywhere outside the panel
- * closes it ([closesToolPanel]) and still does its job; tapping what opened a panel again closes it.
+ * Which panel is open and the colour being picked in it, unsaved until Save. A pen touch outside the panel
+ * ([closesToolPanel]), or a finger tap or navigating finger gesture on the Sheet ([fingerTapped], [fingerNavigated]),
+ * closes it and, except a finger tap in the middle, still does its job; a resting hand leaves it open. Tapping what
+ * opened a panel again closes it.
  */
 @Stable
 class ToolPanelState {
@@ -83,7 +88,33 @@ class ToolPanelState {
         open = null
     }
 
-    internal fun pressedAt(rootPoint: Offset) {
+    /**
+     * A finger tapped the Sheet (palm rules already applied by the viewer): closes an open panel and returns true, so
+     * the tap does nothing else (the selection stays); returns false when no panel was open.
+     */
+    fun fingerTapped(): Boolean {
+        if (open == null) return false
+        close()
+        return true
+    }
+
+    /** A finger turned the Page or pinched past the threshold (palm rules already applied by the viewer). */
+    fun fingerNavigated() = close()
+
+    /**
+     * A press event [changes] (positions relative to [closesToolPanel]'s node): a pen or eraser end going down outside
+     * the panel closes it, whatever else is down; a finger press never does. The gesture's first pointer forgets
+     * [dismissed], so a later tap on the button that opened the panel opens it again.
+     */
+    internal fun pressed(changes: List<PointerInputChange>) {
+        if (changes.count { it.pressed } == 1) dismissed = null
+        val pen = changes.firstOrNull { it.isPen() && it.changedToDown() } ?: return
+        pressedAt(origin + pen.position)
+    }
+
+    private fun PointerInputChange.isPen() = type == PointerType.Stylus || type == PointerType.Eraser
+
+    private fun pressedAt(rootPoint: Offset) {
         dismissed = null
         val shown = open ?: return
         if (bounds?.contains(rootPoint) == true) return
@@ -93,18 +124,16 @@ class ToolPanelState {
 }
 
 /**
- * Watches every touch on the screen it is set on, finger or pen, without taking it: a gesture's first touch outside
- * the open panel closes it, so a stroke, a toolbar button or a page turn still happens. A second pointer (a palm
- * landing while the pen works the panel) leaves it open.
+ * Watches every touch on the screen it is set on without taking it: the pen going down outside the open panel closes
+ * it, so the stroke or toolbar button still happens. Fingers never close it here (a resting hand must not): the
+ * viewer's finger gestures do, through [ToolPanelState.fingerTapped] and [ToolPanelState.fingerNavigated].
  */
 fun Modifier.closesToolPanel(panel: ToolPanelState): Modifier =
     onGloballyPositioned { panel.origin = it.positionInRoot() }.pointerInput(panel) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.type != PointerEventType.Press) continue
-                val pressed = event.changes.filter { it.pressed }
-                if (pressed.size == 1) panel.pressedAt(panel.origin + pressed.single().position)
+                if (event.type == PointerEventType.Press) panel.pressed(event.changes)
             }
         }
     }

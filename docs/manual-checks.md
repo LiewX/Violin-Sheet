@@ -140,3 +140,13 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 ## Ink eraser erases at the lift (fix after #27)
 
 - [ ] Ink mode, Eraser (and the side button): a quick swipe that ends right on a stroke erases it, in one Undo step.
+
+## Palm rules and panel closing (#28)
+
+- [ ] Palm then pen: rest the palm outside the open panel (it stays open), then touch the Page with the pen. The panel closes and the stroke is drawn.
+- [ ] Palm landing first, then the pen arriving while it rests: the panel stays open and the Page doesn't move.
+- [ ] Pinch past the threshold with a panel open: the panel closes on the pinch, which zooms. A light two-finger rest that doesn't pass the threshold leaves it open.
+- [ ] Right after lifting the pen, a finger flick to turn the Page feels responsive (0.15 s window), and a resting palm while writing still doesn't turn Pages.
+- [ ] With a lasso selection and the Lasso panel open, a finger tap in the middle only closes the panel. A second tap clears the selection.
+- [ ] A finger tap on a toolbar button (not the one that opened the panel) leaves the panel open. A pen tap on it closes the panel.
+- [ ] Two fingers (or a palm) landing first and pinching past the threshold, then the pen arriving: the zoom reverts but the panel stays closed (accepted, rare; say if it bothers you).
