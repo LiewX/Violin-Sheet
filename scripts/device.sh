@@ -9,8 +9,45 @@ adb() { "$ADB" "$@"; }
 
 install_app() { ./gradlew :androidApp:installDebug -q --console=plain 2>&1 | grep -vE "^\[=|^$|SDK XML|strip the following"; }
 
+# The user's screen settings, saved on the tablet by the first `dim` so any agent or session can `undim`.
+SCREEN_SAVED=/data/local/tmp/violinsheet-screen.txt
+
+# Keeps the screen on (the tablet has a PIN, so it must never sleep mid-check) at minimum brightness. Saves the
+# user's stay-awake, auto-brightness and brightness once; later calls keep that first saved copy.
+dim() {
+    # A brightness of 1 is our own dimming (the saved copy was lost): don't save it as the user's.
+    if ! adb shell "test -f $SCREEN_SAVED"; then
+        if [ "$(adb shell settings get system screen_brightness | tr -d '\r')" = 1 ]; then
+            echo "dim: brightness is already 1, so the user's screen settings are not saved; undim will do nothing" >&2
+        else
+            adb shell "echo \$(settings get global stay_on_while_plugged_in) \$(settings get system screen_brightness_mode) \$(settings get system screen_brightness) > $SCREEN_SAVED"
+        fi
+    fi
+    adb shell settings put global stay_on_while_plugged_in 3
+    adb shell settings put system screen_brightness_mode 0
+    adb shell settings put system screen_brightness 1
+}
+
+# Puts back what the first `dim` saved, then forgets it. Does nothing if nothing is saved. A saved copy that isn't
+# three values, each an integer or `null` (never set: deleted again), is left alone and reported.
+undim() {
+    local saved
+    saved=$(adb shell "cat $SCREEN_SAVED 2>/dev/null" | tr -d '\r')
+    [ -n "$saved" ] || return 0
+    if ! [[ "$saved" =~ ^(-?[0-9]+|null)\ (-?[0-9]+|null)\ (-?[0-9]+|null)$ ]]; then
+        echo "undim: unexpected saved screen settings '$saved' in $SCREEN_SAVED; restore them by hand" >&2
+        return 1
+    fi
+    set -- $saved
+    put_back_screen_value() { if [ "$3" = null ]; then adb shell settings delete "$1" "$2" >/dev/null; else adb shell settings put "$1" "$2" "$3"; fi; }
+    put_back_screen_value global stay_on_while_plugged_in "$1"
+    put_back_screen_value system screen_brightness_mode "$2"
+    put_back_screen_value system screen_brightness "$3"
+    adb shell rm -f "$SCREEN_SAVED"
+}
+
 launch() {
-    adb shell settings put global stay_on_while_plugged_in 3 # stay awake on AC/USB power while testing
+    dim # stay awake on AC/USB power while testing, dimmed
     adb shell am force-stop $APP
     adb logcat -c
     adb shell am start -n $APP/$APP.android.MainActivity >/dev/null

@@ -69,6 +69,7 @@ Issues run one at a time: there is one tablet, and the issues block each other.
    - the commit message lists each review section's findings by severity (e.g. "Spec: 0 blockers, 1 should-fix, 2 nits. Standards: …") and what was fixed, deferred or skipped,
    - update `PROGRESS.md`, and append the reports' manual checks and friction (already in the target format) to `docs/manual-checks.md` and `docs/workflow-ideas.md` with a shell extract (e.g. `sed -n '/^## Manual checks/,/^## /{/^## /!p}'`, which leaves out the headings), numbering the friction rows; check only the resulting `git diff` of those two files,
    - commit to `main` with `Closes #N`, then `git fetch` and, if origin moved, `git rebase origin/main` before the push. The orchestrator resolves a rebase conflict only in `docs/workflow-ideas.md`, `PROGRESS.md` or `docs/manual-checks.md` (appended rows, renumbering); a conflict in any other file: `git rebase --abort`, then stop and ask the user. A rebase that brought in code reruns the quick check (`CLAUDE.md` → Build & run) before the push. Then push,
+   - give the user their screen back: `source scripts/device.sh && undim` (a no-op when nothing is dimmed; catches a round that stopped before its own `undim`, and the orchestrator's own checks),
    - update the knowledge graph,
    - delete the issue's files in `handoffs/`,
    - check the session length (Models → Session length).
@@ -98,7 +99,7 @@ When the user asks before ending a session:
 
 1. **Token review.** Run `python -I scripts/agent-tokens.py` (no arguments: it reads this project's most recent session). It prints the main session's context and, per subagent, the starting context, tool output by tool, screenshots read and final context, without any content. Compare each part's final context with its plan's `## Size` estimate. Measure any workflow idea whose status says "measure at next cleanup" against its baseline (ideas 50/51: parts ≤150k, hand-backs under ~20k vs ~60k), then mark it done or reopen it. List each review's tier and its findings per section (Spec, Standards) by severity, from the commit messages. If a change reviewed at a lower tier (or not at all) later needed a fix that an Opus review would likely have caught, reopen idea 64. If a single review missed a problem that a split review would likely have caught, reopen idea 87 and propose to the user adding that area to Loop step 3's split list (grilled like any rule change). Then check each `CLAUDE.md` section and each doc agents load against which roles use it. Write the findings into `docs/workflow-ideas.md`, each with a concrete fix. A move into a skill, or any other rule change, is proposed to the user and grilled before it is written. If the script fails or finds no transcripts, say so in the cleanup message and skip this step rather than guess.
 2. **Workflow ideas.** Add what slowed the orchestration or caused mistakes, each with a concrete fix, and mark earlier ideas **done** or **dropped**. (Implementers' friction is copied in at each issue's commit.)
-3. Update `PROGRESS.md` and the memory.
+3. Update `PROGRESS.md` and the memory, and run `source scripts/device.sh && undim` if the tablet is connected.
 
 ## Handoff files
 

@@ -13,7 +13,8 @@ The tablet holds the user's own data (Sheets, Ink). Sheets 2 ("Test Etude", 1 Pa
 
 | Helper | Does |
 |---|---|
-| `install_app`, `launch` | Install the debug build; force-stop and start the app |
+| `install_app`, `launch` | Install the debug build; dim, force-stop and start the app |
+| `dim`, `undim` | Screen on at minimum brightness, saving the user's screen settings once; put them back |
 | `tap_text <label regex> [sleep]`, `type_into <field regex> <text>`, `has_text <regex>`, `ui` | Find and tap nodes through a uiautomator dump |
 | `db <sql>` | Run SQL against a copy of the app's database and print rows |
 | `check_db [sheet]` | Strokes per Sheet; with a Sheet id, one decoded line per stroke (id, page, tool, size, n, first/last point, centroid, box) |
@@ -29,7 +30,7 @@ The tablet holds the user's own data (Sheets, Ink). Sheets 2 ("Test Etude", 1 Pa
 | `ok`, `fail`, `finish`, `expect <label> <actual> <expected>` | PASS/FAIL tally in the calling shell (not in a subshell or pipe); `finish` prints `PASS` or `FAIL: n failed` and returns non-zero on a fail; `expect` fails on an empty actual |
 | `guard_start <sheet>…`, `guard_end <sheet>…` | Save, then check, each user's Sheet's stroke ids (`$IDS_DIR/ids-<sheet>.txt`) with ok/fail |
 
-`launch` also sets `stay_on_while_plugged_in 3`, so the tablet stays awake while testing.
+`launch` also runs `dim`: the tablet stays awake (`stay_on_while_plugged_in 3`; it has a PIN, so it must never sleep mid-check) at minimum brightness. The first `dim` saves the user's stay-awake, auto-brightness and brightness on the tablet (`/data/local/tmp/violinsheet-screen.txt`); `undim` puts them back and deletes the file. Screenshots and `pixels` are unaffected (they read the rendered frame).
 
 - **Pen strokes:** `stroke` (built on `input stylus motionevent DOWN|MOVE|UP x y`) draws any polyline with tool type STYLUS; `input stylus swipe` only draws straight lines. Fingers: `adb shell input touchscreen tap|swipe`.
 - **Gestures `adb shell input` can't do** (pinch, multi-finger, the S Pen side button) go in a UiAutomator test under `androidApp/src/androidTest`, run with `device_test`. `sendevent` is blocked by SELinux.
@@ -37,7 +38,7 @@ The tablet holds the user's own data (Sheets, Ink). Sheets 2 ("Test Etude", 1 Pa
 
 ## One script per tablet step
 
-Each tablet step in the plan's Verify section becomes one script, `handoffs/<N>-evidence/check-<step>.sh`, written once with Write and rerun after every fix. It sources `scripts/device.sh`, first sets up the state it needs (`restore_settings handoffs/<N>-evidence/settings-baseline.txt`, which relaunches the app, then open the step's Sheet), so the scripts run in any order and rerun cleanly; it never touches the user's Ink. The script then takes a fresh Ink-id baseline (`rm -f <ids file>; ids_same <ids file>`, since the user may have drawn since the last run), does the input, appends `check_db <test sheet>` under a `== <step> <time>` heading to `db.txt`, ends with `ids_same <ids file>` (only this one decides PASS/FAIL for the user's Ink), and prints one `PASS`/`FAIL <why>` line plus the summary. On FAIL, read the last section for that step in `db.txt`, not the screen. `stroke` runs one `input` process per point (~100–300 ms each), so don't check anything that depends on stroke speed or pressure with it. Record the user's Sheets' stroke counts at the start of the run: the user draws between rounds, so a plan never gives them as numbers. Only the implementer writes the Settings baseline file: `save_settings` into it once at the start of each round (fresh each round, so Settings the user changed in between are kept), and `restore_settings` from it once more at the end of the round; a script never saves it.
+Each tablet step in the plan's Verify section becomes one script, `handoffs/<N>-evidence/check-<step>.sh`, written once with Write and rerun after every fix. It sources `scripts/device.sh`, first sets up the state it needs (`restore_settings handoffs/<N>-evidence/settings-baseline.txt`, which relaunches the app, then open the step's Sheet), so the scripts run in any order and rerun cleanly; it never touches the user's Ink. The script then takes a fresh Ink-id baseline (`rm -f <ids file>; ids_same <ids file>`, since the user may have drawn since the last run), does the input, appends `check_db <test sheet>` under a `== <step> <time>` heading to `db.txt`, ends with `ids_same <ids file>` (only this one decides PASS/FAIL for the user's Ink), and prints one `PASS`/`FAIL <why>` line plus the summary. On FAIL, read the last section for that step in `db.txt`, not the screen. `stroke` runs one `input` process per point (~100–300 ms each), so don't check anything that depends on stroke speed or pressure with it. Record the user's Sheets' stroke counts at the start of the run: the user draws between rounds, so a plan never gives them as numbers. Only the implementer writes the Settings baseline file: `save_settings` into it once at the start of each round (fresh each round, so Settings the user changed in between are kept), and `restore_settings` from it once more at the end of the round, followed by `undim` (the round's last tablet command, so the user gets their screen back); a script never saves it and never runs `undim`.
 
 ## Checking without reading images
 
