@@ -150,3 +150,12 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] With a lasso selection and the Lasso panel open, a finger tap in the middle only closes the panel. A second tap clears the selection.
 - [ ] A finger tap on a toolbar button (not the one that opened the panel) leaves the panel open. A pen tap on it closes the panel.
 - [ ] Two fingers (or a palm) landing first and pinching past the threshold, then the pen arriving: the zoom reverts but the panel stays closed (accepted, rare; say if it bothers you).
+
+## Size cursor on hover (#29)
+
+- [ ] Hover the S Pen over a Page in Ink mode with the Pen: a small circle under the tip matches the stroke width drawn at the current zoom, and it grows when you zoom in.
+- [ ] Hold the side button while hovering: the circle becomes eraser-sized; release it and it switches back (after a small move).
+- [ ] The circle goes when the pen leaves hover range, with the Lasso, and in Edit and Text mode; switching mode while hovering leaves none behind.
+- [ ] Samsung's own pointer dot does not show on top of the circle (if it does, say so).
+- [ ] Hover from the Page onto the toolbar or an open panel: the circle goes.
+- [ ] A resting palm while the pen hovers shows no circle.

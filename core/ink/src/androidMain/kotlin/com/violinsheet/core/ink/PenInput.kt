@@ -4,6 +4,7 @@ import android.view.View
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
@@ -39,7 +40,7 @@ internal fun Modifier.penInput(state: InkLayerState, hostView: View): Modifier =
         // The eraser erases on whichever Page it is over; between Pages it erases nothing.
         fun eraseAt(position: Offset) {
             val page = state.pageAt(position)
-            state.eraserCircle = page?.let { position to erasing!!.size / 2 * it.scale }
+            state.sizeCircle = page?.let { position to erasing!!.size / 2 * it.scale }
             if (page != null) state.erase.eraseAt(page.pageIndex, page.toPage(position)) else state.erase.eraserOffPage()
         }
         // Every point of a pen event, its batched history first; used on moves and on the lift.
@@ -49,7 +50,7 @@ internal fun Modifier.penInput(state: InkLayerState, hostView: View): Modifier =
         }
         fun endErase(cancelled: Boolean) {
             erasing = null
-            state.eraserCircle = null
+            state.sizeCircle = null
             state.erase.endErase(cancelled)
         }
         try {
@@ -59,8 +60,18 @@ internal fun Modifier.penInput(state: InkLayerState, hostView: View): Modifier =
                 for (change in event.changes) {
                     if (change.type != PointerType.Stylus) continue
                     val current = stroke
+                    val idle = current == null && erasing == null && !lasso.lassoing && lasso.dragPage == null
                     when {
+                        !change.pressed && idle -> {
+                            // Hovering: the circle shows what the pen would draw or erase here.
+                            val page = if (event.type == PointerEventType.Exit) null else state.pageAt(change.position)
+                            val radius = page?.let {
+                                sizeCursorRadius(state.tool, state.eraser, event.isEraseHeld(), it.scale)
+                            }
+                            state.sizeCircle = radius?.let { change.position to it }
+                        }
                         change.pressed && !change.previousPressed -> {
+                            state.sizeCircle = null
                             // A gesture still open means its lift was lost: drop a stroke rather than block the pen;
                             // keep what an erase did.
                             current?.let {
@@ -160,6 +171,8 @@ internal fun Modifier.penInput(state: InkLayerState, hostView: View): Modifier =
                 }
             }
         } finally {
+            // The modifier leaves on a mode switch: no circle stays behind.
+            state.sizeCircle = null
             // Leaving the screen mid-stroke: drop the unfinished stroke rather than keep half of it. Mid-erase: keep
             // what was erased, as one undo step.
             stroke?.let {

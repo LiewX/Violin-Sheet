@@ -41,8 +41,8 @@ internal class InkLayerState(
     val handedOver = mutableMapOf<InProgressStrokeId, List<Long>>()
     val wetStrokes = mutableMapOf<InProgressStrokeId, WetStroke>()
 
-    // The eraser circle on screen (centre, radius) while erasing.
-    var eraserCircle by mutableStateOf<Pair<Offset, Float>?>(null)
+    // The size circle on screen (centre, radius): under the hovering pen, and while erasing.
+    var sizeCircle by mutableStateOf<Pair<Offset, Float>?>(null)
 
     // The lasso being drawn: its Page and its points in that Page's coordinates, so a zoom mid-lasso keeps it in place.
     var lassoPage by mutableStateOf<Int?>(null)

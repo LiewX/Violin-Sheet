@@ -91,7 +91,7 @@ actual fun InkLayer(
         }
         // Its own Canvas, so moving the circle doesn't redraw the strokes.
         Canvas(Modifier.fillMaxSize()) {
-            state.eraserCircle?.let { (center, radius) ->
+            state.sizeCircle?.let { (center, radius) ->
                 drawCircle(Color.White, radius, center, style = Outline(width = 3f))
                 drawCircle(Color.DarkGray, radius, center, style = Outline(width = 1.5f))
             }
