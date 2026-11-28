@@ -14,7 +14,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,11 +33,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.violinsheet.core.data.settings.SizePresetsSetting
 import com.violinsheet.feature.settings.ColourPicker
 import com.violinsheet.feature.settings.StepSlider
 import com.violinsheet.feature.settings.SwitchRow
-import com.violinsheet.feature.settings.formatPoints
 
 /**
  * The panel above the toolbar, never a dialog, showing the open [Panel] through [content] (the mode's panel content:
@@ -77,16 +74,12 @@ internal fun InkPanel(open: Panel, panel: ToolPanelState, tools: InkTools, onToo
 private val PanelWidth = 320.dp
 
 @Composable
-private fun PanelLabel(text: String) =
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-
-@Composable
 private fun ColourPanel(panel: ToolPanelState, open: Panel, tools: InkTools, onTools: (InkTools) -> Unit) {
     val factory = factoryColours(tools.chosen)
-    PanelLabel(if (open is Panel.EditColour) "Editing: ${colourName(open.argb, factory).lowercase()}" else "Add ${tools.chosen.name.lowercase()} colour")
-    ColourPicker(panel.draft, { panel.draft = it })
+    // The panel's name for TalkBack, in place of the visible title it no longer shows.
+    val title = if (open is Panel.EditColour) "Editing: ${colourName(open.argb, factory).lowercase()}" else "Add ${tools.chosen.name.lowercase()} colour"
+    ColourPicker(panel.draft, { panel.draft = it }, Modifier.semantics { contentDescription = title })
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Factory", style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(54.dp))
         factory.forEach { (name, argb) ->
             Box(
                 Modifier.size(28.dp).clip(CircleShape).background(Color(argb))
@@ -108,7 +101,6 @@ private fun ColourPanel(panel: ToolPanelState, open: Panel, tools: InkTools, onT
 private fun PresetPanel(panel: ToolPanelState, index: Int, tools: InkTools, onTools: (InkTools) -> Unit, onToolsLive: (InkTools) -> Unit) {
     val setting = sizesSetting(tools.chosen) ?: return
     val size = tools.chosenSizes[index]
-    PanelLabel("Editing: ${SizePresetsSetting.NAMES[index]} preset")
     // The slider let go, or the panel closed mid-drag (a touch outside, a tool switch): the three re-sort.
     val chosen = tools.chosen
     val latestTools by rememberUpdatedState(tools)
@@ -136,6 +128,5 @@ private fun PresetPanel(panel: ToolPanelState, index: Int, tools: InkTools, onTo
             modifier = Modifier.weight(1f).semantics { contentDescription = "Size" },
             onValueChangeFinished = finish,
         )
-        Text("${formatPoints(size)} ${setting.unit}", style = MaterialTheme.typography.bodyMedium)
     }
 }

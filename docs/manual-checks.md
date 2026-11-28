@@ -159,3 +159,9 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Samsung's own pointer dot does not show on top of the circle (if it does, say so).
 - [ ] Hover from the Page onto the toolbar or an open panel: the circle goes.
 - [ ] A resting palm while the pen hovers shows no circle.
+
+## Panel and Settings polish (#30)
+
+- [ ] Holding a palette swatch in Settings vibrates, and the other swatches slide aside while dragging; on drop nothing jumps.
+- [ ] Cover icon in Edit mode looks like a mosaic.
+- [ ] Colour and size panels (Sheet and Settings) show only buttons.

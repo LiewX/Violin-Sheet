@@ -68,7 +68,6 @@ internal fun SizePresetEditor(setting: SizePresetsSetting, store: SettingsStore)
         }
         val i = open ?: return@Column
         Row(Modifier.widthIn(max = 720.dp).padding(start = 162.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Editing: ${SizePresetsSetting.NAMES[i]} preset", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             StepSlider(
                 value = sizes[i],
                 range = setting.range,
@@ -85,7 +84,7 @@ internal fun SizePresetEditor(setting: SizePresetsSetting, store: SettingsStore)
                     open = settled.indexOf(i)
                     store.set(setting, settled.sizes)
                 },
-                modifier = Modifier.weight(1f).semantics { contentDescription = "${setting.title} slider" },
+                modifier = Modifier.weight(1f).semantics { contentDescription = "${setting.title} slider, ${SizePresetsSetting.NAMES[i]} preset" },
             )
         }
     }

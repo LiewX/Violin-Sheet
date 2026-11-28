@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.violinsheet.core.data.settings.PaletteSetting
 import com.violinsheet.core.data.settings.SettingsStore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -69,6 +71,14 @@ internal fun PaletteEditor(setting: PaletteSetting, store: SettingsStore, snackb
     val scope = rememberCoroutineScope()
     var panel by remember { mutableStateOf<ColourPanel?>(null) }
     val drag = remember { SwatchDrag() }
+    // A drop waits for the reordered colours before the drag state goes, so the row doesn't flash the old order.
+    LaunchedEffect(edit.colours) { drag.clear() }
+    LaunchedEffect(drag.dropped) {
+        if (drag.dropped) {
+            delay(1000) // The move never arrived (a failed save): let go anyway.
+            drag.clear()
+        }
+    }
 
     fun save(new: PaletteEdit) {
         if (new != latest) store.set(setting, new.colours)
@@ -144,12 +154,10 @@ private fun ColourEditPanel(
     onDelete: (() -> Unit)?,
 ) {
     var draft by remember(label, start) { mutableStateOf(start) }
-    Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 2.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 2.dp, modifier = Modifier.semantics { contentDescription = label }) {
         Column(Modifier.padding(16.dp).width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             ColourPicker(draft, { draft = it })
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Factory", style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(54.dp))
                 factory.forEach { argb ->
                     Box(
                         Modifier.size(28.dp).clip(CircleShape).background(Color(argb))

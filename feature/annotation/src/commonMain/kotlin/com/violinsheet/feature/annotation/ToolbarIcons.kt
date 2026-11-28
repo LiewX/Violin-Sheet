@@ -78,8 +78,11 @@ internal val TextModeIcon = icon(
         "c-2,0 -2.7,1 -3,2.8H4Z",
 )
 
-// A filled rectangle, for the Cover tool.
-internal val CoverIcon = icon("Cover", "M4,6h16v12H4Z")
+// A 4x4 checker mosaic, for the Cover tool.
+internal val CoverIcon = icon(
+    "Cover",
+    "M4,4h4v4H4ZM12,4h4v4h-4ZM8,8h4v4H8ZM16,8h4v4h-4ZM4,12h4v4H4ZM12,12h4v4h-4ZM8,16h4v4H8ZM16,16h4v4h-4Z",
+)
 
 // Material "layers": two stacked sheets.
 internal val LayersIcon = icon(

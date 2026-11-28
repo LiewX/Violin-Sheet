@@ -1,5 +1,6 @@
 package com.violinsheet.feature.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +24,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -92,20 +96,32 @@ fun SettingsScreen(registry: SettingsRegistry, store: SettingsStore, onBack: () 
 @Composable
 private fun RestoreDefaultsButton(settings: List<Setting<*>>, store: SettingsStore) {
     val scope = rememberCoroutineScope()
-    OutlinedButton(
-        onClick = {
-            scope.launch {
-                settings.forEach { setting ->
-                    when (setting) {
-                        is PaletteSetting -> store.set(setting, PaletteEdit(store.observe(setting).first()).restored(setting.default).colours)
-                        is SizePresetsSetting -> store.set(setting, setting.default)
-                        else -> Unit
+    var confirming by remember { mutableStateOf(false) }
+    if (!confirming) {
+        OutlinedButton(onClick = { confirming = true }, modifier = Modifier.padding(16.dp, 12.dp)) {
+            Text("Restore default palettes and presets")
+        }
+        return
+    }
+    Row(Modifier.padding(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Restore?", style = MaterialTheme.typography.bodyLarge)
+        TextButton(onClick = { confirming = false }) { Text("Cancel") }
+        Button(
+            onClick = {
+                confirming = false
+                scope.launch {
+                    settings.forEach { setting ->
+                        when (setting) {
+                            is PaletteSetting -> store.set(setting, PaletteEdit(store.observe(setting).first()).restored(setting.default).colours)
+                            is SizePresetsSetting -> store.set(setting, setting.default)
+                            else -> Unit
+                        }
                     }
                 }
-            }
-        },
-        modifier = Modifier.padding(16.dp, 12.dp),
-    ) { Text("Restore default palettes and presets") }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+        ) { Text("Restore") }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // SegmentedButton

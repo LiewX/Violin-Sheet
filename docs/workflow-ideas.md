@@ -159,3 +159,4 @@ Status: **open**, **done** or **dropped**.
 | 94 | #28: `ui` shows the selection controls whether or not there is a selection; only the IconButton's `enabled` one line above tells them apart | Add an `enabled_of <desc>` helper to device.sh (the one in handoffs/28-evidence/common.sh) | open |
 | 95 | #29: Compose drops a repeated hover Enter and sends no Move for an unmoving hover, so injected hovers showed nothing at first | Note in `device-check`: a hover test sends Exit, Enter, then several moving Moves | open |
 | 96 | #29: A device test can't write screenshots into the repo; needed the app's external files dir and `adb pull` | Add a `device_test_files` helper or note the path in `device-check` | open |
+| 97 | #30: Tapping an already-selected size preset opens its panel on one tap; my first script tapped twice and closed it | note in device-check traps | open |
