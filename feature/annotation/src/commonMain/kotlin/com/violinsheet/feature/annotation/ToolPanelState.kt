@@ -33,6 +33,9 @@ sealed interface Panel {
 
     /** Edit mode's six Symbol groups: opened by the Symbol slot's group switch. */
     data object SymbolGroup : Panel
+
+    /** Edit mode's Symbol palette: opened by the Symbol tool's colour swatch. Its picker is [AddColour] or [EditColour]. */
+    data object SymbolPalette : Panel
 }
 
 /**
@@ -42,7 +45,7 @@ sealed interface Panel {
 fun InkTools.withColourSaved(panel: Panel, colour: Int): InkTools = when (panel) {
     is Panel.EditColour -> withColourReplaced(panel.argb, colour)
     Panel.AddColour -> withColourAdded(colour)
-    Panel.Lasso, is Panel.EditPreset, Panel.SymbolGroup -> this
+    Panel.Lasso, is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette -> this
 }
 
 /**

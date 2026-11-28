@@ -64,20 +64,27 @@ internal fun InkPanel(open: Panel, panel: ToolPanelState, tools: InkTools, onToo
         Panel.Lasso -> SwitchRow(InkSettings.includePartlyEnclosed.title, tools.includePartlyEnclosed, modifier = Modifier.width(PanelWidth)) {
             onTools(tools.copy(includePartlyEnclosed = it))
         }
-        Panel.AddColour, is Panel.EditColour -> ColourPanel(panel, open, tools, onTools)
+        Panel.AddColour, is Panel.EditColour -> {
+            val factory = factoryColours(tools.chosen)
+            val name = tools.chosen.name.lowercase()
+            ColourPanel(panel, open, name, factory) { onTools(tools.withColourSaved(open, it)) }
+        }
         is Panel.EditPreset -> PresetPanel(panel, open.index, tools, onTools, onToolsLive)
-        Panel.SymbolGroup -> Unit // Edit mode's; switching mode closes the panel.
+        Panel.SymbolGroup, Panel.SymbolPalette -> Unit // Edit mode's; switching mode closes the panel.
     }
 }
 
 /** The size slider's and the lasso switch's panel width. */
 private val PanelWidth = 320.dp
 
+/**
+ * The colour picker for a Palette of [what] ("pen", "symbol"), [open] being [Panel.AddColour] or [Panel.EditColour], with
+ * the [factory] colours to jump to; Save passes the picked colour to [onSave] and closes the panel.
+ */
 @Composable
-private fun ColourPanel(panel: ToolPanelState, open: Panel, tools: InkTools, onTools: (InkTools) -> Unit) {
-    val factory = factoryColours(tools.chosen)
+internal fun ColourPanel(panel: ToolPanelState, open: Panel, what: String, factory: List<NamedColour>, onSave: (Int) -> Unit) {
     // The panel's name for TalkBack, in place of the visible title it no longer shows.
-    val title = if (open is Panel.EditColour) "Editing: ${colourName(open.argb, factory).lowercase()}" else "Add ${tools.chosen.name.lowercase()} colour"
+    val title = if (open is Panel.EditColour) "Editing: ${colourName(open.argb, factory).lowercase()}" else "Add $what colour"
     ColourPicker(panel.draft, { panel.draft = it }, Modifier.semantics { contentDescription = title })
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         factory.forEach { (name, argb) ->
@@ -91,7 +98,7 @@ private fun ColourPanel(panel: ToolPanelState, open: Panel, tools: InkTools, onT
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         TextButton(onClick = panel::close) { Text("Cancel") }
         Button(onClick = {
-            onTools(tools.withColourSaved(open, panel.draft))
+            onSave(panel.draft)
             panel.close()
         }) { Text("Save") }
     }

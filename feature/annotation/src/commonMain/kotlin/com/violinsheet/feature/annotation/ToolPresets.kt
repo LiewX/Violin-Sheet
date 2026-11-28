@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,6 +62,52 @@ internal fun sizesSetting(chosen: ToolChoice): SizePresetsSetting? = when (chose
     ToolChoice.Lasso -> null
 }
 
+/**
+ * The scrolling swatches of a [name]d palette ("pen", "symbol"), the [current] one ringed, then + Add colour. Tapping the
+ * current one opens the panel to edit it; another calls [onPick]. + Add colour starts from the current colour.
+ */
+@Composable
+internal fun PaletteSwatches(
+    palette: List<Int>,
+    current: Int,
+    name: String,
+    factory: List<NamedColour>,
+    scroll: ScrollState,
+    panel: ToolPanelState,
+    onPick: (Int) -> Unit,
+) {
+    PaletteScroller(scroll) {
+        palette.forEach { colour ->
+            val selected = current == colour
+            val onClick = if (selected) {
+                { panel.toggle(Panel.EditColour(colour), colour) }
+            } else {
+                { onPick(colour) }
+            }
+            Choice(selected, "${colourName(colour, factory)} $name", onClick) { ColourDot(colour) }
+        }
+    }
+    Choice(selected = panel.open == Panel.AddColour, label = "Add $name colour", onClick = { panel.toggle(Panel.AddColour, current) }) {
+        Box(Modifier.size(24.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
+            Text("+", style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/** A colour swatch's dot. */
+@Composable
+internal fun ColourDot(argb: Int) {
+    Box(Modifier.size(24.dp).clip(CircleShape).background(Color(argb)))
+}
+
+/** A row of swatches [PALETTE_WIDTH] wide that scrolls sideways past about five, its edges fading. */
+@Composable
+internal fun PaletteScroller(scroll: ScrollState, content: @Composable RowScope.() -> Unit) {
+    Box(Modifier.width(PALETTE_WIDTH).fadedEdges(scroll)) {
+        Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP), content = content)
+    }
+}
+
 /** Dot sizes for the small, medium and large preset, so the presets read at a glance whatever their sizes. */
 private val PRESET_DOTS = listOf(8.dp, 14.dp, 22.dp)
 
@@ -80,26 +127,7 @@ internal fun DrawPresets(
 ) {
     val name = chosen.name.lowercase()
     val factory = factoryColours(chosen)
-    Box(Modifier.width(PALETTE_WIDTH).fadedEdges(scroll)) {
-        Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP)) {
-            palette.forEach { colour ->
-                val selected = tool.colour == colour
-                val onClick = if (selected) {
-                    { panel.toggle(Panel.EditColour(colour), colour) }
-                } else {
-                    { onTool(tool.copy(colour = colour)) }
-                }
-                Choice(selected, "${colourName(colour, factory)} $name", onClick) {
-                    Box(Modifier.size(24.dp).clip(CircleShape).background(Color(colour)))
-                }
-            }
-        }
-    }
-    Choice(selected = panel.open == Panel.AddColour, label = "Add $name colour", onClick = { panel.toggle(Panel.AddColour, tool.colour) }) {
-        Box(Modifier.size(24.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
-            Text("+", style = MaterialTheme.typography.titleMedium)
-        }
-    }
+    PaletteSwatches(palette, tool.colour, name, factory, scroll, panel) { onTool(tool.copy(colour = it)) }
     ToolbarDivider()
     SizeChoices(name.replaceFirstChar { it.uppercase() }, sizes, tool.size, panel, { onTool(tool.copy(size = it)) }) {
         Modifier.background(Color(tool.colour))

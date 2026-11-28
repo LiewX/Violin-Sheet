@@ -19,7 +19,9 @@ import com.violinsheet.core.ink.strokeIds
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.symbol.SymbolColours
 import com.violinsheet.feature.annotation.edit.symbol.SymbolEditing
+import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
 import com.violinsheet.feature.annotation.edit.symbol.SymbolSelection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
@@ -93,9 +95,27 @@ class AnnotationViewModel(
     /** Edit mode's toolbar choices, kept only while this Sheet is open. */
     val editTools: StateFlow<EditTools> = _editTools.asStateFlow()
 
+    private val symbolColours = SymbolColours(settings, viewModelScope)
+
+    /** The Symbol palette and the colour Symbols are placed in. */
+    val symbolColour: StateFlow<SymbolPalette> = symbolColours.state
+
     private val symbolEditing = SymbolEditing(
         history, mode, editTools, { remove, add -> watch(symbolRepository.replace(sheetId, remove, add)) }, newStrokeId,
+        { symbolColours.state.value.current },
     )
+
+    /** The Symbol tool's swatch picked [argb]: new Symbols are placed in it, and a selected Symbol takes it (one undo step). */
+    fun pickSymbolColour(argb: Int) {
+        symbolColours.pick(argb)
+        symbolEditing.recolourSelection(argb)
+    }
+
+    /** Save in the Symbol colour panel [panel]: adds or replaces a palette colour; an added colour also recolours a selected Symbol. */
+    fun saveSymbolColour(panel: Panel, argb: Int) {
+        symbolColours.save(panel, argb)
+        if (panel == Panel.AddColour) symbolEditing.recolourSelection(argb)
+    }
 
     /** The Symbols on screen, sorted by id (the last on top); Symbols of a kind this version doesn't know are left out. */
     val symbols: StateFlow<List<Symbol>> = symbolEditing.symbols

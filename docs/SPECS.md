@@ -93,7 +93,7 @@ Text dynamics ("cresc.", "dim.", "subito") are written as Ink or a Text box.
 
 **Eraser:** an Edit mode eraser (and the side button) removes a whole Symbol when it touches any part of it. It never removes Covers (Lasso and Delete those, so erasing a Symbol on a Cover leaves the Cover), and it has no area mode.
 
-**Colour:** every Symbol starts in the Symbol palette's first colour, as Ink does (no separate default to set). The palette starts black and blue (app-wide, saved and edited like the Ink palettes), with the custom colour picker.
+**Colour:** every Symbol starts in the Symbol palette's first colour, as Ink does (no separate default to set). The palette starts black, blue and red (app-wide, saved and edited like the Ink palettes), with the custom colour picker.
 - **Symbol tool:** the current colour swatch opens the panel (no text, like the Ink panels) with the palette, the current colour ringed, and **+ Add colour**. Picking a swatch closes the panel and sets the colour new Symbols are placed in; if a Symbol is selected, it is recoloured too (one undo step). Tapping the ringed swatch opens the picker on it: Save replaces that palette colour app-wide, and Symbols already placed keep their colour.
 - **Edit Lasso:** the swatches beside Delete are the palette's (no + Add colour), scrolling sideways past about five like the Ink palette row. Picking one recolours every selected Symbol (one undo step) and leaves the Symbol tool's colour as it was. A swatch is ringed only when every selected Symbol has that palette colour; a mixed selection rings none.
 

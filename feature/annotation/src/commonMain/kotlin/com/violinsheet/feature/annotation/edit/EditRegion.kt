@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,7 +37,11 @@ import com.violinsheet.feature.annotation.DISABLED_ALPHA
 import com.violinsheet.feature.annotation.DeleteIcon
 import com.violinsheet.feature.annotation.EraserIcon
 import com.violinsheet.feature.annotation.LassoIcon
+import com.violinsheet.feature.annotation.ColourDot
 import com.violinsheet.feature.annotation.Panel
+import com.violinsheet.feature.annotation.PaletteScroller
+import com.violinsheet.feature.annotation.SYMBOL_COLOURS
+import com.violinsheet.feature.annotation.colourName
 import com.violinsheet.feature.annotation.SWATCH_GAP
 import com.violinsheet.feature.annotation.SlotFrame
 import com.violinsheet.feature.annotation.ToolPanelState
@@ -46,6 +51,7 @@ import com.violinsheet.feature.annotation.edit.symbol.SymbolGlyph
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroup
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroupIcon
 import com.violinsheet.feature.annotation.edit.symbol.SymbolKind
+import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
 import com.violinsheet.feature.annotation.edit.symbol.rememberSymbolFont
 
 /** Room for Dynamics' eight Symbol buttons (the largest group), so the slot doesn't change with the group. */
@@ -56,8 +62,8 @@ private val GROUP_SWITCH_WIDTH = 50.dp
 /**
  * Edit mode's region of the bar: the tool switch (Symbol, Lasso, Eraser, Cover; Cover greyed out until #18), then the
  * chosen tool's slot. The Symbol slot holds the group switch, the group's Symbols as printed icons, and the colour
- * swatch and scale button (greyed out until #14/#15); no Delete (Decision 2). The Lasso slot holds Delete, enabled
- * with a [hasSelection] (#14 adds the swatches); the Eraser slot a hint.
+ * swatch (opens the Symbol palette panel) and scale button (greyed out until #15); no Delete (Decision 2). The Lasso slot holds Delete, enabled
+ * with a [hasSelection], then the Symbol palette's swatches (greyed out likewise; [ringed] is the selection's common colour) that recolour it; the Eraser slot a hint.
  */
 @Composable
 internal fun RowScope.EditRegion(
@@ -66,6 +72,9 @@ internal fun RowScope.EditRegion(
     hasSelection: Boolean,
     onDelete: () -> Unit,
     panel: ToolPanelState,
+    colours: SymbolPalette,
+    ringed: Int?,
+    onRecolour: (Int) -> Unit,
 ) {
     // Switching tool closes the panel (outside the slot, which must hold no effects).
     LaunchedEffect(tools.chosen) { panel.close() }
@@ -84,9 +93,19 @@ internal fun RowScope.EditRegion(
     SlotFrame {
         ToolSlot(EditTool.entries, tools.chosen) { tool ->
             when (tool) {
-                EditTool.Symbol -> SymbolSlot(tools, onTools, panel, font)
-                EditTool.Lasso -> IconButton(onClick = onDelete, enabled = hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {
-                    Icon(DeleteIcon, contentDescription = "Delete selection")
+                EditTool.Symbol -> SymbolSlot(tools, onTools, panel, font, colours.current)
+                EditTool.Lasso -> {
+                    IconButton(onClick = onDelete, enabled = hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {
+                        Icon(DeleteIcon, contentDescription = "Delete selection")
+                    }
+                    ToolbarDivider()
+                    PaletteScroller(rememberScrollState()) {
+                        colours.palette.forEach { colour ->
+                            Choice(colour == ringed, "Recolour ${colourName(colour, SYMBOL_COLOURS)}", { onRecolour(colour) }, enabled = hasSelection) {
+                                ColourDot(colour)
+                            }
+                        }
+                    }
                 }
                 EditTool.Eraser -> Text("Touch a Symbol to remove it", style = MaterialTheme.typography.bodyMedium)
                 EditTool.Cover -> Unit
@@ -96,7 +115,7 @@ internal fun RowScope.EditRegion(
 }
 
 @Composable
-private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: ToolPanelState, font: FontFamily) {
+private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: ToolPanelState, font: FontFamily, symbolColour: Int) {
     Row(
         Modifier.width(GROUP_SWITCH_WIDTH).height(36.dp)
             .clip(RoundedCornerShape(18.dp))
@@ -118,8 +137,8 @@ private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: To
         }
     }
     ToolbarDivider()
-    Choice(selected = false, label = "Symbol colour", onClick = {}, enabled = false) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(Color.Black))
+    Choice(selected = panel.open == Panel.SymbolPalette, label = "Symbol colour", onClick = { panel.toggle(Panel.SymbolPalette) }) {
+        ColourDot(symbolColour)
     }
     Choice(selected = false, label = "Symbol scale", onClick = {}, enabled = false) {
         Text("AA", style = MaterialTheme.typography.labelLarge)

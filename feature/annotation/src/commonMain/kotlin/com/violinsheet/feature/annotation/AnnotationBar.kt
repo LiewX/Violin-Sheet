@@ -32,7 +32,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.violinsheet.feature.annotation.edit.EditRegion
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.SymbolColourPanel
 import com.violinsheet.feature.annotation.edit.SymbolGroupPanel
+import com.violinsheet.feature.annotation.edit.symbol.ringedColour
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -57,6 +60,13 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState) {
     val hasSymbolSelection by remember(viewModel) { viewModel.symbolSelection.map { it != null }.distinctUntilChanged() }
         .collectAsState(initial = false)
     val canPaste by viewModel.canPaste.collectAsState()
+    val symbolColour by viewModel.symbolColour.collectAsState()
+    // The Lasso swatch to ring: the bar recomposes only when the ring changes (the combine reruns on every Symbol change, its output is deduped).
+    val ringed by remember(viewModel) {
+        combine(viewModel.symbols, viewModel.symbolSelection.map { it?.ids }.distinctUntilChanged(), viewModel.symbolColour) { all, ids, colours ->
+            ringedColour(if (ids == null) emptyList() else all.filter { it.id in ids }.map { it.colour }, colours.palette)
+        }.distinctUntilChanged()
+    }.collectAsState(initial = null)
     BarLayout(
         mode,
         viewModel::setMode,
@@ -65,13 +75,26 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState) {
         saveFailed,
         panelContent = { open ->
             when (mode) {
-                Mode.Edit -> if (open == Panel.SymbolGroup) SymbolGroupPanel(editTools, viewModel::setEditTools, panel)
+                Mode.Edit -> if (open == Panel.SymbolGroup) {
+                    SymbolGroupPanel(editTools, viewModel::setEditTools, panel)
+                } else {
+                    SymbolColourPanel(open, panel, symbolColour, viewModel::pickSymbolColour, viewModel::saveSymbolColour)
+                }
                 else -> InkPanel(open, panel, tools, viewModel::setTools) { viewModel.setTools(it, save = false) }
             }
         },
     ) {
         when (mode) {
-            Mode.Edit -> EditRegion(editTools, viewModel::setEditTools, hasSymbolSelection, viewModel::deleteSelection, panel)
+            Mode.Edit -> EditRegion(
+                tools = editTools,
+                onTools = viewModel::setEditTools,
+                hasSelection = hasSymbolSelection,
+                onDelete = viewModel::deleteSelection,
+                panel = panel,
+                colours = symbolColour,
+                ringed = ringed,
+                onRecolour = viewModel::recolourSymbols,
+            )
             // Text mode is greyed out until #19, so the bar never shows it; Ink's region stands in.
             else -> InkToolbar(
                 tools,

@@ -162,3 +162,5 @@ Status: **open**, **done** or **dropped**.
 | 97 | #30: Tapping an already-selected size preset opens its panel on one tap; my first script tapped twice and closed it | note in device-check traps | open |
 | 98 | #13: `check-edit.sh` silently re-runs the 15-Symbol placement (about 2 min) when the test Sheet is empty, and the 120 s tool timeout pushes it into the background | Have one-step scripts print a "setting up" line, and use `run_in_background` for scripts that may run long | open |
 | 99 | #13: A placeholder kind name in an old test ("dynamic.mf") became valid when a later issue added it | Use clearly fake names such as "unknown.kind" for unknown-kind tests | open |
+| 100 | #14: `guard_start` writes `ids-<sheet>.txt` into the repo root when `IDS_DIR` is not set, leaving untracked files | default `IDS_DIR` to the evidence dir or scratchpad | open |
+| 101 | #14: Placing a Symbol selects it, so picking a swatch in the Symbol tool recolours it: test scripts need a finger tap to clear the selection between placements | Note it in device-check traps | open |

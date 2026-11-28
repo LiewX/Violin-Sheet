@@ -19,9 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The colour of a placed Symbol until #14 gives Edit mode a palette. */
-private const val SYMBOL_BLACK = 0xFF000000.toInt()
-
 /**
  * One open Sheet's Symbols and Edit mode's gestures on them: placing, selecting (one, or several by a loop), moving,
  * resizing (one only), recolouring, deleting and erasing, each one undo step ([ReplaceSymbols]) in the ViewModel's
@@ -36,6 +33,8 @@ internal class SymbolEditing(
     private val save: (removeIds: List<Long>, add: List<Symbol>) -> Unit,
     /** Gives a placed Symbol's id (the app's shared stroke ids). */
     private val newId: () -> Long,
+    /** The colour a Symbol is placed in. */
+    private val colour: () -> Int,
 ) : EditInput {
     private val _symbols = MutableStateFlow(emptyList<Symbol>())
 
@@ -213,7 +212,7 @@ internal class SymbolEditing(
         val kind = editTools.value.kind
         val at = Placement(kind, page)
         placement = at
-        _placing.value = Symbol(newId(), pageIndex, kind.stored, point.x, point.y, 1f, SYMBOL_BLACK)
+        _placing.value = Symbol(newId(), pageIndex, kind.stored, point.x, point.y, 1f, colour())
         showPlacement(at, point)
     }
 

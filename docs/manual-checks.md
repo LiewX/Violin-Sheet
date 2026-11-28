@@ -171,3 +171,11 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Open the Symbol toolbar in each of the Articulation, Bowing and Dynamic groups. Check that every glyph is legible and the same size class as the neighbours, especially sfz, mf and fp.
 - [ ] Place a fermata, an up-bow and a retake comma. Check that they look right on a real score.
 - [ ] In the Dynamic group, single letters (p, f) look larger in the toolbar than two-letter ones (each glyph fills its button). Fine, or should they share one size?
+
+## Symbol colour (#14)
+
+- [ ] Edit mode, Symbol tool: tap the colour swatch, pick blue, place a Symbol: it is blue; with it selected pick black: it turns black; Undo turns it blue again.
+- [ ] Symbol colour panel: tap the ringed swatch, change the colour, Save: the palette swatch changes and Symbols already placed keep their colour.
+- [ ] Settings -> Edit shows the Symbol palette editable like the Ink palettes.
+- [ ] Lasso several Symbols of different colours: no swatch ringed; pick one and all take it; Undo restores each.
+- [ ] Lasso a Symbol that has a colour removed from the palette: no ring.
