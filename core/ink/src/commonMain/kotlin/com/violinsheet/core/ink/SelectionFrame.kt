@@ -31,11 +31,15 @@ data class SelectionFrame(val center: Offset, val halfSize: Size, val angleDegre
     /**
      * This frame as shown at [placement]: each side at least [minSidePx] long on screen, so the corners of a thin
      * selection (a straight line) stay apart and can be grabbed. For drawing and hit-testing only; the actions use the
-     * frame itself.
+     * frame itself. [gapPx] more is added outside every side after that rule (0 for none).
      */
-    fun shownAt(placement: PagePlacement, minSidePx: Float): SelectionFrame {
-        val half = minSidePx / 2 / placement.scale
-        return copy(halfSize = Size(maxOf(halfSize.width, half), maxOf(halfSize.height, half)))
+    fun shownAt(placement: PagePlacement, minSidePx: Float, gapPx: Float = 0f): SelectionFrame =
+        shown(minSidePx / placement.scale, gapPx / placement.scale)
+
+    /** The same in Page points: each side at least [minSide] long, then [gap] added outside every side. */
+    fun shown(minSide: Float, gap: Float): SelectionFrame {
+        val half = minSide / 2
+        return copy(halfSize = Size(maxOf(halfSize.width, half) + gap, maxOf(halfSize.height, half) + gap))
     }
 
     /** A point given in the frame's own axes, from its centre, in Page coordinates. */

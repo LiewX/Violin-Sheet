@@ -14,7 +14,7 @@ class EditLoopGestureTest {
     /** Records the loops sent. */
     private class Recorder : EditInput {
         val loops = mutableListOf<Pair<Int, List<Offset>>>()
-        override fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float) = false
+        override fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float, frameGap: Float) = false
         override fun dragTo(point: Offset) = Unit
         override fun penUp(upPoint: Offset, moved: Boolean, cancelled: Boolean) = Unit
         override fun beginErase() = Unit

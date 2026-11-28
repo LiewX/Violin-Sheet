@@ -269,6 +269,30 @@ class SymbolEditingTest {
         near(60f - halfHeight, s.y - halfHeight * s.scale)
     }
 
+    @Test fun aResizeKeepsTheGapAroundTheSymbols() = runTest {
+        val vm = editing()
+        vm.tap(Offset(50f, 60f))
+        // Shown 24 pt (minimum) plus a 6 pt gap each side: 36 pt square, bottom-right corner (68, 78). The pen takes it
+        // 36 pt along the diagonal, so the shown frame doubles; the gap stays 6, so the part inside it grows from 24 to
+        // 2 × 36 - 12 = 60, ×2.5.
+        val shownCorner = Offset(68f, 78f)
+        vm.edit.penDown(0, shownCorner, pageSize, reach, FrameHit.Corner(2), frameMinSide = 24f, frameGap = 6f)
+        vm.edit.dragTo(shownCorner + Offset(36f, 36f))
+        vm.edit.penUp(shownCorner + Offset(36f, 36f), moved = true, cancelled = false)
+        near(2.5f, vm.only().scale)
+    }
+
+    @Test fun aStillCornerPressWithAGapResizesNothing() = runTest {
+        val vm = editing()
+        vm.tap(Offset(50f, 60f))
+        val before = vm.only()
+        val shownCorner = Offset(68f, 78f)
+        vm.edit.penDown(0, shownCorner, pageSize, reach, FrameHit.Corner(2), frameMinSide = 24f, frameGap = 6f)
+        vm.edit.dragTo(shownCorner)
+        vm.edit.penUp(shownCorner, moved = true, cancelled = false)
+        assertEquals(before, vm.only())
+    }
+
     @Test fun aResizeOnTheShownFrameKeepsThePageEdgeAndTwoPointLimits() = runTest {
         val vm = editing()
         vm.tap(Offset(190f, 60f))

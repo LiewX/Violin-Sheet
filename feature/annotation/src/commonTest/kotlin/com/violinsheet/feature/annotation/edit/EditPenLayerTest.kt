@@ -51,6 +51,30 @@ class EditPenLayerTest {
         assertEquals(FrameHit.Corner(0), hit(197f, 206f))
     }
 
+    @Test fun theShownFrameIsGrownByTheGapAfterTheMinimumSide() {
+        // 24 px min side = 12 pt, so a half side of 6 pt; a 12 px gap = 6 pt; shown half 12 pt.
+        val shown = small.shownAt(placement, 24f, 12f)
+        assertEquals(Size(12f, 12f), shown.halfSize)
+        val big = SelectionFrame(Offset(100f, 100f), Size(20f, 30f), 0f).shownAt(placement, 24f, 12f)
+        assertEquals(Size(26f, 36f), big.halfSize)
+    }
+
+    @Test fun aPointInTheGapOutsideTheGlyphBoxIsInside() {
+        val frame = SelectionFrame(Offset(100f, 100f), Size(20f, 30f), 0f)
+        // Box right edge at screen x 10 + 240 = 250; the gap reaches 262, the 8 px margin 270.
+        fun gapHit(x: Float, gap: Float) =
+            symbolFrameHit(frame, placement, Offset(x, 220f), handleRadiusPx = 4f, insideMarginPx = 0f, minSidePx = 24f, gapPx = gap)
+        assertEquals(FrameHit.Outside, gapHit(256f, 0f))
+        assertEquals(FrameHit.Inside, gapHit(256f, 12f))
+    }
+
+    @Test fun theGapKeepsTheScaleOfTheSymbolsInStep() {
+        val shown = small.shown(minSide = 12f, gap = 6f)
+        assertEquals(1f, gapKeptScale(1f, shown, 6f))
+        assertEquals(3f, gapKeptScale(2f, shown, 6f))
+        assertEquals(2f, gapKeptScale(2f, shown, 0f))
+    }
+
     @Test fun aSymbolFrameHasNoRotateHandle() {
         // Where a stroke selection's handle would be (32 px above the top edge's middle): outside.
         assertEquals(FrameHit.Outside, hit(210f, 176f))

@@ -179,3 +179,7 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Settings -> Edit shows the Symbol palette editable like the Ink palettes.
 - [ ] Lasso several Symbols of different colours: no swatch ringed; pick one and all take it; Undo restores each.
 - [ ] Lasso a Symbol that has a colour removed from the palette: no ring.
+
+## Selection frame gap (#31)
+
+- [ ] Edit mode: the frame around one or several selected Symbols has a visible gap on every side; resizing by a corner keeps it.

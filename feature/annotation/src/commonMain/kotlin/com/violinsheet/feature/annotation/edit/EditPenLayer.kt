@@ -77,6 +77,7 @@ internal fun EditPenLayer(
         val handleRadius = HANDLE_HIT_RADIUS.toPx()
         val insideMargin = INSIDE_MARGIN.toPx()
         val minSide = FRAME_MIN_SIDE.toPx()
+        val gap = EDIT_FRAME_GAP.toPx()
         fun placementOf(pageIndex: Int) = currentPlacements.firstOrNull { it.pageIndex == pageIndex }
         fun pageAt(screen: Offset) = currentPlacements.firstOrNull { it.holds(screen) }
         awaitPointerEventScope {
@@ -118,10 +119,10 @@ internal fun EditPenLayer(
                                 val page = pageAt(change.position) ?: continue
                                 val point = page.toPage(change.position)
                                 val selected = currentSelection?.takeIf { it.pageIndex == page.pageIndex }
-                                val hit = selected?.let { symbolFrameHit(it.frame, page, change.position, handleRadius, insideMargin, minSide, it.single) }
+                                val hit = selected?.let { symbolFrameHit(it.frame, page, change.position, handleRadius, insideMargin, minSide, it.single, gap) }
                                     ?: FrameHit.Outside
                                 penPointer = change.id
-                                val startsLoop = edit.penDown(page.pageIndex, point, page.pageSize, page.pagePoints(tapReach), hit, page.pagePoints(minSide))
+                                val startsLoop = edit.penDown(page.pageIndex, point, page.pageSize, page.pagePoints(tapReach), hit, page.pagePoints(minSide), page.pagePoints(gap))
                                 gesture = if (startsLoop) {
                                     loop.begin(page.pageIndex, change.position)
                                     Gesture.Loop
@@ -192,7 +193,7 @@ internal fun EditPenLayer(
         Canvas(Modifier.fillMaxSize()) {
             val selected = selection ?: return@Canvas
             val page = placements.firstOrNull { it.pageIndex == selected.pageIndex } ?: return@Canvas
-            drawSelectionFrame(selected.frame, selected.preview, page, frameColour, framePath, rotatable = false, handles = selected.single)
+            drawSelectionFrame(selected.frame, selected.preview, page, frameColour, framePath, rotatable = false, handles = selected.single, gap = EDIT_FRAME_GAP)
         }
     }
 }

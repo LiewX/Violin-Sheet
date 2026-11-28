@@ -11,7 +11,7 @@ class EditEraseGestureTest {
     /** Records the erase calls as text. */
     private class Recorder : EditInput {
         val calls = mutableListOf<String>()
-        override fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float) = false
+        override fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float, frameGap: Float) = false
         override fun dragTo(point: Offset) = Unit
         override fun penUp(upPoint: Offset, moved: Boolean, cancelled: Boolean) = Unit
         override fun beginErase() { calls += "begin" }

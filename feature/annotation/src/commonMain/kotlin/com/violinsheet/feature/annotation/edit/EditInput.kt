@@ -20,9 +20,18 @@ interface EditInput {
      * instead: the result is true, and the pen layer then collects the loop and sends [loopDone] at the lift (a
      * still lift sends nothing), not [dragTo] or [penUp]. [frameMinSide] is the
      * shortest side the frame is shown with (FRAME_MIN_SIDE in Page points): a resize follows the pen on the frame as
-     * shown, not on the glyph's own (maybe tiny) box.
+     * shown, not on the glyph's own (maybe tiny) box; [frameGap] (Page points) is the gap the frame is shown outside
+     * that, on every side, which a resize keeps.
      */
-    fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float = 0f): Boolean
+    fun penDown(
+        pageIndex: Int,
+        point: Offset,
+        pageSize: Size,
+        reach: Float,
+        frameHit: FrameHit,
+        frameMinSide: Float = 0f,
+        frameGap: Float = 0f,
+    ): Boolean
 
     /** The pen moved to [point] since [penDown]. */
     fun dragTo(point: Offset)

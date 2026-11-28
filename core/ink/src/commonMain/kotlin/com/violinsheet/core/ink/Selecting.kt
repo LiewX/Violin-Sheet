@@ -121,8 +121,9 @@ fun hitTest(
     insideMarginPx: Float,
     minSidePx: Float,
     rotatable: Boolean = true,
+    gapPx: Float = 0f,
 ): FrameHit {
-    val shown = frame.shownAt(placement, minSidePx)
+    val shown = frame.shownAt(placement, minSidePx, gapPx)
     val reach = handleRadiusPx * handleRadiusPx
     if (rotatable && (rotateHandle(shown, placement, rotateHandleDistancePx) - screenPoint).getDistanceSquared() <= reach) {
         return FrameHit.RotateHandle

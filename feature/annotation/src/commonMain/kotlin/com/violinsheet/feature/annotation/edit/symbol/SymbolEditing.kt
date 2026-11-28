@@ -14,6 +14,7 @@ import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTool
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.gapKeptScale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,7 +74,7 @@ internal class SymbolEditing(
         if (selected.pageIndex !in pages) clearSelection()
     }
 
-    override fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float): Boolean {
+    override fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float, frameGap: Float): Boolean {
         drag = null
         dropPlacement()
         val tool = editTools.value.chosen
@@ -85,7 +86,7 @@ internal class SymbolEditing(
             when {
                 // Several only move: their corners are no handles (the pen layer sends Inside there anyway).
                 frameHit is FrameHit.Corner && selected.size == 1 -> {
-                    startDrag(selected, selection.frame, page, point, frameHit.index, frameMinSide)
+                    startDrag(selected, selection.frame, page, point, frameHit.index, frameMinSide, frameGap)
                     return false
                 }
                 // A still lift on empty space inside the frame changes nothing (7a.9, as the Ink lasso).
@@ -232,10 +233,8 @@ internal class SymbolEditing(
         history.perform(ReplaceSymbols(emptyList(), listOf(symbol), this))
     }
 
-    private fun startDrag(symbols: List<Symbol>, frame: SelectionFrame, page: Rect, start: Offset, corner: Int?, frameMinSide: Float = 0f) {
-        val half = frameMinSide / 2
-        val shown = frame.copy(halfSize = Size(maxOf(frame.halfSize.width, half), maxOf(frame.halfSize.height, half)))
-        drag = Drag(symbols, frame, shown, boxAround(symbols), page, start, corner)
+    private fun startDrag(symbols: List<Symbol>, frame: SelectionFrame, page: Rect, start: Offset, corner: Int?, frameMinSide: Float = 0f, frameGap: Float = 0f) {
+        drag = Drag(symbols, frame, frame.shown(frameMinSide, frameGap), frameGap, boxAround(symbols), page, start, corner)
     }
 
     private fun selectedSymbols(): List<Symbol> {
@@ -254,7 +253,8 @@ internal class SymbolEditing(
         val shownDiagonal = shown[corner] - shownAnchor
         val pen = shown[corner] + (point - drag.start) - shownAnchor
         val lengthSquared = shownDiagonal.getDistanceSquared()
-        val scale = if (lengthSquared == 0f) 1f else (pen.x * shownDiagonal.x + pen.y * shownDiagonal.y) / lengthSquared
+        val shownScale = if (lengthSquared == 0f) 1f else (pen.x * shownDiagonal.x + pen.y * shownDiagonal.y) / lengthSquared
+        val scale = gapKeptScale(shownScale, drag.shown, drag.gap)
         val real = drag.frame.corners()
         val anchor = real[(corner + 2) % 4]
         return anchor + (real[corner] - anchor) * scale
@@ -275,6 +275,7 @@ internal class SymbolEditing(
         val symbols: List<Symbol>,
         val frame: SelectionFrame,
         val shown: SelectionFrame,
+        val gap: Float,
         val box: Rect,
         val page: Rect,
         val start: Offset,

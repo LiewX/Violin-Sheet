@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
@@ -45,8 +46,9 @@ fun DrawScope.drawSelectionFrame(
     path: Path,
     rotatable: Boolean = true,
     handles: Boolean = true,
+    gap: Dp = 0.dp,
 ) {
-    val shown = (preview?.let(frame::transformed) ?: frame).shownAt(page, FRAME_MIN_SIDE.toPx())
+    val shown = (preview?.let(frame::transformed) ?: frame).shownAt(page, FRAME_MIN_SIDE.toPx(), gap.toPx())
     drawFrame(shown, page, colour, path, rotatable && handles, handles)
 }
 
