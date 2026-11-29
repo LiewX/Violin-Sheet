@@ -249,18 +249,20 @@ expect() {
     if [ -n "$2" ] && [ "$2" = "$3" ]; then ok "$1 = $2"; else fail "$1: got '$2', expected '$3'"; fi
 }
 
-# Saves $IDS_DIR/ids-<sheet>.txt (default .) for each user's Sheet given; guard_end checks each still has the same ids.
+# Saves $IDS_DIR/ids-<sheet>.txt for each user's Sheet given; guard_end checks each still has the same ids.
+# IDS_DIR defaults to handoffs/ (git-ignored), so the files never land in the tree.
 guard_start() {
     local s f
+    mkdir -p "${IDS_DIR:-handoffs}"
     for s in "$@"; do
-        f="${IDS_DIR:-.}/ids-$s.txt"; rm -f "$f"
+        f="${IDS_DIR:-handoffs}/ids-$s.txt"; rm -f "$f"
         ids_same "$f" "$s" >/dev/null || fail "Sheet $s: guard_start could not read ids"
     done
 }
 guard_end() {
     local s f out
     for s in "$@"; do
-        f="${IDS_DIR:-.}/ids-$s.txt"
+        f="${IDS_DIR:-handoffs}/ids-$s.txt"
         [ -f "$f" ] || { fail "Sheet $s: no saved ids (guard_start failed?)"; continue; }
         if out=$(ids_same "$f" "$s"); then ok "Sheet $s: $out"; else fail "Sheet $s: $out"; fi
     done

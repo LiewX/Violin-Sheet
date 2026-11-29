@@ -28,7 +28,7 @@ The tablet holds the user's own data (Sheets, Ink). Sheets 2 ("Test Etude", 1 Pa
 | `hold_drag x1 y1 x2 y2` | Pen long press (1 s), then a drag |
 | `setting <key>`, `save_settings <file>`, `restore_settings <file>` | One stored Setting value; dump all Settings; put them back via `RestoreSettingsDeviceTest`, relaunch, diff |
 | `ok`, `fail`, `finish`, `expect <label> <actual> <expected>` | PASS/FAIL tally in the calling shell (not in a subshell or pipe); `finish` prints `PASS` or `FAIL: n failed` and returns non-zero on a fail; `expect` fails on an empty actual |
-| `guard_start <sheet>…`, `guard_end <sheet>…` | Save, then check, each user's Sheet's stroke ids (`$IDS_DIR/ids-<sheet>.txt`) with ok/fail |
+| `guard_start <sheet>…`, `guard_end <sheet>…` | Save, then check, each user's Sheet's stroke ids (`$IDS_DIR/ids-<sheet>.txt`, default `handoffs/`) with ok/fail |
 
 `launch` also runs `dim`: the tablet stays awake (`stay_on_while_plugged_in 3`; it has a PIN, so it must never sleep mid-check) at minimum brightness. The first `dim` saves the user's stay-awake, auto-brightness and brightness on the tablet (`/data/local/tmp/violinsheet-screen.txt`); `undim` puts them back and deletes the file. If a saved copy exists and the brightness isn't 1, the user brightened the screen this round: `dim` leaves brightness alone (stay-awake stays on). Screenshots and `pixels` are unaffected (they read the rendered frame).
 
