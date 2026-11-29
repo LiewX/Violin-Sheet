@@ -98,7 +98,8 @@ internal class SymbolEditing(
                 else -> Unit
             }
         }
-        val hit = symbolAt(pageIndex, point, reach)
+        // With the Symbol tool the selected ones catch only on their frame (#32): next to it, a new Symbol is placed.
+        val hit = symbolAt(pageIndex, point, reach, skip = if (tool == EditTool.Symbol) selection?.ids.orEmpty() else emptySet())
         // Decision 4: one gesture selects it and moves it; a still lift only selects.
         if (hit != null) startDrag(listOf(hit), select(hit).frame, page, point, null)
         // Decision 3: empty Page places even while a Symbol is selected; the new one shows at once (#27).
@@ -263,9 +264,9 @@ internal class SymbolEditing(
 
     private fun select(symbol: Symbol): SymbolSelection = selectionOf(listOf(symbol), space).also { _selection.value = it }
 
-    /** The topmost (highest id) Symbol on Page [pageIndex] whose box, widened by [reach], holds [point]. */
-    private fun symbolAt(pageIndex: Int, point: Offset, reach: Float): Symbol? =
-        _symbols.value.lastOrNull { it.pageIndex == pageIndex && boxOf(it, space).inflate(reach).holds(point) }
+    /** The topmost (highest id) Symbol on Page [pageIndex], not in [skip], whose box, widened by [reach], holds [point]. */
+    private fun symbolAt(pageIndex: Int, point: Offset, reach: Float, skip: Set<Long>): Symbol? =
+        _symbols.value.lastOrNull { it.pageIndex == pageIndex && it.id !in skip && boxOf(it, space).inflate(reach).holds(point) }
 
     /**
      * A move of [symbols] ([corner] null) or a resize from [corner] of [frame] (one Symbol only), from [start]; [shown]

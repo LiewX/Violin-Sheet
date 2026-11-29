@@ -1,8 +1,12 @@
 package com.violinsheet.feature.annotation.edit
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.violinsheet.core.ink.FrameHit
+import com.violinsheet.core.ink.HANDLE_DRAWN_RADIUS
+import com.violinsheet.core.ink.HANDLE_HIT_RADIUS
+import com.violinsheet.core.ink.INSIDE_MARGIN
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
 import com.violinsheet.core.ink.hitTest
@@ -18,6 +22,16 @@ internal fun editToolForGesture(chosen: EditTool, eraseHeld: Boolean): EditTool 
 
 /** A screen distance [px] as Page points on [placement]. */
 internal fun PagePlacement.pagePoints(px: Float): Float = px / scale
+
+/** How far a selection's frame catches the pen: within [handleRadius] of a corner, and [insideMargin] outside the frame. */
+internal data class FrameCatch(val handleRadius: Dp, val insideMargin: Dp)
+
+/**
+ * The catch area of a Symbol selection's frame with [tool]. The Symbol tool catches only on a drawn corner dot or inside
+ * the drawn frame, so a tap right next to it places a new Symbol (#32); the Lasso keeps the wider reach of Ink's lasso.
+ */
+internal fun frameCatch(tool: EditTool): FrameCatch =
+    if (tool == EditTool.Symbol) FrameCatch(HANDLE_DRAWN_RADIUS, 0.dp) else FrameCatch(HANDLE_HIT_RADIUS, INSIDE_MARGIN)
 
 /** The gap, on screen, between the Symbols and their selection frame on every side (SPECS, Edit mode → Changing). */
 internal val EDIT_FRAME_GAP = 6.dp

@@ -48,6 +48,18 @@ internal fun SymbolGlyph(codepoint: Int, box: Rect, font: FontFamily, modifier: 
     }
 }
 
+/**
+ * The box [kind]'s toolbar button fits with SymbolGlyph: its own glyph box, except in the Dynamic group, whose buttons
+ * share one size and baseline (#32): each is as wide as the group's widest glyph, centred on its own, and spans the
+ * group's whole height, so every dynamic is drawn at one staff space and sits on one baseline.
+ */
+internal fun toolbarBox(kind: SymbolKind): Rect {
+    if (kind.group != SymbolGroup.Dynamic) return kind.box
+    val group = kind.group.kinds
+    val halfWidth = group.maxOf { it.box.width } / 2
+    return Rect(kind.box.center.x - halfWidth, group.minOf { it.box.top }, kind.box.center.x + halfWidth, group.maxOf { it.box.bottom })
+}
+
 /** [group]'s representative printed Symbol: its glyph, or the Slur arc or Hairpin wedge. */
 @Composable
 internal fun SymbolGroupIcon(group: SymbolGroup, font: FontFamily) {

@@ -16,6 +16,7 @@ import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
+import com.violinsheet.feature.annotation.edit.EditTool
 import com.violinsheet.feature.annotation.edit.Mode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -209,6 +210,34 @@ class SymbolPlacingTest {
         val s = vm.symbols.value.single()
         assertEquals(70f, s.x)
         assertEquals(s.id, vm.symbolSelection.value?.ids?.single())
+    }
+
+    @Test fun aTapWithinReachOfTheSelectedSymbolButOutsideItsFramePlacesAnother() = runTest {
+        val vm = editing()
+        vm.tap(Offset(50f, 60f))
+        val first = vm.symbols.value.single()
+        // Within the reach of its glyph box; the pen layer found it outside the drawn frame (Outside).
+        val next = Offset(50f + halfWidth + 1f, 60f)
+        vm.down(next)
+        assertNotNull(vm.symbolPlacing.value)
+        vm.edit.penUp(next, moved = false, cancelled = false)
+        assertEquals(2, vm.symbols.value.size)
+        assertEquals(Offset(50f, 60f), Offset(vm.symbols.value.first().x, vm.symbols.value.first().y), "the first stays put")
+        val second = vm.symbols.value.last()
+        assertTrue(second.id != first.id)
+        assertEquals(second.id, vm.symbolSelection.value?.ids?.single())
+    }
+
+    @Test fun theLassoToolStillCatchesTheSelectedSymbolWithinReach() = runTest {
+        val vm = editing()
+        vm.tap(Offset(50f, 60f))
+        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Lasso))
+        val near = Offset(50f + halfWidth + 1f, 60f)
+        assertFalse(vm.down(near), "no loop: it selects the Symbol")
+        vm.edit.penUp(near, moved = false, cancelled = false)
+        assertFalse(vm.down(near), "selected: still caught, no loop")
+        assertNull(vm.symbolPlacing.value)
+        assertEquals(1, vm.symbols.value.size)
     }
 
     @Test fun penDownOnEmptyPageWithASymbolSelectedClearsItAndATapPlacesAnotherSelected() = runTest {

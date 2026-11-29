@@ -1,6 +1,7 @@
 package com.violinsheet.feature.annotation.edit.symbol
 
 import com.violinsheet.core.data.settings.SettingsStore
+import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.feature.annotation.EditSettings
 import com.violinsheet.feature.annotation.Panel
 import com.violinsheet.feature.settings.PaletteEdit
@@ -33,6 +34,10 @@ data class SymbolPalette(val palette: List<Int> = EditSettings.symbolPalette.def
 /** The Lasso swatch to ring: the colour every selected Symbol has, if it is in [palette]; none when they differ, have none or it isn't there. */
 internal fun ringedColour(selected: List<Int>, palette: List<Int>): Int? =
     selected.distinct().singleOrNull()?.takeIf { it in palette }
+
+/** The Lasso swatch to ring for the Symbols of [all] with the [selected] ids (none selected when null). */
+internal fun ringedColour(all: List<Symbol>, selected: Set<Long>?, palette: List<Int>): Int? =
+    ringedColour(if (selected == null) emptyList() else all.filter { it.id in selected }.map { it.colour }, palette)
 
 /**
  * Edit mode's Symbol colour on one open Sheet. The palette is app-wide (EditSettings.symbolPalette), loaded when the Sheet opens and

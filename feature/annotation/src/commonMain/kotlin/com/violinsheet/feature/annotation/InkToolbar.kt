@@ -17,9 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -120,7 +120,9 @@ internal fun Choice(selected: Boolean, label: String, onClick: () -> Unit, enabl
             .border(if (selected) 2.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label }
-            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+            // A layer that stays in the chain: Modifier.alpha drops its layer at 1f, and that change lost the ring
+            // drawn in the same frame when a Lasso swatch turned enabled and ringed at once (#32).
+            .graphicsLayer { alpha = if (enabled) 1f else DISABLED_ALPHA },
         contentAlignment = Alignment.Center,
     ) { content() }
 }

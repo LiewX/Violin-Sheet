@@ -19,8 +19,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.violinsheet.core.ink.FRAME_MIN_SIDE
 import com.violinsheet.core.ink.FrameHit
-import com.violinsheet.core.ink.HANDLE_HIT_RADIUS
-import com.violinsheet.core.ink.INSIDE_MARGIN
 import com.violinsheet.core.ink.LASSO_STEP
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.ROTATE_HANDLE_DISTANCE
@@ -74,8 +72,6 @@ internal fun EditPenLayer(
         val tapSlop = TAP_SLOP.toPx()
         val tapReach = TAP_REACH.toPx()
         val eraseReach = ERASE_REACH.toPx()
-        val handleRadius = HANDLE_HIT_RADIUS.toPx()
-        val insideMargin = INSIDE_MARGIN.toPx()
         val minSide = FRAME_MIN_SIDE.toPx()
         val gap = EDIT_FRAME_GAP.toPx()
         fun placementOf(pageIndex: Int) = currentPlacements.firstOrNull { it.pageIndex == pageIndex }
@@ -119,8 +115,10 @@ internal fun EditPenLayer(
                                 val page = pageAt(change.position) ?: continue
                                 val point = page.toPage(change.position)
                                 val selected = currentSelection?.takeIf { it.pageIndex == page.pageIndex }
-                                val hit = selected?.let { symbolFrameHit(it.frame, page, change.position, handleRadius, insideMargin, minSide, it.single, gap) }
-                                    ?: FrameHit.Outside
+                                val catch = frameCatch(currentTool)
+                                val hit = selected?.let {
+                                    symbolFrameHit(it.frame, page, change.position, catch.handleRadius.toPx(), catch.insideMargin.toPx(), minSide, it.single, gap)
+                                } ?: FrameHit.Outside
                                 penPointer = change.id
                                 val startsLoop = edit.penDown(page.pageIndex, point, page.pageSize, page.pagePoints(tapReach), hit, page.pagePoints(minSide), page.pagePoints(gap))
                                 gesture = if (startsLoop) {

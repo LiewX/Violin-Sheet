@@ -75,6 +75,28 @@ class EditPenLayerTest {
         assertEquals(2f, gapKeptScale(2f, shown, 0f))
     }
 
+    // The catch areas at 1 px per dp; the small frame shown 24 px a side (no gap): corners (198, 208) … (222, 232).
+    private fun caught(tool: EditTool, x: Float, y: Float, frame: SelectionFrame = small): FrameHit {
+        val catch = frameCatch(tool)
+        return symbolFrameHit(frame, placement, Offset(x, y), catch.handleRadius.value, catch.insideMargin.value, minSidePx = 24f)
+    }
+
+    // A larger frame, screen x 170 … 250, y 160 … 280: its corners are far from the middle of its right edge.
+    private val large = SelectionFrame(Offset(100f, 100f), Size(20f, 30f), 0f)
+
+    @Test fun theSymbolToolCatchesOnlyInsideTheDrawnFrameOrOnADot() {
+        assertEquals(FrameHit.Outside, caught(EditTool.Symbol, 224f, 220f), "2 px outside the frame's edge")
+        assertEquals(FrameHit.Inside, caught(EditTool.Symbol, 215f, 220f))
+        assertEquals(FrameHit.Corner(2), caught(EditTool.Symbol, 224f, 234f), "on the drawn dot")
+        assertEquals(FrameHit.Outside, caught(EditTool.Symbol, 229f, 239f), "10 px from the corner, outside the dot")
+    }
+
+    @Test fun theLassoToolKeepsItsWiderCatch() {
+        assertEquals(FrameHit.Corner(2), caught(EditTool.Lasso, 229f, 239f), "within the 24 px handle reach")
+        assertEquals(FrameHit.Inside, caught(EditTool.Lasso, 256f, 220f, large), "within the 8 px inside margin")
+        assertEquals(FrameHit.Outside, caught(EditTool.Symbol, 256f, 220f, large), "the Symbol tool has no margin")
+    }
+
     @Test fun aSymbolFrameHasNoRotateHandle() {
         // Where a stroke selection's handle would be (32 px above the top edge's middle): outside.
         assertEquals(FrameHit.Outside, hit(210f, 176f))

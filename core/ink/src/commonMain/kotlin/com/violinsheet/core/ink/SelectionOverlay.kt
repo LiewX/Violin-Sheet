@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
 // The selection's handles are sized on screen, whatever the zoom.
-private val HANDLE_DRAWN_RADIUS = 6.dp
+val HANDLE_DRAWN_RADIUS = 6.dp
 val HANDLE_HIT_RADIUS = 24.dp
 val ROTATE_HANDLE_DISTANCE = 32.dp
 val INSIDE_MARGIN = 8.dp

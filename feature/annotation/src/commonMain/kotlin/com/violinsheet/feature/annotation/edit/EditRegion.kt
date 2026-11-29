@@ -53,6 +53,7 @@ import com.violinsheet.feature.annotation.edit.symbol.SymbolGroupIcon
 import com.violinsheet.feature.annotation.edit.symbol.SymbolKind
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
 import com.violinsheet.feature.annotation.edit.symbol.rememberSymbolFont
+import com.violinsheet.feature.annotation.edit.symbol.toolbarBox
 
 /** Room for Dynamics' eight Symbol buttons (the largest group), so the slot doesn't change with the group. */
 private const val MOST_SYMBOLS = 8
@@ -132,7 +133,7 @@ private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: To
     Row(Modifier.width(SYMBOLS_WIDTH), horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP)) {
         tools.group.kinds.forEach { kind ->
             Choice(tools.kind == kind, kind.label, { onTools(tools.copy(kind = kind)) }) {
-                SymbolGlyph(kind.codepoint, kind.box, font)
+                SymbolGlyph(kind.codepoint, toolbarBox(kind), font)
             }
         }
     }

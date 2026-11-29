@@ -65,7 +65,7 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState) {
     // The Lasso swatch to ring: the bar recomposes only when the ring changes (the combine reruns on every Symbol change, its output is deduped).
     val ringed by remember(viewModel) {
         combine(viewModel.symbols, viewModel.symbolSelection.map { it?.ids }.distinctUntilChanged(), viewModel.symbolColour) { all, ids, colours ->
-            ringedColour(if (ids == null) emptyList() else all.filter { it.id in ids }.map { it.colour }, colours.palette)
+            ringedColour(all, ids, colours.palette)
         }.distinctUntilChanged()
     }.collectAsState(initial = null)
     BarLayout(

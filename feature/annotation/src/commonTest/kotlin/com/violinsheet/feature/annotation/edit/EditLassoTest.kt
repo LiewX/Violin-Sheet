@@ -22,6 +22,7 @@ import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
 import com.violinsheet.feature.annotation.edit.symbol.FakeSymbolDao
 import com.violinsheet.feature.annotation.edit.symbol.SymbolKind
+import com.violinsheet.feature.annotation.edit.symbol.ringedColour
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -224,6 +225,28 @@ class EditLassoTest {
         assertEquals(2, vm.symbols.value.size)
         assertEquals(2, symbolDao.rows.size)
         assertEquals(ids, vm.selectedIds())
+    }
+
+    // What the bar rings for the current selection (AnnotationBar's combine).
+    private fun AnnotationViewModel.ringed() = ringedColour(symbols.value, selectedIds(), symbolColour.value.palette)
+
+    @Test fun aLoopOfSymbolsInOnePaletteColourRingsItAndAMixedOneRingsNone() = runTest {
+        val vm = editing()
+        vm.tap(Offset(50f, 60f))
+        vm.tap(Offset(70f, 60f))
+        vm.tap(Offset(90f, 60f))
+        vm.loop(40f, 50f, 100f, 70f)
+        vm.recolourSymbols(blue)
+        vm.edit.clearSelection()
+        assertNull(vm.ringed())
+        vm.loop(40f, 50f, 100f, 70f)
+        assertEquals(3, vm.selectedIds()?.size)
+        assertEquals(blue, vm.ringed())
+        vm.loop(80f, 50f, 100f, 70f)
+        vm.recolourSymbols(black)
+        vm.loop(40f, 50f, 100f, 70f)
+        assertEquals(3, vm.selectedIds()?.size)
+        assertNull(vm.ringed(), "mixed")
     }
 
     @Test fun recolouringSeveralIsOneStepAndKeepsThemSelected() = runTest {

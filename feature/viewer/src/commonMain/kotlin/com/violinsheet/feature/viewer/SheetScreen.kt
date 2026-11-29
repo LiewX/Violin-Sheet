@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.violinsheet.core.ink.PagePlacement
+import com.violinsheet.core.ink.hideStylusPointer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -120,8 +121,9 @@ fun SheetScreen(
                 zoom = zoom.afterTurn(direction, viewport, nextRects.reduce(Rect::union), landing)
             }
         }
-        // Clipped, so zoomed content never draws over the status bar or the surround.
-        Box(Modifier.fillMaxSize().clipToBounds().sheetGestures(gestures)) {
+        // Clipped, so zoomed content never draws over the status bar or the surround. No system pointer under a
+        // hovering pen here (the toolbar, a sibling, keeps it).
+        Box(Modifier.fillMaxSize().clipToBounds().hideStylusPointer().sheetGestures(gestures)) {
             // The sharp Pages and the Annotation overlay below are drawn in screen coordinates, through the same
             // Zoom, so they line up with this layer at every zoom.
             Box(
