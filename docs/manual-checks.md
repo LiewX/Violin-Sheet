@@ -119,70 +119,70 @@ All checks for #2–#6, and the fixes after the first check (palm rest, zoomed t
 
 Checks where a finger touches while the pen is down or hovering are left out: fingers are ignored then (accepted 2026-11-28).
 
-- [ ] Symbol tool: pen down on empty Page shows the fingering under the tip at once, it stays still for small wobbles, follows a drag and lands where the pen lifts; one Undo removes it.
-- [ ] Dragging a placement off the Page edge: it stops at the edge of the Page it started on.
-- [ ] Palm landing first, then the pen places a fingering: the palm makes no Symbol, and the placement lands at the lift.
-- [ ] Fingerings on neighbouring notes, tap after tap: a tap close to the selected fingering is read as a move or resize of it (its frame and handles), so the next fingering may not get placed. Does it get in the way? (from #12)
-- [ ] Any tool (Symbol, Lasso, Eraser, Cover): hold the S Pen side button and swipe across fingerings. They go, the Ink under them stays, and one Undo brings them back.
-- [ ] Side button pressed mid-way through a placement drag or a Symbol move: nothing erases, and the placement lands at the lift. Released mid-way through a button erase: it keeps erasing until the lift. The next stroke without the button uses the chosen tool again.
-- [ ] Side button held while hovering, then touch down: it erases. Touch down first, then press it: it doesn't.
-- [ ] A palm resting on the screen while erasing with the button neither erases nor draws.
-- [ ] Ink Lasso or Edit selection, then a quick finger tap in the middle of the Page: the frame goes. A finger resting longer than a quarter second keeps it.
-- [ ] A finger tap right after a pen lift (within the pen window) leaves the selection; a tap a moment later clears it.
-- [ ] A two-finger tap on the Page: the selection stays and the Page doesn't turn.
-- [ ] Landscape with advance-by-one on: an edge tap turns, the selection on the Page that stays on screen remains, and it goes on the next turn that takes its Page off the screen.
-- [ ] Lasso: a palm landing first, then the pen draws a loop: the palm adds no loop points and selects nothing.
-- [ ] Lasso: press the side button mid-loop: nothing changes until the lift, and the loop selects as usual.
-- [ ] Lasso: a loop around a few fingerings selects exactly those wholly inside (one half inside is not caught). The frame shows no corner handles, a drag inside moves them all, and Delete removes them in one Undo step.
-- [ ] Lasso: a pen tap on a fingering selects it alone (with handles), and a pen down on an unselected fingering drags it straight away. A pen tap on empty Page clears the selection.
-- [ ] The Lasso icon is the same in Ink mode and Edit mode, and the Edit toolbar doesn't shift when switching tools.
+- [x] Symbol tool: pen down on empty Page shows the fingering under the tip at once, it stays still for small wobbles, follows a drag and lands where the pen lifts; one Undo removes it.
+- [x] Dragging a placement off the Page edge: it stops at the edge of the Page it started on.
+- [x] Palm landing first, then the pen places a fingering: the palm makes no Symbol, and the placement lands at the lift.
+- [ ] Fingerings on neighbouring notes, tap after tap: a tap close to the selected fingering is read as a move or resize of it (its frame and handles), so the next fingering may not get placed. Does it get in the way? (from #12) // Yes it kinda gets in the way. Don't need to resize the selection box, but tap outside the box should register as a new symbol. → Grilled 2026-11-29: with the Symbol tool, only the drawn frame (move) and the drawn corner dots (resize) catch the pen; anywhere else places a new Symbol. Fix: #32.
+- [x] Any tool (Symbol, Lasso, Eraser, Cover): hold the S Pen side button and swipe across fingerings. They go, the Ink under them stays, and one Undo brings them back.
+- [x] Side button pressed mid-way through a placement drag or a Symbol move: nothing erases, and the placement lands at the lift. Released mid-way through a button erase: it keeps erasing until the lift. The next stroke without the button uses the chosen tool again.
+- [x] Side button held while hovering, then touch down: it erases. Touch down first, then press it: it doesn't.
+- [x] A palm resting on the screen while erasing with the button neither erases nor draws.
+- [x] Ink Lasso or Edit selection, then a quick finger tap in the middle of the Page: the frame goes. A finger resting longer than a quarter second keeps it.
+- [x] A finger tap right after a pen lift (within the pen window) leaves the selection; a tap a moment later clears it.
+- [x] A two-finger tap on the Page: the selection stays and the Page doesn't turn.
+- [x] Landscape with advance-by-one on: an edge tap turns, the selection on the Page that stays on screen remains, and it goes on the next turn that takes its Page off the screen.
+- [x] Lasso: a palm landing first, then the pen draws a loop: the palm adds no loop points and selects nothing.
+- [x] Lasso: press the side button mid-loop: nothing changes until the lift, and the loop selects as usual.
+- [x] Lasso: a loop around a few fingerings selects exactly those wholly inside (one half inside is not caught). The frame shows no corner handles, a drag inside moves them all, and Delete removes them in one Undo step.
+- [x] Lasso: a pen tap on a fingering selects it alone (with handles), and a pen down on an unselected fingering drags it straight away. A pen tap on empty Page clears the selection.
+- [x] The Lasso icon is the same in Ink mode and Edit mode, and the Edit toolbar doesn't shift when switching tools.
 
 ## Ink eraser erases at the lift (fix after #27)
 
-- [ ] Ink mode, Eraser (and the side button): a quick swipe that ends right on a stroke erases it, in one Undo step.
+- [x] Ink mode, Eraser (and the side button): a quick swipe that ends right on a stroke erases it, in one Undo step.
 
 ## Palm rules and panel closing (#28)
 
-- [ ] Palm then pen: rest the palm outside the open panel (it stays open), then touch the Page with the pen. The panel closes and the stroke is drawn.
-- [ ] Palm landing first, then the pen arriving while it rests: the panel stays open and the Page doesn't move.
-- [ ] Pinch past the threshold with a panel open: the panel closes on the pinch, which zooms. A light two-finger rest that doesn't pass the threshold leaves it open.
-- [ ] Right after lifting the pen, a finger flick to turn the Page feels responsive (0.15 s window), and a resting palm while writing still doesn't turn Pages.
-- [ ] With a lasso selection and the Lasso panel open, a finger tap in the middle only closes the panel. A second tap clears the selection.
-- [ ] A finger tap on a toolbar button (not the one that opened the panel) leaves the panel open. A pen tap on it closes the panel.
-- [ ] Two fingers (or a palm) landing first and pinching past the threshold, then the pen arriving: the zoom reverts but the panel stays closed (accepted, rare; say if it bothers you).
+- [x] Palm then pen: rest the palm outside the open panel (it stays open), then touch the Page with the pen. The panel closes and the stroke is drawn.
+- [x] Palm landing first, then the pen arriving while it rests: the panel stays open and the Page doesn't move.
+- [x] Pinch past the threshold with a panel open: the panel closes on the pinch, which zooms. A light two-finger rest that doesn't pass the threshold leaves it open.
+- [x] Right after lifting the pen, a finger flick to turn the Page feels responsive (0.15 s window), and a resting palm while writing still doesn't turn Pages.
+- [x] With a lasso selection and the Lasso panel open, a finger tap in the middle only closes the panel. A second tap clears the selection.
+- [x] A finger tap on a toolbar button (not the one that opened the panel) leaves the panel open. A pen tap on it closes the panel.
+- [x] Two fingers (or a palm) landing first and pinching past the threshold, then the pen arriving: the zoom reverts but the panel stays closed (accepted, rare; say if it bothers you). // can't seem to replicate test condition. May be due to contraint in first comment → Dropped 2026-11-29 (can't be reproduced; accepted as rare).
 
 ## Size cursor on hover (#29)
 
-- [ ] Hover the S Pen over a Page in Ink mode with the Pen: a small circle under the tip matches the stroke width drawn at the current zoom, and it grows when you zoom in.
-- [ ] Hold the side button while hovering: the circle becomes eraser-sized; release it and it switches back (after a small move).
-- [ ] The circle goes when the pen leaves hover range, with the Lasso, and in Edit and Text mode; switching mode while hovering leaves none behind.
-- [ ] Samsung's own pointer dot does not show on top of the circle (if it does, say so).
-- [ ] Hover from the Page onto the toolbar or an open panel: the circle goes.
-- [ ] A resting palm while the pen hovers shows no circle.
+- [x] Hover the S Pen over a Page in Ink mode with the Pen: a small circle under the tip matches the stroke width drawn at the current zoom, and it grows when you zoom in.
+- [x] Hold the side button while hovering: the circle becomes eraser-sized; release it and it switches back (after a small move).
+- [x] The circle goes when the pen leaves hover range, with the Lasso, and in Edit and Text mode; switching mode while hovering leaves none behind.
+- [ ] Samsung's own pointer dot does not show on top of the circle (if it does, say so). // It shows. Unless you could remove it, we may need to resort to a preview in the panel instead → The spec already says it is hidden over the Page; #29 never built that. Fix: #32; if Android can't hide it, the panel preview comes back as a grilling question.
+- [x] Hover from the Page onto the toolbar or an open panel: the circle goes.
+- [x] A resting palm while the pen hovers shows no circle.
 
 ## Panel and Settings polish (#30)
 
-- [ ] Holding a palette swatch in Settings vibrates, and the other swatches slide aside while dragging; on drop nothing jumps.
-- [ ] Cover icon in Edit mode looks like a mosaic.
-- [ ] Colour and size panels (Sheet and Settings) show only buttons.
+- [x] Holding a palette swatch in Settings vibrates, and the other swatches slide aside while dragging; on drop nothing jumps.
+- [x] Cover icon in Edit mode looks like a mosaic.
+- [ ] Colour and size panels (Sheet and Settings) show only buttons. // Which one? → Answered 2026-11-29: the colour-picker panel (opened by + Add colour, or by tapping the selected colour) and the size-slider panel (opened by tapping the selected size preset), both in a Sheet's toolbar and on the Settings page. They show no text other than their buttons (Cancel, Save, Delete). Please look again.
 
 ## Articulation, bowing and dynamic Symbols (#13)
 
-- [ ] Open the Symbol toolbar in each of the Articulation, Bowing and Dynamic groups. Check that every glyph is legible and the same size class as the neighbours, especially sfz, mf and fp.
-- [ ] Place a fermata, an up-bow and a retake comma. Check that they look right on a real score.
-- [ ] In the Dynamic group, single letters (p, f) look larger in the toolbar than two-letter ones (each glyph fills its button). Fine, or should they share one size?
+- [ ] Open the Symbol toolbar in each of the Articulation, Bowing and Dynamic groups. Check that every glyph is legible and the same size class as the neighbours, especially sfz, mf and fp. // mp and mf seems vertically misaligned → Grilled 2026-11-29: toolbar only; the Dynamic buttons share one baseline. Fix: #32.
+- [x] Place a fermata, an up-bow and a retake comma. Check that they look right on a real score.
+- [ ] In the Dynamic group, single letters (p, f) look larger in the toolbar than two-letter ones (each glyph fills its button). Fine, or should they share one size? // No. Share one size → Grilled 2026-11-29: one font size, the largest at which the widest glyph fits its button; placed Symbols unchanged. Fix: #32.
 
 ## Symbol colour (#14)
 
-- [ ] Edit mode, Symbol tool: tap the colour swatch, pick blue, place a Symbol: it is blue; with it selected pick black: it turns black; Undo turns it blue again.
-- [ ] Symbol colour panel: tap the ringed swatch, change the colour, Save: the palette swatch changes and Symbols already placed keep their colour.
-- [ ] Settings -> Edit shows the Symbol palette editable like the Ink palettes.
-- [ ] Lasso several Symbols of different colours: no swatch ringed; pick one and all take it; Undo restores each.
+- [x] Edit mode, Symbol tool: tap the colour swatch, pick blue, place a Symbol: it is blue; with it selected pick black: it turns black; Undo turns it blue again.
+- [x] Symbol colour panel: tap the ringed swatch, change the colour, Save: the palette swatch changes and Symbols already placed keep their colour.
+- [x] Settings -> Edit shows the Symbol palette editable like the Ink palettes.
+- [ ] Lasso several Symbols of different colours: no swatch ringed; pick one and all take it; Undo restores each. // lasso selecting a group of symbols of the same colour shows no ring. Is that intended? → No (spec: ring when every selected Symbol has that palette colour). Treated as a bug. Fix: #32.
 - [ ] Lasso a Symbol that has a colour removed from the palette: no ring.
 
 ## Selection frame gap (#31)
 
-- [ ] Edit mode: the frame around one or several selected Symbols has a visible gap on every side; resizing by a corner keeps it.
+- [x] Edit mode: the frame around one or several selected Symbols has a visible gap on every side; resizing by a corner keeps it.
 
 ## Hands off: testing label
 
@@ -190,11 +190,11 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 
 ## Symbol scale (#15)
 
-- [ ] Open Adagio v2 in Edit mode and place a fingering next to a printed one: the sizes match (detected staff space ~4.95 pt). Undo it afterwards.
-- [ ] On Sheets printed at different sizes (large-print part, small-print score, greyish skewed scan), placed fingerings match the printed ones. This is the issue's first acceptance criterion; only you can judge it.
-- [ ] A title page or text-only Page keeps the standard Symbol size.
-- [ ] Opening a real music Sheet for the first time: after about half a second its Symbols take the printed staff size, and page turns stay instant meanwhile.
-- [ ] Symbols placed before this change look the same size as before on Pages without detected staves (Fingering 1 about two staff spaces tall).
-- [ ] AA slider: moving it resizes every placed Symbol smoothly while dragging, with no lag or flicker; the "% label" doesn't jump.
-- [ ] AA slider: the last ~25 px at the right end ignore a press that doesn't start on the thumb (same shared slider as the Ink size panel). Say if dragging back from 200 % feels awkward.
-- [ ] Closing the AA panel mid-drag (pen touch outside) keeps the shown value, and it is still there after reopening the Sheet.
+- [x] Open Adagio v2 in Edit mode and place a fingering next to a printed one: the sizes match (detected staff space ~4.95 pt). Undo it afterwards.
+- [x] On Sheets printed at different sizes (large-print part, small-print score, greyish skewed scan), placed fingerings match the printed ones. This is the issue's first acceptance criterion; only you can judge it.
+- [x] A title page or text-only Page keeps the standard Symbol size.
+- [x] Opening a real music Sheet for the first time: after about half a second its Symbols take the printed staff size, and page turns stay instant meanwhile.
+- [x] Symbols placed before this change look the same size as before on Pages without detected staves (Fingering 1 about two staff spaces tall).
+- [x] AA slider: moving it resizes every placed Symbol smoothly while dragging, with no lag or flicker; the "% label" doesn't jump.
+- [x] AA slider: the last ~25 px at the right end ignore a press that doesn't start on the thumb (same shared slider as the Ink size panel). Say if dragging back from 200 % feels awkward.
+- [x] Closing the AA panel mid-drag (pen touch outside) keeps the shown value, and it is still there after reopening the Sheet.
