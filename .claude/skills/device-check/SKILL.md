@@ -59,6 +59,11 @@ Implementers check with text: `db` rows, the `ui` dump, and `pixels` for colours
 - For `selectable` choices use `clearAndSetSemantics { contentDescription }` after `selectable`, so `checked` and the description sit on one node; otherwise a one-line grep misses it.
 - Material's drag slop eats the first pixels of a slider drag: extend the drag past the end. A long press needs `hold_drag`.
 - UiAutomator `pinchOpen(p)`/`pinchClose(p)` move between the object's corners and points `p`·half-size in from them.
+- Compose drops a repeated hover Enter and sends no Move for a hover that doesn't move: a hover test sends Exit, Enter, then several Moves at different points.
+- Tapping a size preset that is already selected opens its panel; a second tap closes it again. Tap once.
+- Placing a Symbol selects it, so picking a swatch in the Symbol tool recolours that Symbol: finger-tap empty paper to clear the selection between placements.
+- A script that places Symbols ends with Undo back to where it started, in the same app run: the undo history dies with a relaunch, so leftovers can't be undone later.
+- A device test can't write files into the repo: write into the app's external files dir and `adb pull` from there.
 
 ## Raw commands (debug build)
 
