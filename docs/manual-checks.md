@@ -183,3 +183,7 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 ## Selection frame gap (#31)
 
 - [ ] Edit mode: the frame around one or several selected Symbols has a visible gap on every side; resizing by a corner keeps it.
+
+## Hands off: testing label
+
+- [ ] While a check script runs, the red blinking "Hands off: testing" label shows at the top centre, and disappears after the script ends.

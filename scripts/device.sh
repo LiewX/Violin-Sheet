@@ -16,7 +16,9 @@ SCREEN_SAVED=/data/local/tmp/violinsheet-screen.txt
 # user's stay-awake, auto-brightness and brightness once; later calls keep that first saved copy.
 dim() {
     # A brightness of 1 is our own dimming (the saved copy was lost): don't save it as the user's.
+    local fresh=0
     if ! adb shell "test -f $SCREEN_SAVED"; then
+        fresh=1
         if [ "$(adb shell settings get system screen_brightness | tr -d '\r')" = 1 ]; then
             echo "dim: brightness is already 1, so the user's screen settings are not saved; undim will do nothing" >&2
         else
@@ -24,13 +26,22 @@ dim() {
         fi
     fi
     adb shell settings put global stay_on_while_plugged_in 3
+    # A saved copy plus a brightness other than 1 means the user brightened the screen this round: leave it.
+    if [ $fresh = 0 ] && [ "$(adb shell settings get system screen_brightness | tr -d '\r')" != 1 ]; then
+        echo "dim: the user raised the brightness; leaving it" >&2
+        return 0
+    fi
     adb shell settings put system screen_brightness_mode 0
     adb shell settings put system screen_brightness 1
 }
 
+# The debug app's red blinking "Hands off: testing" label (a broadcast; a relaunch or a device test restarts the app and loses it, so both resend it).
+testing_label() { adb shell am broadcast -a com.violinsheet.debug.TESTING --ez on "$1" -p $APP >/dev/null; }
+
 # Puts back what the first `dim` saved, then forgets it. Does nothing if nothing is saved. A saved copy that isn't
 # three values, each an integer or `null` (never set: deleted again), is left alone and reported.
 undim() {
+    testing_label false
     local saved
     saved=$(adb shell "cat $SCREEN_SAVED 2>/dev/null" | tr -d '\r')
     [ -n "$saved" ] || return 0
@@ -50,8 +61,9 @@ launch() {
     dim # stay awake on AC/USB power while testing, dimmed
     adb shell am force-stop $APP
     adb logcat -c
-    adb shell am start -n $APP/$APP.android.MainActivity >/dev/null
+    adb shell am start -W -n $APP/$APP.android.MainActivity >/dev/null
     sleep 2
+    testing_label true
 }
 
 # Current screen as uiautomator XML, one node per line.
@@ -179,7 +191,14 @@ stroke() {
 device_test() {
     ./gradlew :androidApp:installDebug :androidApp:installDebugAndroidTest -q --console=plain 2>&1 | grep -vE "^\[=|^$|SDK XML|strip the following"
     [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "build failed; not running $1" >&2; return 1; }
+    # The instrumentation restarts the app process, which loses the label: send it again once the app is up.
+    # The receiver exists only once the test has opened the Activity, so send it every second for a while,
+    # and stop as soon as the test ends, so a late "on" can't land after the script's `finish`.
+    (for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 1; testing_label true; done) &
+    local resend=$!
     adb shell am instrument -w -e class "$APP.android.$1" "${@:2}" "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tail -15
+    kill "$resend" 2>/dev/null; wait "$resend" 2>/dev/null
+    return 0
 }
 
 crashes() { adb logcat -d -b crash | tail -20; }
@@ -220,6 +239,7 @@ hold_drag() {
 ok() { echo "ok: $1"; }
 fail() { echo "FAIL: $1"; CHECK_FAILS=$((CHECK_FAILS + 1)); }
 finish() {
+    testing_label false
     if [ "$CHECK_FAILS" -eq 0 ]; then echo PASS; else echo "FAIL: $CHECK_FAILS failed"; fi
     local rc=$CHECK_FAILS; CHECK_FAILS=0; [ "$rc" -eq 0 ]
 }
