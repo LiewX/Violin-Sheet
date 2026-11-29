@@ -13,6 +13,8 @@ import com.violinsheet.core.data.settings.SettingDao
 import com.violinsheet.core.data.settings.SettingValue
 import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.core.data.symbol.SymbolRepository
+import com.violinsheet.feature.annotation.edit.symbol.NO_STAFF
+import com.violinsheet.feature.annotation.edit.symbol.noScales
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
@@ -83,6 +85,7 @@ class EditLassoTest {
                 AnnotationViewModel(
                     sheetId, InkRepository(NoInk(), backgroundScope), SymbolRepository(symbolDao, backgroundScope),
                     SettingsStore(NoSettings(), backgroundScope), EraserMemory(),
+                    noScales(backgroundScope), NO_STAFF,
                 ) { nextId++ }
             }
         }

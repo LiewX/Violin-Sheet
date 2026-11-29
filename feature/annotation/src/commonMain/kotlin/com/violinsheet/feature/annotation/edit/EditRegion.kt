@@ -140,7 +140,7 @@ private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: To
     Choice(selected = panel.open == Panel.SymbolPalette, label = "Symbol colour", onClick = { panel.toggle(Panel.SymbolPalette) }) {
         ColourDot(symbolColour)
     }
-    Choice(selected = false, label = "Symbol scale", onClick = {}, enabled = false) {
+    Choice(selected = panel.open == Panel.SymbolScale, label = "Symbol scale", onClick = { panel.toggle(Panel.SymbolScale) }) {
         Text("AA", style = MaterialTheme.typography.labelLarge)
     }
 }

@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.core.pdf.PdfDocument
+import com.violinsheet.core.pdf.detectStaffSpace
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -99,6 +100,9 @@ class SheetViewModel(
     /** Renders only [area] of Page [index] at [pageSize] pixels: the sharp, on-screen part of a zoomed Page. */
     suspend fun renderArea(index: Int, pageSize: IntSize, area: IntRect): ImageBitmap =
         document.render(index, pageSize.width, pageSize.height, area)
+
+    /** Page [index]'s staff space in Page points, or null for no reliable staff; [pageSize] in points. Throws as render does. */
+    suspend fun detectStaffSpace(index: Int, pageSize: Size): Float? = document.detectStaffSpace(index, pageSize)
 
     override fun onCleared() {
         document.close()

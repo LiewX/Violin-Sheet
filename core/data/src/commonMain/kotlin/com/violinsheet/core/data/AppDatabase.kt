@@ -9,12 +9,14 @@ import com.violinsheet.core.data.ink.InkDao
 import com.violinsheet.core.data.ink.InkStrokeRow
 import com.violinsheet.core.data.settings.SettingDao
 import com.violinsheet.core.data.settings.SettingValue
+import com.violinsheet.core.data.symbol.PageStaffSpaceRow
 import com.violinsheet.core.data.symbol.SymbolDao
 import com.violinsheet.core.data.symbol.SymbolRow
+import com.violinsheet.core.data.symbol.SymbolScaleDao
 
 @Database(
-    entities = [Sheet::class, SettingValue::class, InkStrokeRow::class, SymbolRow::class],
-    version = 7,
+    entities = [Sheet::class, SettingValue::class, InkStrokeRow::class, SymbolRow::class, PageStaffSpaceRow::class],
+    version = 8,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // Sheet.deletedAt
         AutoMigration(from = 2, to = 3), // Sheet.advanceByOne
@@ -22,6 +24,7 @@ import com.violinsheet.core.data.symbol.SymbolRow
         AutoMigration(from = 4, to = 5), // InkStroke
         AutoMigration(from = 5, to = 6), // InkStroke.tool
         AutoMigration(from = 6, to = 7), // Symbol
+        AutoMigration(from = 7, to = 8), // PageStaffSpace, Sheet.symbolScale
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -33,6 +36,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun inkDao(): InkDao
 
     abstract fun symbolDao(): SymbolDao
+
+    abstract fun symbolScaleDao(): SymbolScaleDao
 }
 
 // Room's KSP processor generates the actual for each target.

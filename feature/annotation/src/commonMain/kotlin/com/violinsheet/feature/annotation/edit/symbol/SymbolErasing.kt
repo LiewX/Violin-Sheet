@@ -21,6 +21,8 @@ internal class SymbolErasing(
     /** Saves [add] in place of the Symbols with the ids [removeIds]. */
     private val save: (removeIds: List<Long>, add: List<Symbol>) -> Unit,
     private val removal: (taken: List<Symbol>) -> Command,
+    /** The Symbol scale of each Page, which sizes the boxes the eraser takes. */
+    private val space: SymbolSpace,
 ) {
     private var erase: Erase? = null
 
@@ -36,7 +38,7 @@ internal class SymbolErasing(
         val path = eraserPath(erase.last?.takeIf { erase.lastPage == pageIndex }, point, reach.coerceAtLeast(MIN_ERASE_STEP))
         erase.last = point
         erase.lastPage = pageIndex
-        val hit = symbols.value.filter { s -> s.pageIndex == pageIndex && boxOf(s).inflate(reach).let { box -> path.any { box.holds(it) } } }
+        val hit = symbols.value.filter { s -> s.pageIndex == pageIndex && boxOf(s, space).inflate(reach).let { box -> path.any { box.holds(it) } } }
         if (hit.isEmpty()) return
         erase.taken += hit
         val gone = hit.mapTo(HashSet()) { it.id }

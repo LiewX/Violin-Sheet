@@ -13,6 +13,7 @@ import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.feature.annotation.edit.EditPenLayer
 import com.violinsheet.feature.annotation.edit.Mode
 import com.violinsheet.feature.annotation.edit.symbol.SymbolLayer
+import com.violinsheet.feature.annotation.edit.symbol.symbolSpace
 
 /**
  * The open Sheet's Annotations over the Pages at [placements], wired to its [viewModel], bottom to top: Symbols, Ink
@@ -29,10 +30,13 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     val symbolSelection by viewModel.symbolSelection.collectAsState()
     val symbolPlacing by viewModel.symbolPlacing.collectAsState()
     val editTools by viewModel.editTools.collectAsState()
+    val pageSpaces by viewModel.pageSpaces.collectAsState()
+    val sheetScale by viewModel.sheetScale.collectAsState()
+    val space = remember(pageSpaces, sheetScale) { { page: Int -> symbolSpace(pageSpaces, sheetScale, page) } }
     val selectionColour = MaterialTheme.colorScheme.primary
     val shownPages = remember(placements) { placements.associate { it.pageIndex to it.pageSize } }
     LaunchedEffect(shownPages) { viewModel.onVisiblePages(shownPages) }
-    SymbolLayer(placements, symbols, symbolSelection, symbolPlacing, Modifier.fillMaxSize())
+    SymbolLayer(placements, symbols, symbolSelection, symbolPlacing, space, Modifier.fillMaxSize())
     InkLayer(
         placements, strokes, tools.current, tools.eraser, viewModel::addStrokes, viewModel,
         selection, viewModel, selectionColour, viewModel::onPenDown,

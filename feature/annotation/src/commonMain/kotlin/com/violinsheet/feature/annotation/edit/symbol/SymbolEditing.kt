@@ -14,7 +14,6 @@ import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTool
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
-import com.violinsheet.feature.annotation.edit.gapKeptScale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +35,8 @@ internal class SymbolEditing(
     private val newId: () -> Long,
     /** The colour a Symbol is placed in. */
     private val colour: () -> Int,
+    /** Each Page's Symbol scale (read at each use, so a change shows at the next box). */
+    private val space: SymbolSpace,
 ) : EditInput {
     private val _symbols = MutableStateFlow(emptyList<Symbol>())
 
@@ -56,7 +57,7 @@ internal class SymbolEditing(
     private var visiblePages = emptyMap<Int, Size>()
     private var drag: Drag? = null
     private var placement: Placement? = null
-    private val erasing = SymbolErasing(_symbols, history, save) { taken -> ReplaceSymbols(taken, emptyList(), this) }
+    private val erasing = SymbolErasing(_symbols, history, save, { taken -> ReplaceSymbols(taken, emptyList(), this) }, space)
 
     /** A pen gesture is in progress (a drag, a placement or an erase): it is not in the history yet. */
     val busy: Boolean get() = drag != null || placement != null || erasing.busy
@@ -115,7 +116,7 @@ internal class SymbolEditing(
         val drag = drag ?: return
         val transform = when (val corner = drag.corner) {
             null -> move(drag.box, drag.page, point - drag.start)
-            else -> resize(drag.frame, drag.box, drag.page, corner, resizeTarget(drag, corner, point))
+            else -> resize(drag.frame, drag.box, drag.page, corner, resizeTarget(drag.frame, drag.shown, drag.gap, corner, point - drag.start))
         }
         _selection.update { it?.copy(preview = transform) }
     }
@@ -125,7 +126,11 @@ internal class SymbolEditing(
             this.drag = null
             val transform = _selection.value?.preview
             _selection.update { it?.copy(preview = null) }
-            if (cancelled || !moved || transform == null || transform.isIdentity) return
+            // No step: the frame follows a Symbol scale that changed during the drag (spaceChanged waited for it).
+            if (cancelled || !moved || transform == null || transform.isIdentity) {
+                refreshSelection()
+                return
+            }
             val after = drag.symbols.map { s ->
                 val centre = transform.apply(Offset(s.x, s.y))
                 s.copy(x = centre.x, y = centre.y, scale = s.scale * transform.scale)
@@ -177,8 +182,22 @@ internal class SymbolEditing(
 
     override fun loopDone(pageIndex: Int, loop: List<Offset>) {
         if (mode.value != Mode.Edit) return
-        val caught = symbolsInLoop(_symbols.value, pageIndex, loop)
-        _selection.value = if (caught.isEmpty()) null else selectionOf(caught)
+        val caught = symbolsInLoop(_symbols.value, pageIndex, loop, space)
+        _selection.value = if (caught.isEmpty()) null else selectionOf(caught, space)
+    }
+
+    /**
+     * A Page's Symbol scale changed: the Symbols resize where they are, and the selection's frame is rebuilt around
+     * them. During a drag it waits for the lift (the drag holds the frame from pen down; the step's reselect or
+     * penUp rebuilds it).
+     */
+    fun spaceChanged() {
+        if (drag == null) refreshSelection()
+    }
+
+    private fun refreshSelection() {
+        val selected = selectedSymbols()
+        if (selected.isNotEmpty()) _selection.update { it?.copy(frame = frameAround(selected, space)) }
     }
 
     /** Also drops a placement in progress (a tool or mode switch mid-placement): nothing is placed, saved or undoable. */
@@ -204,14 +223,14 @@ internal class SymbolEditing(
         val shows = mode.value == Mode.Edit && (tool == EditTool.Symbol || tool == EditTool.Lasso)
         val page = symbols.firstOrNull()?.pageIndex
         val onePage = page != null && page in visiblePages && symbols.all { it.pageIndex == page }
-        _selection.value = if (shows && onePage) selectionOf(symbols) else null
+        _selection.value = if (shows && onePage) selectionOf(symbols, space) else null
     }
 
     /** Pen down on empty Page with the Symbol tool: the selection ends and the chosen kind shows under the pen. */
     private fun startPlacement(pageIndex: Int, point: Offset, page: Rect) {
         clearSelection()
         val kind = editTools.value.kind
-        val at = Placement(kind, page)
+        val at = Placement(kind, page, pageIndex)
         placement = at
         _placing.value = Symbol(newId(), pageIndex, kind.stored, point.x, point.y, 1f, colour())
         showPlacement(at, point)
@@ -219,7 +238,7 @@ internal class SymbolEditing(
 
     /** The placement centred on [point], kept inside its start Page (design 7a.3: it never moves to another Page). */
     private fun showPlacement(at: Placement, point: Offset) {
-        val shift = keepInside(at.kind.boxOnPage(point.x, point.y, 1f), at.page)
+        val shift = keepInside(at.kind.boxOnPage(point.x, point.y, 1f, space(at.pageIndex)), at.page)
         _placing.update { it?.copy(x = point.x + shift.x, y = point.y + shift.y) }
     }
 
@@ -234,7 +253,7 @@ internal class SymbolEditing(
     }
 
     private fun startDrag(symbols: List<Symbol>, frame: SelectionFrame, page: Rect, start: Offset, corner: Int?, frameMinSide: Float = 0f, frameGap: Float = 0f) {
-        drag = Drag(symbols, frame, frame.shown(frameMinSide, frameGap), frameGap, boxAround(symbols), page, start, corner)
+        drag = Drag(symbols, frame, frame.shown(frameMinSide, frameGap), frameGap, boxAround(symbols, space), page, start, corner)
     }
 
     private fun selectedSymbols(): List<Symbol> {
@@ -242,29 +261,11 @@ internal class SymbolEditing(
         return _symbols.value.filter { it.id in ids }
     }
 
-    /**
-     * Where [corner] of the real frame goes with the pen at [point]: the pen's movement is put on the frame as shown
-     * (its corner follows the pen there), and the scale that gives is applied to the real frame. resize then keeps the
-     * Page-edge and 2 pt limits. On a tiny glyph this keeps the gain to the shown frame's, not the glyph's.
-     */
-    private fun resizeTarget(drag: Drag, corner: Int, point: Offset): Offset {
-        val shown = drag.shown.corners()
-        val shownAnchor = shown[(corner + 2) % 4]
-        val shownDiagonal = shown[corner] - shownAnchor
-        val pen = shown[corner] + (point - drag.start) - shownAnchor
-        val lengthSquared = shownDiagonal.getDistanceSquared()
-        val shownScale = if (lengthSquared == 0f) 1f else (pen.x * shownDiagonal.x + pen.y * shownDiagonal.y) / lengthSquared
-        val scale = gapKeptScale(shownScale, drag.shown, drag.gap)
-        val real = drag.frame.corners()
-        val anchor = real[(corner + 2) % 4]
-        return anchor + (real[corner] - anchor) * scale
-    }
-
-    private fun select(symbol: Symbol): SymbolSelection = selectionOf(symbol).also { _selection.value = it }
+    private fun select(symbol: Symbol): SymbolSelection = selectionOf(listOf(symbol), space).also { _selection.value = it }
 
     /** The topmost (highest id) Symbol on Page [pageIndex] whose box, widened by [reach], holds [point]. */
     private fun symbolAt(pageIndex: Int, point: Offset, reach: Float): Symbol? =
-        _symbols.value.lastOrNull { it.pageIndex == pageIndex && boxOf(it).inflate(reach).holds(point) }
+        _symbols.value.lastOrNull { it.pageIndex == pageIndex && boxOf(it, space).inflate(reach).holds(point) }
 
     /**
      * A move of [symbols] ([corner] null) or a resize from [corner] of [frame] (one Symbol only), from [start]; [shown]
@@ -282,6 +283,6 @@ internal class SymbolEditing(
         val corner: Int?,
     )
 
-    /** A placement in progress: the [kind] chosen at pen down, on the start Page's bounds [page]. */
-    private class Placement(val kind: SymbolKind, val page: Rect)
+    /** A placement in progress: the [kind] chosen at pen down, on the start Page [pageIndex] with bounds [page]. */
+    private class Placement(val kind: SymbolKind, val page: Rect, val pageIndex: Int)
 }

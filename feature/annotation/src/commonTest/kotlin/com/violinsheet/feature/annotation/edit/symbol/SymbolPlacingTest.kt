@@ -79,6 +79,7 @@ class SymbolPlacingTest {
                 AnnotationViewModel(
                     sheetId, InkRepository(NoInk(), backgroundScope), SymbolRepository(symbolDao, backgroundScope),
                     SettingsStore(NoSettings(), backgroundScope), EraserMemory(),
+                    noScales(backgroundScope), NO_STAFF,
                 ) { nextId++ }
             }
         }

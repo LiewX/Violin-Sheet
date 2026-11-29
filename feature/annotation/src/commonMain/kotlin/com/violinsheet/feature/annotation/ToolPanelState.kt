@@ -36,6 +36,9 @@ sealed interface Panel {
 
     /** Edit mode's Symbol palette: opened by the Symbol tool's colour swatch. Its picker is [AddColour] or [EditColour]. */
     data object SymbolPalette : Panel
+
+    /** Edit mode's Symbol scale slider for the open Sheet: opened by the Symbol tool's AA button. */
+    data object SymbolScale : Panel
 }
 
 /**
@@ -45,7 +48,7 @@ sealed interface Panel {
 fun InkTools.withColourSaved(panel: Panel, colour: Int): InkTools = when (panel) {
     is Panel.EditColour -> withColourReplaced(panel.argb, colour)
     Panel.AddColour -> withColourAdded(colour)
-    Panel.Lasso, is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette -> this
+    Panel.Lasso, is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale -> this
 }
 
 /**

@@ -74,7 +74,12 @@ class MainActivity : ComponentActivity() {
                         val pdfFile = entry.arguments?.getString("pdfFile").orEmpty()
                         // The list only opens Sheets whose PDF exists (a missing one shows the re-import prompt).
                         val viewModel = viewModel { SheetViewModel(openPdf(sheetPdf(app, pdfFile)), app.settingsStore) }
-                        val annotations = viewModel { AnnotationViewModel(sheetId, app.inkRepository, app.symbolRepository, app.settingsStore, app.eraserMemory) }
+                        val annotations = viewModel {
+                            AnnotationViewModel(
+                                sheetId, app.inkRepository, app.symbolRepository, app.settingsStore, app.eraserMemory,
+                                app.symbolScaleRepository, viewModel::detectStaffSpace,
+                            )
+                        }
                         val panel = remember { ToolPanelState() }
                         SheetScreen(
                             viewModel,

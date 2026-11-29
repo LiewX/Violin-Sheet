@@ -8,6 +8,7 @@ import com.violinsheet.core.data.ink.InkRepository
 import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.data.symbol.SymbolRepository
+import com.violinsheet.core.data.symbol.SymbolScaleRepository
 import com.violinsheet.core.ink.DragKind
 import com.violinsheet.core.ink.EraseInput
 import com.violinsheet.core.ink.Eraser
@@ -19,8 +20,6 @@ import com.violinsheet.core.ink.strokeIds
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
-import com.violinsheet.feature.annotation.edit.symbol.SymbolColours
-import com.violinsheet.feature.annotation.edit.symbol.SymbolEditing
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
 import com.violinsheet.feature.annotation.edit.symbol.SymbolSelection
 import kotlinx.coroutines.CancellationException
@@ -42,6 +41,10 @@ class AnnotationViewModel(
     private val symbolRepository: SymbolRepository,
     private val settings: SettingsStore,
     private val eraserMemory: EraserMemory,
+    /** Stored staff spaces and Sheet factor for Symbol sizes. */
+    scaleRepository: SymbolScaleRepository,
+    /** Page `pageIndex`'s staff space in Page points, or null for no staff (see SymbolScales). */
+    detectStaffSpace: suspend (pageIndex: Int, pageSize: Size) -> Float?,
     /** Gives the id of a placed Symbol, a pasted stroke, or a piece that can't keep its stroke's place (pieceIds). */
     private val newStrokeId: () -> Long = strokeIds::next,
 ) : ViewModel(), EraseInput, LassoInput {
@@ -90,45 +93,42 @@ class AnnotationViewModel(
     /** What the pen does; a Sheet always opens in Ink mode (Decision 7). */
     val mode: StateFlow<Mode> = _mode.asStateFlow()
 
-    private val _editTools = MutableStateFlow(EditTools())
-
-    /** Edit mode's toolbar choices, kept only while this Sheet is open. */
-    val editTools: StateFlow<EditTools> = _editTools.asStateFlow()
-
-    private val symbolColours = SymbolColours(settings, viewModelScope)
-
-    /** The Symbol palette and the colour Symbols are placed in. */
-    val symbolColour: StateFlow<SymbolPalette> = symbolColours.state
-
-    private val symbolEditing = SymbolEditing(
-        history, mode, editTools, { remove, add -> watch(symbolRepository.replace(sheetId, remove, add)) }, newStrokeId,
-        { symbolColours.state.value.current },
+    private val editState = EditModeState(
+        sheetId, symbolRepository, settings, history, mode, newStrokeId, viewModelScope, ::watch, scaleRepository,
+        detectStaffSpace,
     )
 
+    /** Edit mode's toolbar choices, kept only while this Sheet is open. */
+    val editTools: StateFlow<EditTools> = editState.editTools
+
+    /** The Symbol palette and the colour Symbols are placed in. */
+    val symbolColour: StateFlow<SymbolPalette> = editState.symbolColour
+
     /** The Symbol tool's swatch picked [argb]: new Symbols are placed in it, and a selected Symbol takes it (one undo step). */
-    fun pickSymbolColour(argb: Int) {
-        symbolColours.pick(argb)
-        symbolEditing.recolourSelection(argb)
-    }
+    fun pickSymbolColour(argb: Int) = editState.pickSymbolColour(argb)
 
     /** Save in the Symbol colour panel [panel]: adds or replaces a palette colour; an added colour also recolours a selected Symbol. */
-    fun saveSymbolColour(panel: Panel, argb: Int) {
-        symbolColours.save(panel, argb)
-        if (panel == Panel.AddColour) symbolEditing.recolourSelection(argb)
-    }
+    fun saveSymbolColour(panel: Panel, argb: Int) = editState.saveSymbolColour(panel, argb)
 
     /** The Symbols on screen, sorted by id (the last on top); Symbols of a kind this version doesn't know are left out. */
-    val symbols: StateFlow<List<Symbol>> = symbolEditing.symbols
-    val symbolSelection: StateFlow<SymbolSelection?> = symbolEditing.selection
+    val symbols: StateFlow<List<Symbol>> = editState.symbols
+    val symbolSelection: StateFlow<SymbolSelection?> = editState.symbolSelection
 
     /** The Symbol being placed (pen down, not lifted yet): drawn on top, not saved. */
-    val symbolPlacing: StateFlow<Symbol?> = symbolEditing.placing
+    val symbolPlacing: StateFlow<Symbol?> = editState.symbolPlacing
 
-    /**
-     * Edit mode's pen input. A separate object rather than methods of this ViewModel: its dragTo, endErase,
-     * deleteSelection and clearSelection would clash with LassoInput's and EraseInput's.
-     */
-    val edit: EditInput = symbolEditing
+    /** Edit mode's pen input: see [EditModeState.edit]. */
+    val edit: EditInput = editState.edit
+
+    /** For the overlay's Symbol sizes: see [EditModeState.pageSpaces] and [EditModeState.sheetScale]. */
+    internal val pageSpaces: StateFlow<Map<Int, Float>> = editState.pageSpaces
+    internal val sheetScale: StateFlow<Float> = editState.sheetScale
+
+    internal fun setPageSpaces(spaces: Map<Int, Float>) = editState.setPageSpaces(spaces)
+
+    internal fun setSheetScale(scale: Float) = editState.setSheetScale(scale)
+
+    internal fun saveSheetScale() = editState.saveSheetScale()
 
     init {
         viewModelScope.launch {
@@ -138,8 +138,7 @@ class AnnotationViewModel(
             _strokes.update { drawn -> saved + drawn }
             inkErasing.loaded(saved)
         }
-        // Likewise for Symbols (placedHere in SymbolEditing).
-        viewModelScope.launch { symbolEditing.loaded(symbolRepository.symbols(sheetId)) }
+        editState.load()
     }
 
     /** Ink, Edit or Text mode: either mode's selection ends. */
@@ -149,13 +148,10 @@ class AnnotationViewModel(
     }
 
     /** Edit mode's toolbar now shows [tools]; another tool ends the Symbol selection. */
-    fun setEditTools(tools: EditTools) {
-        if (tools.chosen != _editTools.value.chosen) symbolEditing.clearSelection()
-        _editTools.value = tools
-    }
+    fun setEditTools(tools: EditTools) = editState.setEditTools(tools)
 
     /** A pen gesture is in progress that is not in the history yet: undo, redo and paste wait for the lift. */
-    private val gestureRunning: Boolean get() = inkErasing.active || lasso.dragging || symbolEditing.busy
+    private val gestureRunning: Boolean get() = inkErasing.active || lasso.dragging || editState.busy
 
     /** The toolbar now shows [tools]; with [save] off (a preset slider mid-drag) its app-wide changes wait for the release. */
     fun setTools(tools: InkTools, save: Boolean = true) {
@@ -166,7 +162,7 @@ class AnnotationViewModel(
     /** The Pages on screen are now [pages], each with its size in Page points (a page turn): a selection on a Page no longer shown ends. */
     fun onVisiblePages(pages: Map<Int, Size>) {
         lasso.onVisiblePages(pages)
-        symbolEditing.onVisiblePages(pages)
+        editState.onVisiblePages(pages)
     }
 
     /** The pen went down on Page [pageIndex], with any tool: Paste goes there. */
@@ -196,15 +192,15 @@ class AnnotationViewModel(
     // Each mode has its own selection, and setMode clears both, so at most one of them is there.
     override fun deleteSelection() {
         lasso.deleteSelection()
-        symbolEditing.deleteSelection()
+        editState.deleteSelection()
     }
 
-    /** The Edit selection's Symbols take the colour [argb], as one undo step (none if they all have it). #14 adds the swatches. */
-    fun recolourSymbols(argb: Int) = symbolEditing.recolourSelection(argb)
+    /** The Edit selection's Symbols take the colour [argb], as one undo step (none if they all have it). */
+    fun recolourSymbols(argb: Int) = editState.recolourSymbols(argb)
 
     override fun clearSelection() {
         lasso.clearSelection()
-        symbolEditing.clearSelection()
+        editState.clearSelection()
     }
 
     /**

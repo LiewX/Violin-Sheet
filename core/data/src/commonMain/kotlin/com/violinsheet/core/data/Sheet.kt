@@ -18,4 +18,6 @@ data class Sheet(
      * because schema 3 is already installed.
      */
     val advanceByOne: Boolean? = null,
+    /** The Sheet's factor on its Symbols' size, set with the Edit mode slider; null = 100%. */
+    val symbolScale: Float? = null,
 )

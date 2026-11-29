@@ -70,7 +70,7 @@ internal fun InkPanel(open: Panel, panel: ToolPanelState, tools: InkTools, onToo
             ColourPanel(panel, open, name, factory) { onTools(tools.withColourSaved(open, it)) }
         }
         is Panel.EditPreset -> PresetPanel(panel, open.index, tools, onTools, onToolsLive)
-        Panel.SymbolGroup, Panel.SymbolPalette -> Unit // Edit mode's; switching mode closes the panel.
+        Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale -> Unit // Edit mode's; switching mode closes the panel.
     }
 }
 

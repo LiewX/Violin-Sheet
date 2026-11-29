@@ -188,7 +188,13 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 
 - [ ] While a check script runs, the red blinking "Hands off: testing" label shows at the top centre, and disappears after the script ends.
 
-## Symbol scale (#15, in progress: installed on the tablet, slider not built yet)
+## Symbol scale (#15)
 
 - [ ] Open Adagio v2 in Edit mode and place a fingering next to a printed one: the sizes match (detected staff space ~4.95 pt). Undo it afterwards.
-- [ ] Page turns right after opening a Sheet for the first time stay instant (detection runs in the background).
+- [ ] On Sheets printed at different sizes (large-print part, small-print score, greyish skewed scan), placed fingerings match the printed ones. This is the issue's first acceptance criterion; only you can judge it.
+- [ ] A title page or text-only Page keeps the standard Symbol size.
+- [ ] Opening a real music Sheet for the first time: after about half a second its Symbols take the printed staff size, and page turns stay instant meanwhile.
+- [ ] Symbols placed before this change look the same size as before on Pages without detected staves (Fingering 1 about two staff spaces tall).
+- [ ] AA slider: moving it resizes every placed Symbol smoothly while dragging, with no lag or flicker; the "% label" doesn't jump.
+- [ ] AA slider: the last ~25 px at the right end ignore a press that doesn't start on the thumb (same shared slider as the Ink size panel). Say if dragging back from 200 % feels awkward.
+- [ ] Closing the AA panel mid-drag (pen touch outside) keeps the shown value, and it is still there after reopening the Sheet.

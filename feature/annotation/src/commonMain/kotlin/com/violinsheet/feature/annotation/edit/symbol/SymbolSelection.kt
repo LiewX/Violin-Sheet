@@ -17,30 +17,31 @@ data class SymbolSelection(val pageIndex: Int, val ids: Set<Long>, val frame: Se
     val single: Boolean get() = ids.size == 1
 }
 
-/** Every Symbol held is of a known kind (loaded filters the rest out). */
-internal fun boxOf(symbol: Symbol): Rect =
-    checkNotNull(SymbolKind.fromStored(symbol.kind)) { "unknown kind ${symbol.kind}" }.boxOnPage(symbol.x, symbol.y, symbol.scale)
+/** [symbol]'s glyph box at [space] Page points per staff space. Every Symbol held is of a known kind (loaded filters the rest out). */
+internal fun boxOf(symbol: Symbol, space: Float): Rect =
+    checkNotNull(SymbolKind.fromStored(symbol.kind)) { "unknown kind ${symbol.kind}" }.boxOnPage(symbol.x, symbol.y, symbol.scale, space)
+
+/** [symbol]'s glyph box at its Page's Symbol scale in [space]. */
+internal fun boxOf(symbol: Symbol, space: SymbolSpace): Rect = boxOf(symbol, space(symbol.pageIndex))
 
 /** Inclusive of the edges, unlike Rect.contains. */
 internal fun Rect.holds(p: Offset) = p.x in left..right && p.y in top..bottom
 
 /** The union of the glyph boxes of [symbols], which must not be empty. */
-internal fun boxAround(symbols: List<Symbol>): Rect = symbols.map(::boxOf).reduce { a, b ->
+internal fun boxAround(symbols: List<Symbol>, space: SymbolSpace): Rect = symbols.map { boxOf(it, space) }.reduce { a, b ->
     Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
 }
 
 /** The unturned frame around [symbols] (not empty). */
-internal fun frameAround(symbols: List<Symbol>): SelectionFrame {
-    val box = boxAround(symbols)
+internal fun frameAround(symbols: List<Symbol>, space: SymbolSpace): SelectionFrame {
+    val box = boxAround(symbols, space)
     return SelectionFrame(box.center, box.size / 2f, 0f)
 }
 
 /** [symbols] selected, all on the first one's Page; [symbols] must not be empty. */
-internal fun selectionOf(symbols: List<Symbol>): SymbolSelection =
-    SymbolSelection(symbols.first().pageIndex, symbols.mapTo(LinkedHashSet()) { it.id }, frameAround(symbols), null)
-
-internal fun selectionOf(symbol: Symbol): SymbolSelection = selectionOf(listOf(symbol))
+internal fun selectionOf(symbols: List<Symbol>, space: SymbolSpace): SymbolSelection =
+    SymbolSelection(symbols.first().pageIndex, symbols.mapTo(LinkedHashSet()) { it.id }, frameAround(symbols, space), null)
 
 /** The Symbols of [symbols] on Page [pageIndex] whose glyph box is wholly inside [loop] (Page points). */
-internal fun symbolsInLoop(symbols: List<Symbol>, pageIndex: Int, loop: List<Offset>): List<Symbol> =
-    symbols.filter { it.pageIndex == pageIndex && rectInsideLasso(boxOf(it), loop) }
+internal fun symbolsInLoop(symbols: List<Symbol>, pageIndex: Int, loop: List<Offset>, space: SymbolSpace): List<Symbol> =
+    symbols.filter { it.pageIndex == pageIndex && rectInsideLasso(boxOf(it, space), loop) }

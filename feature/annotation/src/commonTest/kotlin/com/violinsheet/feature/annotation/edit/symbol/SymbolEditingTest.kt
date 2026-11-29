@@ -87,6 +87,7 @@ class SymbolEditingTest {
                 AnnotationViewModel(
                     sheetId, InkRepository(inkDao, backgroundScope), SymbolRepository(symbolDao, backgroundScope),
                     SettingsStore(FakeSettings(), backgroundScope), EraserMemory(),
+                    noScales(backgroundScope), NO_STAFF,
                 ) { nextId++ }
             }
         }

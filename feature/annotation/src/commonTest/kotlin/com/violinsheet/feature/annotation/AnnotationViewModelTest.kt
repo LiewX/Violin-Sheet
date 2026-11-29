@@ -7,6 +7,8 @@ import com.violinsheet.core.data.settings.SettingDao
 import com.violinsheet.core.data.settings.SettingValue
 import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.core.data.symbol.SymbolRepository
+import com.violinsheet.feature.annotation.edit.symbol.NO_STAFF
+import com.violinsheet.feature.annotation.edit.symbol.noScales
 import com.violinsheet.feature.annotation.edit.symbol.FakeSymbolDao
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -131,7 +133,7 @@ class AnnotationViewModelTest {
     private fun TestScope.viewModel(store: ViewModelStore = ViewModelStore()): AnnotationViewModel {
         val repository = ink ?: InkRepository(dao, backgroundScope).also { ink = it }
         val factory = viewModelFactory {
-            initializer { AnnotationViewModel(sheetId, repository, SymbolRepository(FakeSymbolDao(), backgroundScope), SettingsStore(settingsDao, backgroundScope), EraserMemory()) { nextFallbackId++ } }
+            initializer { AnnotationViewModel(sheetId, repository, SymbolRepository(FakeSymbolDao(), backgroundScope), SettingsStore(settingsDao, backgroundScope), EraserMemory(), noScales(backgroundScope), NO_STAFF) { nextFallbackId++ } }
         }
         return ViewModelProvider.create(store, factory)[AnnotationViewModel::class]
     }

@@ -116,6 +116,7 @@ class SymbolColourTest {
                 AnnotationViewModel(
                     7L, InkRepository(NoInk(), backgroundScope), SymbolRepository(symbolDao, backgroundScope),
                     SettingsStore(settingDao, backgroundScope), EraserMemory(),
+                    noScales(backgroundScope), NO_STAFF,
                 ) { nextId++ }
             }
         }

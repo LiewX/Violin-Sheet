@@ -1,0 +1,157 @@
+package com.violinsheet.feature.annotation
+
+import androidx.compose.ui.geometry.Size
+import com.violinsheet.core.data.settings.SettingsStore
+import com.violinsheet.core.data.symbol.Symbol
+import com.violinsheet.core.data.symbol.SymbolRepository
+import com.violinsheet.core.data.symbol.SymbolScaleRepository
+import com.violinsheet.feature.annotation.edit.EditInput
+import com.violinsheet.feature.annotation.edit.EditTools
+import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.symbol.SymbolColours
+import com.violinsheet.feature.annotation.edit.symbol.SymbolEditing
+import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
+import com.violinsheet.feature.annotation.edit.symbol.SymbolScales
+import com.violinsheet.feature.annotation.edit.symbol.SymbolSelection
+import com.violinsheet.feature.annotation.edit.symbol.symbolSpace
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Edit mode on one open Sheet: its toolbar choices (kept only while the Sheet is open), the Symbol colours and the
+ * Symbols with their selection. [watch] flags a failed save; [history] is the Sheet's undo stack.
+ */
+internal class EditModeState(
+    private val sheetId: Long,
+    private val symbolRepository: SymbolRepository,
+    settings: SettingsStore,
+    history: UndoStack,
+    mode: StateFlow<Mode>,
+    newStrokeId: () -> Long,
+    private val scope: CoroutineScope,
+    private val watch: (Deferred<Unit>) -> Unit,
+    /** Stored staff spaces and Sheet factor. */
+    scaleRepository: SymbolScaleRepository,
+    detectStaffSpace: suspend (pageIndex: Int, pageSize: Size) -> Float?,
+) {
+    private val _editTools = MutableStateFlow(EditTools())
+
+    /** Edit mode's toolbar choices, kept only while this Sheet is open. */
+    val editTools: StateFlow<EditTools> = _editTools.asStateFlow()
+
+    private val symbolColours = SymbolColours(settings, scope)
+
+    /** The Symbol palette and the colour Symbols are placed in. */
+    val symbolColour: StateFlow<SymbolPalette> = symbolColours.state
+
+    private val _pageSpaces = MutableStateFlow(emptyMap<Int, Float>())
+
+    /** The known staff spaces of this Sheet's Pages (Page points per staff space); a Page not in it has the standard one. */
+    val pageSpaces: StateFlow<Map<Int, Float>> = _pageSpaces.asStateFlow()
+
+    private val _sheetScale = MutableStateFlow(1f)
+
+    /** The Sheet's factor on every Page's staff space (1 = 100%). */
+    val sheetScale: StateFlow<Float> = _sheetScale.asStateFlow()
+
+    /** Page [pageIndex]'s Symbol scale: the Page points per staff space its Symbols are sized at. */
+    fun symbolSpace(pageIndex: Int): Float = symbolSpace(_pageSpaces.value, _sheetScale.value, pageIndex)
+
+    private val symbolEditing = SymbolEditing(
+        history, mode, editTools, { remove, add -> watch(symbolRepository.replace(sheetId, remove, add)) }, newStrokeId,
+        { symbolColours.state.value.current }, ::symbolSpace,
+    )
+
+    private val scales = SymbolScales(sheetId, scaleRepository, detectStaffSpace, scope, ::setPageSpaces, ::scaleLoaded)
+
+    /** The slider has set the factor since the Sheet opened: the stored one, loading later, must not undo that. */
+    private var scaleSet = false
+
+    private fun scaleLoaded(scale: Float) {
+        if (!scaleSet) applySheetScale(scale)
+    }
+
+    /**
+     * The Pages' staff spaces are now [spaces]: Symbols already placed resize, and a selection's frame follows. A space
+     * that isn't a positive number is left out (that Page keeps the standard size).
+     */
+    fun setPageSpaces(spaces: Map<Int, Float>) {
+        _pageSpaces.value = spaces.filterValues { it > 0f && it.isFinite() }
+        symbolEditing.spaceChanged()
+    }
+
+    /** The Sheet's factor is now [scale]: every Symbol resizes, and a selection's frame follows. Ignores a non-positive one. */
+    fun setSheetScale(scale: Float) {
+        if (applySheetScale(scale)) scaleSet = true
+    }
+
+    private fun applySheetScale(scale: Float): Boolean {
+        if (!(scale > 0f && scale.isFinite())) return false
+        _sheetScale.value = scale
+        symbolEditing.spaceChanged()
+        return true
+    }
+
+    /** The slider let go: saves the Sheet's factor for the next open (not an undo step). */
+    fun saveSheetScale() = watch(scales.save(_sheetScale.value))
+
+    /** The Symbol tool's swatch picked [argb]: new Symbols are placed in it, and a selected Symbol takes it (one undo step). */
+    fun pickSymbolColour(argb: Int) {
+        symbolColours.pick(argb)
+        symbolEditing.recolourSelection(argb)
+    }
+
+    /** Save in the Symbol colour panel [panel]: adds or replaces a palette colour; an added colour also recolours a selected Symbol. */
+    fun saveSymbolColour(panel: Panel, argb: Int) {
+        symbolColours.save(panel, argb)
+        if (panel == Panel.AddColour) symbolEditing.recolourSelection(argb)
+    }
+
+    /** The Symbols on screen, sorted by id (the last on top); Symbols of a kind this version doesn't know are left out. */
+    val symbols: StateFlow<List<Symbol>> = symbolEditing.symbols
+    val symbolSelection: StateFlow<SymbolSelection?> = symbolEditing.selection
+
+    /** The Symbol being placed (pen down, not lifted yet): drawn on top, not saved. */
+    val symbolPlacing: StateFlow<Symbol?> = symbolEditing.placing
+
+    /**
+     * Edit mode's pen input. A separate object rather than methods of the ViewModel: its dragTo, endErase,
+     * deleteSelection and clearSelection would clash with LassoInput's and EraseInput's.
+     */
+    val edit: EditInput = symbolEditing
+
+    /** A Symbol gesture is in progress that is not in the history yet. */
+    val busy: Boolean get() = symbolEditing.busy
+
+    /**
+     * Loads the saved Symbols (those placed before the load finishes are kept: placedHere in SymbolEditing), and starts
+     * finding the Pages' staff spaces.
+     */
+    fun load() {
+        scope.launch { symbolEditing.loaded(symbolRepository.symbols(sheetId)) }
+        scales.start()
+    }
+
+    /** Edit mode's toolbar now shows [tools]; another tool ends the Symbol selection. */
+    fun setEditTools(tools: EditTools) {
+        if (tools.chosen != _editTools.value.chosen) symbolEditing.clearSelection()
+        _editTools.value = tools
+    }
+
+    /** The Pages on screen are [pages] (sizes in points): a Page shown for the first time gets its staff space detected. */
+    fun onVisiblePages(pages: Map<Int, Size>) {
+        symbolEditing.onVisiblePages(pages)
+        scales.pagesShown(pages)
+    }
+
+    fun deleteSelection() = symbolEditing.deleteSelection()
+
+    fun clearSelection() = symbolEditing.clearSelection()
+
+    /** The Edit selection's Symbols take the colour [argb], as one undo step (none if they all have it). #14 adds the swatches. */
+    fun recolourSymbols(argb: Int) = symbolEditing.recolourSelection(argb)
+}

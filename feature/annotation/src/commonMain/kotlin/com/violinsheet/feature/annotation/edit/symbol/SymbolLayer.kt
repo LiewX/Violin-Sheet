@@ -26,8 +26,8 @@ private const val SPACES_PER_EM = 4f
 /**
  * The [symbols] on the Pages at [placements], in their printed look (Bravura), each glyph box centred on the Symbol's
  * point, in its colour. The [selection]'s Symbols are drawn where its drag preview puts them, and the Symbol being placed
- * ([placing]) on top of all. Symbols of a kind this version doesn't know are never held (SymbolEditing.loaded), and are
- * skipped here too.
+ * ([placing]) on top of all, each at its Page's Symbol scale [space]. Symbols of a kind this version doesn't know are
+ * never held (SymbolEditing.loaded), and are skipped here too.
  */
 @Composable
 internal fun SymbolLayer(
@@ -35,6 +35,8 @@ internal fun SymbolLayer(
     symbols: List<Symbol>,
     selection: SymbolSelection?,
     placing: Symbol?,
+    /** Each Page's Symbol scale; a new lookup (a changed scale) redraws. */
+    space: SymbolSpace,
     modifier: Modifier = Modifier,
 ) {
     val font = rememberSymbolFont()
@@ -54,7 +56,7 @@ internal fun SymbolLayer(
             val centre = Offset(symbol.x, symbol.y).let { preview?.apply(it) ?: it }
             val scale = symbol.scale * (preview?.scale ?: 1f)
             // Screen px per layout px.
-            val k = page.scale * STANDARD_STAFF_SPACE * scale * SPACES_PER_EM / REFERENCE_EM
+            val k = page.scale * space(symbol.pageIndex) * scale * SPACES_PER_EM / REFERENCE_EM
             val spacePx = REFERENCE_EM / SPACES_PER_EM
             // The box centre in the layout: from the glyph origin (left end of the baseline), y down.
             val boxCentre = Offset(kind.box.center.x * spacePx, layout.firstBaseline + kind.box.center.y * spacePx)

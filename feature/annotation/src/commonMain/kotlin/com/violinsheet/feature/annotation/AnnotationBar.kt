@@ -34,6 +34,7 @@ import com.violinsheet.feature.annotation.edit.EditRegion
 import com.violinsheet.feature.annotation.edit.Mode
 import com.violinsheet.feature.annotation.edit.SymbolColourPanel
 import com.violinsheet.feature.annotation.edit.SymbolGroupPanel
+import com.violinsheet.feature.annotation.edit.symbol.SymbolScalePanel
 import com.violinsheet.feature.annotation.edit.symbol.ringedColour
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -75,10 +76,10 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState) {
         saveFailed,
         panelContent = { open ->
             when (mode) {
-                Mode.Edit -> if (open == Panel.SymbolGroup) {
-                    SymbolGroupPanel(editTools, viewModel::setEditTools, panel)
-                } else {
-                    SymbolColourPanel(open, panel, symbolColour, viewModel::pickSymbolColour, viewModel::saveSymbolColour)
+                Mode.Edit -> when (open) {
+                    Panel.SymbolGroup -> SymbolGroupPanel(editTools, viewModel::setEditTools, panel)
+                    Panel.SymbolScale -> SymbolScalePanel(viewModel.sheetScale, viewModel::setSheetScale, viewModel::saveSheetScale)
+                    else -> SymbolColourPanel(open, panel, symbolColour, viewModel::pickSymbolColour, viewModel::saveSymbolColour)
                 }
                 else -> InkPanel(open, panel, tools, viewModel::setTools) { viewModel.setTools(it, save = false) }
             }
