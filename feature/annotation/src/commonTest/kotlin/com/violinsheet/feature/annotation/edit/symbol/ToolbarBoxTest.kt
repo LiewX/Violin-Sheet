@@ -28,6 +28,6 @@ class ToolbarBoxTest {
     }
 
     @Test fun otherGroupsFitTheirOwnBox() {
-        for (kind in SymbolKind.entries.filter { it.group != SymbolGroup.Dynamic }) assertEquals(kind.box, toolbarBox(kind))
+        for (kind in SymbolKind.entries.filter { it.group != SymbolGroup.Dynamic && it.shape == SymbolShape.Glyph }) assertEquals(kind.box, toolbarBox(kind))
     }
 }

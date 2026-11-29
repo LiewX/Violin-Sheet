@@ -13,10 +13,10 @@ interface EditInput {
      * The pen went down at [point] on Page [pageIndex] (size [pageSize]) with the Symbol, Lasso or Cover tool.
      * [frameHit] is what the pen hit on the selection's frame: the pen layer runs `hitTest` (no rotate handle)
      * when the selection is on this Page, and passes [FrameHit.Outside] otherwise. A corner starts a resize (one
-     * Symbol; several only move), the inside a move of all selected (a still lift there changes nothing); otherwise
-     * the topmost Symbol within [reach] of [point] (with the Symbol tool, not an already selected one: it catches only on
-     * its frame) is selected alone and starts a move, and empty
-     * Page clears the selection and, with the Symbol tool, starts a placement: the Symbol shows under the pen at once,
+     * Symbol; several only move; on a slur selected alone, corner index = SlurHandle drags that dot), the inside a
+     * move of all selected (a still lift there changes nothing); otherwise the topmost Symbol within [reach] of [point]
+     * (with the Symbol tool, not an already selected one: it catches only on its frame) is selected alone and starts a
+     * move, and empty Page clears the selection and, with the Symbol tool, starts a placement: the Symbol shows under the pen at once,
      * follows [dragTo] and is placed at [penUp] where it was last shown. With the Lasso tool, empty Page starts a loop
      * instead: the result is true, and the pen layer then collects the loop and sends [loopDone] at the lift (a
      * still lift sends nothing), not [dragTo] or [penUp]. [frameMinSide] is the

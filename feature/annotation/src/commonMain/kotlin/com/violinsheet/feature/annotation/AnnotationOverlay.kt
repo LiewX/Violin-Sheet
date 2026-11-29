@@ -29,6 +29,7 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     val symbols by viewModel.symbols.collectAsState()
     val symbolSelection by viewModel.symbolSelection.collectAsState()
     val symbolPlacing by viewModel.symbolPlacing.collectAsState()
+    val slurStart by viewModel.slurStart.collectAsState()
     val editTools by viewModel.editTools.collectAsState()
     val pageSpaces by viewModel.pageSpaces.collectAsState()
     val sheetScale by viewModel.sheetScale.collectAsState()
@@ -36,7 +37,7 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     val selectionColour = MaterialTheme.colorScheme.primary
     val shownPages = remember(placements) { placements.associate { it.pageIndex to it.pageSize } }
     LaunchedEffect(shownPages) { viewModel.onVisiblePages(shownPages) }
-    SymbolLayer(placements, symbols, symbolSelection, symbolPlacing, space, Modifier.fillMaxSize())
+    SymbolLayer(placements, symbols, symbolSelection, symbolPlacing, slurStart, space, Modifier.fillMaxSize())
     InkLayer(
         placements, strokes, tools.current, tools.eraser, viewModel::addStrokes, viewModel,
         selection, viewModel, selectionColour, viewModel::onPenDown,

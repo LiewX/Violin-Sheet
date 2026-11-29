@@ -2,6 +2,7 @@ package com.violinsheet.feature.annotation.edit
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
@@ -76,10 +77,8 @@ class EditPenLayerTest {
     }
 
     // The catch areas at 1 px per dp; the small frame shown 24 px a side (no gap): corners (198, 208) … (222, 232).
-    private fun caught(tool: EditTool, x: Float, y: Float, frame: SelectionFrame = small): FrameHit {
-        val catch = frameCatch(tool)
-        return symbolFrameHit(frame, placement, Offset(x, y), catch.handleRadius.value, catch.insideMargin.value, minSidePx = 24f)
-    }
+    private fun caught(tool: EditTool, x: Float, y: Float, frame: SelectionFrame = small): FrameHit =
+        symbolCatch(tool, frame, true, placement, Offset(x, y), Density(1f), minSidePx = 24f).asFrameHit()
 
     // A larger frame, screen x 170 … 250, y 160 … 280: its corners are far from the middle of its right edge.
     private val large = SelectionFrame(Offset(100f, 100f), Size(20f, 30f), 0f)

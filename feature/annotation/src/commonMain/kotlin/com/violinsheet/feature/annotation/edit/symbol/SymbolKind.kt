@@ -9,8 +9,11 @@ import androidx.compose.ui.geometry.Rect
  */
 const val STANDARD_STAFF_SPACE = 5f
 
-/** How a kind is placed and drawn: one glyph at a point. Ties, slurs and hairpins (#16, #17) add two endpoints. */
-enum class SymbolShape { Glyph }
+/**
+ * How a kind is placed and drawn: one glyph at a point, or a curve between two endpoints (a slur or tie: x, y the start,
+ * endX, endY the end, the sign of bend its direction; the arch height is computed from the length). Hairpins (#17) reuse TwoEndpoint.
+ */
+enum class SymbolShape { Glyph, TwoEndpoint }
 
 /**
  * A Symbol that can be placed: its [stored] name (Symbol.kind), its [group], its SMuFL [codepoint] in Bravura and its
@@ -51,7 +54,13 @@ enum class SymbolKind(
     DynamicFF("dynamic.ff", "ff", SymbolGroup.Dynamic, 0xE52F, Rect(-0.54f, -1.776f, 2.44f, 0.608f)),
     DynamicSfz("dynamic.sfz", "sfz", SymbolGroup.Dynamic, 0xE539, Rect(0f, -1.776f, 2.932f, 0.608f)),
     DynamicFP("dynamic.fp", "fp", SymbolGroup.Dynamic, 0xE534, Rect(-0.564f, -1.776f, 2.476f, 0.608f)),
+
+    // A tie is drawn the same way, shorter and flatter (#16 Q1). No glyph: drawn and sized by SlurShape.
+    Slur("slur","Slur", SymbolGroup.Slur, SymbolShape.TwoEndpoint),
     ;
+
+    /** A kind with no glyph ([codepoint] and [box] unused). */
+    constructor(stored: String, label: String, group: SymbolGroup, shape: SymbolShape) : this(stored, label, group, 0, Rect.Zero, shape)
 
     /** This kind's glyph box on the Page: [box] × staff space × [scale], centred on ([x], [y]), Page points. */
     fun boxOnPage(x: Float, y: Float, scale: Float, staffSpace: Float = STANDARD_STAFF_SPACE): Rect {

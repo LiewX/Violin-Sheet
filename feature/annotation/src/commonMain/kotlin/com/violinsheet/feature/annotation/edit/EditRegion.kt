@@ -52,6 +52,8 @@ import com.violinsheet.feature.annotation.edit.symbol.SymbolGroup
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroupIcon
 import com.violinsheet.feature.annotation.edit.symbol.SymbolKind
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
+import com.violinsheet.feature.annotation.edit.symbol.SymbolShape
+import com.violinsheet.feature.annotation.edit.symbol.SlurIcon
 import com.violinsheet.feature.annotation.edit.symbol.rememberSymbolFont
 import com.violinsheet.feature.annotation.edit.symbol.toolbarBox
 
@@ -133,7 +135,10 @@ private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: To
     Row(Modifier.width(SYMBOLS_WIDTH), horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP)) {
         tools.group.kinds.forEach { kind ->
             Choice(tools.kind == kind, kind.label, { onTools(tools.copy(kind = kind)) }) {
-                SymbolGlyph(kind.codepoint, toolbarBox(kind), font)
+                when (kind.shape) {
+                    SymbolShape.Glyph -> SymbolGlyph(kind.codepoint, toolbarBox(kind), font)
+                    SymbolShape.TwoEndpoint -> Icon(SlurIcon, contentDescription = null)
+                }
             }
         }
     }
@@ -148,7 +153,7 @@ private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: To
 
 /**
  * The group panel's content: the six groups as their printed representatives, the current one filled. A group with no
- * kinds yet (Slur and Hairpin until #16 and #17) is greyed out. Choosing a group shows its Symbols and closes the panel.
+ * kinds yet (Hairpin until #17) is greyed out. Choosing a group shows its Symbols and closes the panel.
  */
 @Composable
 internal fun SymbolGroupPanel(tools: EditTools, onTools: (EditTools) -> Unit, panel: ToolPanelState) {

@@ -291,6 +291,14 @@ class SelectingTest {
         assertFalse(rectInsideLasso(Rect(200f, 200f, 210f, 210f), loop), "far away")
     }
 
+    @Test fun aPathWhollyInsideTheLassoIsInsideAndOneCrossingItsEdgeIsNot() {
+        val loop = rect(0f, 0f, 100f, 100f)
+        assertTrue(pathInsideLasso(listOf(Offset(10f, 50f), Offset(50f, 20f), Offset(90f, 50f)), loop))
+        assertFalse(pathInsideLasso(listOf(Offset(10f, 50f), Offset(50f, 20f), Offset(120f, 50f)), loop), "the end pokes out")
+        assertFalse(pathInsideLasso(emptyList(), loop), "no points")
+        assertFalse(pathInsideLasso(listOf(Offset(10f, 50f), Offset(90f, 50f)), loop.take(2)), "no loop")
+    }
+
     @Test fun aConcaveLassoWhoseNotchCutsTheRectLeavesItOut() {
         // A U: the notch comes down from the top, x 40..60, to y = 70.
         val u = listOf(

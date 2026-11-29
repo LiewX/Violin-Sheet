@@ -5,15 +5,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.ink.FrameHit
-import com.violinsheet.core.ink.SelectionFrame
-import com.violinsheet.core.ink.keepInside
-import com.violinsheet.core.ink.move
-import com.violinsheet.core.ink.resize
 import com.violinsheet.feature.annotation.UndoStack
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTool
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.missSkipsSelected
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,8 +18,8 @@ import kotlinx.coroutines.flow.update
 
 /**
  * One open Sheet's Symbols and Edit mode's gestures on them: placing, selecting (one, or several by a loop), moving,
- * resizing (one only), recolouring, deleting and erasing, each one undo step ([ReplaceSymbols]) in the ViewModel's
- * [history], shared with Ink. Owned by AnnotationViewModel, like LassoSelection. Only Symbols of a known kind are
+ * resizing (one only), reshaping a slur by its dots, recolouring, deleting and erasing, each one undo step
+ * ([ReplaceSymbols]) in the ViewModel's [history], shared with Ink. Owned by AnnotationViewModel, like LassoSelection. Only Symbols of a known kind are
  * held: an unknown one is never shown, so nothing here can delete it.
  */
 internal class SymbolEditing(
@@ -49,18 +46,23 @@ internal class SymbolEditing(
     /** Ids of Symbols placed while this Sheet is open: for those, memory wins over what the database load returns. */
     private val placedHere = HashSet<Long>()
 
-    private val _placing = MutableStateFlow<Symbol?>(null)
+    private val placement = SymbolPlacing(space) { symbol ->
+        placedHere += symbol.id
+        history.perform(ReplaceSymbols(emptyList(), listOf(symbol), this))
+    }
 
     /** The Symbol under the pen while it is being placed: drawn on top, not in [symbols], not saved, not in the history. */
-    val placing: StateFlow<Symbol?> = _placing.asStateFlow()
+    val placing: StateFlow<Symbol?> = placement.symbol
+
+    /** A slur's start after its first tap: drawn as a dot, not in [symbols], not saved, not in the history. */
+    val pendingStart: StateFlow<PendingStart?> = placement.pending
 
     private var visiblePages = emptyMap<Int, Size>()
-    private var drag: Drag? = null
-    private var placement: Placement? = null
+    private val drag = SymbolDrag(space)
     private val erasing = SymbolErasing(_symbols, history, save, { taken -> ReplaceSymbols(taken, emptyList(), this) }, space)
 
     /** A pen gesture is in progress (a drag, a placement or an erase): it is not in the history yet. */
-    val busy: Boolean get() = drag != null || placement != null || erasing.busy
+    val busy: Boolean get() = drag.active || placement.active || erasing.busy
 
     /** The saved Symbols have loaded: they go under any placed before the load landed, by id. */
     fun loaded(saved: List<Symbol>) {
@@ -71,39 +73,56 @@ internal class SymbolEditing(
     /** The Pages on screen are now [pages] (a page turn): a selection on a Page no longer shown ends. */
     fun onVisiblePages(pages: Map<Int, Size>) {
         visiblePages = pages
+        if (placement.pending.value?.let { it.pageIndex !in pages } == true) placement.dropPending()
         val selected = _selection.value ?: return
         if (selected.pageIndex !in pages) clearSelection()
     }
 
     override fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float, frameGap: Float): Boolean {
-        drag = null
-        dropPlacement()
+        drag.cancel()
+        placement.drop()
         val tool = editTools.value.chosen
         if (mode.value != Mode.Edit || (tool != EditTool.Symbol && tool != EditTool.Lasso)) return false
         val page = Rect(Offset.Zero, pageSize)
+        // A slur's second tap on its start's Page ends it there, whatever is under the pen (#16 Q4); on another Page
+        // the start goes and this pen down is a first one.
+        val pending = placement.pending.value
+        if (pending != null) {
+            if (pending.pageIndex == pageIndex && tool == EditTool.Symbol) {
+                placement.startEnd(newId(), colour(), page, point, reach)
+                return false
+            }
+            placement.dropPending()
+        }
         val selection = _selection.value?.takeIf { it.pageIndex == pageIndex }
         val selected = selection?.let { s -> _symbols.value.filter { it.id in s.ids } }.orEmpty()
         if (selection != null && selected.isNotEmpty()) {
+            val slurHandle = (frameHit as? FrameHit.Corner)?.takeIf { selection.slur != null }?.let { SlurHandle.entries.getOrNull(it.index) }
             when {
+                // A slur alone: its dots are its handles, corner index = SlurHandle (#16 Q3).
+                slurHandle != null -> {
+                    drag.startReshape(selected.single(), slurHandle, page, point)
+                    return false
+                }
                 // Several only move: their corners are no handles (the pen layer sends Inside there anyway).
-                frameHit is FrameHit.Corner && selected.size == 1 -> {
-                    startDrag(selected, selection.frame, page, point, frameHit.index, frameMinSide, frameGap)
+                frameHit is FrameHit.Corner && selection.resizable -> {
+                    drag.start(selected, selection.frame, page, point, frameHit.index, frameMinSide, frameGap)
                     return false
                 }
                 // A still lift on empty space inside the frame changes nothing (7a.9, as the Ink lasso).
                 frameHit is FrameHit.Corner || frameHit == FrameHit.Inside -> {
-                    startDrag(selected, selection.frame, page, point, null)
+                    drag.start(selected, selection.frame, page, point, null)
                     return false
                 }
                 else -> Unit
             }
         }
         // With the Symbol tool the selected ones catch only on their frame (#32): next to it, a new Symbol is placed.
-        val hit = symbolAt(pageIndex, point, reach, skip = if (tool == EditTool.Symbol) selection?.ids.orEmpty() else emptySet())
+        val hit = symbolAt(pageIndex, point, reach, skip = if (missSkipsSelected(tool)) selection?.ids.orEmpty() else emptySet())
         // Decision 4: one gesture selects it and moves it; a still lift only selects.
-        if (hit != null) startDrag(listOf(hit), select(hit).frame, page, point, null)
+        if (hit != null) drag.start(listOf(hit), select(hit).frame, page, point, null)
         // Decision 3: empty Page places even while a Symbol is selected; the new one shows at once (#27).
-        else if (tool == EditTool.Symbol) startPlacement(pageIndex, point, page)
+        else if (tool == EditTool.Symbol) startPlacement(pageIndex, point, page, reach)
         // The Lasso: the selection ends and a loop starts (#18: an unselected Cover will start one too).
         else {
             clearSelection()
@@ -113,43 +132,31 @@ internal class SymbolEditing(
     }
 
     override fun dragTo(point: Offset) {
-        placement?.let { return showPlacement(it, point) }
-        val drag = drag ?: return
-        val transform = when (val corner = drag.corner) {
-            null -> move(drag.box, drag.page, point - drag.start)
-            else -> resize(drag.frame, drag.box, drag.page, corner, resizeTarget(drag.frame, drag.shown, drag.gap, corner, point - drag.start))
-        }
+        if (placement.active) return placement.dragTo(point)
+        drag.reshapeAt(point)?.let { slur -> return _selection.update { it?.reshapedTo(slur, space) } }
+        val transform = drag.transformAt(point) ?: return
         _selection.update { it?.copy(preview = transform) }
     }
 
     override fun penUp(upPoint: Offset, moved: Boolean, cancelled: Boolean) {
-        drag?.let { drag ->
-            this.drag = null
+        drag.end()?.let { held ->
             val transform = _selection.value?.preview
-            _selection.update { it?.copy(preview = null) }
+            val reshaped = _selection.value?.reshaped
+            _selection.update { it?.copy(preview = null, reshaped = null) }
+            // A handle drag: one step, the slur stays selected (the step's reselect); a still lift or cancel is none.
+            if (reshaped != null && !cancelled && moved && reshaped != held.single()) {
+                history.perform(ReplaceSymbols(held, listOf(reshaped), this))
+                return
+            }
             // No step: the frame follows a Symbol scale that changed during the drag (spaceChanged waited for it).
             if (cancelled || !moved || transform == null || transform.isIdentity) {
                 refreshSelection()
                 return
             }
-            val after = drag.symbols.map { s ->
-                val centre = transform.apply(Offset(s.x, s.y))
-                s.copy(x = centre.x, y = centre.y, scale = s.scale * transform.scale)
-            }
-            history.perform(ReplaceSymbols(drag.symbols, after, this))
+            history.perform(ReplaceSymbols(held, held.map { transformed(it, transform) }, this))
             return
         }
-        val at = placement ?: return
-        val symbol = _placing.value
-        dropPlacement()
-        if (cancelled || symbol == null) return
-        // The kind chosen at pen down decides what the gesture from empty Page means (design §4, "Room for #16/#17").
-        when (at.kind.shape) {
-            // One glyph: placed where it was shown, after a tap or a drag (a lost lift too: the last shown position).
-            SymbolShape.Glyph -> place(symbol)
-            // #16/#17 add SymbolShape.TwoEndpoint here: a drag places from the down point to upPoint, and a tap is
-            // the first of two taps.
-        }
+        placement.lift(cancelled, moved)
     }
 
     override fun beginErase() {
@@ -172,10 +179,12 @@ internal class SymbolEditing(
 
     /**
      * The selected Symbols take the colour [argb], as one undo step; they stay selected. None changing (all already
-     * [argb]) is no step. Not during a pen gesture: a drag holds the Symbols as they were at pen down.
+     * [argb]) is no step. Not during a pen gesture: a drag holds the Symbols as they were at pen down. A slur's pending
+     * start shows [argb] too (no selection exists while it waits).
      */
     fun recolourSelection(argb: Int) {
         if (busy) return
+        placement.recolourPending(argb)
         val selected = selectedSymbols()
         if (selected.none { it.colour != argb }) return
         history.perform(ReplaceSymbols(selected, selected.map { it.copy(colour = argb) }, this))
@@ -193,20 +202,27 @@ internal class SymbolEditing(
      * penUp rebuilds it).
      */
     fun spaceChanged() {
-        if (drag == null) refreshSelection()
+        if (!drag.active) refreshSelection()
     }
 
     private fun refreshSelection() {
         val selected = selectedSymbols()
-        if (selected.isNotEmpty()) _selection.update { it?.copy(frame = frameAround(selected, space)) }
+        if (selected.isNotEmpty()) _selection.update { it?.copy(frame = frameAround(selected, space), slur = slurOf(selected, space)) }
     }
 
-    /** Also drops a placement in progress (a tool or mode switch mid-placement): nothing is placed, saved or undoable. */
+    /**
+     * Also drops a placement in progress and a slur's pending start (a tool or mode switch, undo, a finger tap, an
+     * erase): nothing is placed, saved or undoable.
+     */
     override fun clearSelection() {
-        drag = null
-        dropPlacement()
+        drag.cancel()
+        placement.drop()
+        placement.dropPending()
         _selection.value = null
     }
+
+    /** The Symbol tool's group or kind changed: a slur's pending start goes (the selection stays). */
+    fun kindChanged() = placement.dropPending()
 
     /** Takes [out] out of the list and adds [into], keeping it sorted by id, and saves the change. */
     fun swap(out: List<Symbol>, into: List<Symbol>) {
@@ -228,33 +244,10 @@ internal class SymbolEditing(
     }
 
     /** Pen down on empty Page with the Symbol tool: the selection ends and the chosen kind shows under the pen. */
-    private fun startPlacement(pageIndex: Int, point: Offset, page: Rect) {
+    private fun startPlacement(pageIndex: Int, point: Offset, page: Rect, reach: Float) {
         clearSelection()
         val kind = editTools.value.kind
-        val at = Placement(kind, page, pageIndex)
-        placement = at
-        _placing.value = Symbol(newId(), pageIndex, kind.stored, point.x, point.y, 1f, colour())
-        showPlacement(at, point)
-    }
-
-    /** The placement centred on [point], kept inside its start Page (design 7a.3: it never moves to another Page). */
-    private fun showPlacement(at: Placement, point: Offset) {
-        val shift = keepInside(at.kind.boxOnPage(point.x, point.y, 1f, space(at.pageIndex)), at.page)
-        _placing.update { it?.copy(x = point.x + shift.x, y = point.y + shift.y) }
-    }
-
-    private fun dropPlacement() {
-        placement = null
-        _placing.value = null
-    }
-
-    private fun place(symbol: Symbol) {
-        placedHere += symbol.id
-        history.perform(ReplaceSymbols(emptyList(), listOf(symbol), this))
-    }
-
-    private fun startDrag(symbols: List<Symbol>, frame: SelectionFrame, page: Rect, start: Offset, corner: Int?, frameMinSide: Float = 0f, frameGap: Float = 0f) {
-        drag = Drag(symbols, frame, frame.shown(frameMinSide, frameGap), frameGap, boxAround(symbols, space), page, start, corner)
+        placement.start(Symbol(newId(), pageIndex, kind.stored, point.x, point.y, 1f, colour()), kind, pageIndex, page, point, reach)
     }
 
     private fun selectedSymbols(): List<Symbol> {
@@ -266,24 +259,5 @@ internal class SymbolEditing(
 
     /** The topmost (highest id) Symbol on Page [pageIndex], not in [skip], whose box, widened by [reach], holds [point]. */
     private fun symbolAt(pageIndex: Int, point: Offset, reach: Float, skip: Set<Long>): Symbol? =
-        _symbols.value.lastOrNull { it.pageIndex == pageIndex && it.id !in skip && boxOf(it, space).inflate(reach).holds(point) }
-
-    /**
-     * A move of [symbols] ([corner] null) or a resize from [corner] of [frame] (one Symbol only), from [start]; [shown]
-     * is [frame] as drawn (at least the minimum side), [box] the union of their glyph boxes, so a move stops them all
-     * as a group at the Page edge.
-     */
-    private class Drag(
-        val symbols: List<Symbol>,
-        val frame: SelectionFrame,
-        val shown: SelectionFrame,
-        val gap: Float,
-        val box: Rect,
-        val page: Rect,
-        val start: Offset,
-        val corner: Int?,
-    )
-
-    /** A placement in progress: the [kind] chosen at pen down, on the start Page [pageIndex] with bounds [page]. */
-    private class Placement(val kind: SymbolKind, val page: Rect, val pageIndex: Int)
+        _symbols.value.lastOrNull { it.pageIndex == pageIndex && it.id !in skip && touches(it, point, reach, space) }
 }

@@ -26,11 +26,17 @@ class SymbolKindTest {
 
     @Test fun everyBoxIsNonEmptyAndEveryKindIsLabelled() {
         SymbolKind.entries.forEach {
-            assertTrue(it.box.width > 0f && it.box.height > 0f, it.stored)
+            if (it.shape == SymbolShape.Glyph) assertTrue(it.box.width > 0f && it.box.height > 0f, it.stored)
             assertTrue(it.label.isNotBlank(), it.stored)
-            assertTrue(it.stored.startsWith(it.group.name.lowercase() + "."), it.stored)
+            assertTrue(it.stored.startsWith(it.group.name.lowercase() + ".") || it.stored == it.group.name.lowercase(), it.stored)
         }
         assertEquals("Fingering 3", SymbolKind.Fingering3.label)
+    }
+
+    @Test fun theSlurGroupHasOneTwoEndpointKindStoredAsSlur() {
+        assertEquals(listOf(SymbolKind.Slur), SymbolGroup.Slur.kinds)
+        assertEquals(SymbolKind.Slur, SymbolKind.fromStored("slur"))
+        assertEquals(SymbolShape.TwoEndpoint, SymbolKind.Slur.shape)
     }
 
     @Test fun groupRepresentativesMatchTheirKinds() {

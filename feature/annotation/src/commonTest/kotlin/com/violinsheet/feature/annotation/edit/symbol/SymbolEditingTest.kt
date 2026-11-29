@@ -564,7 +564,7 @@ class SymbolEditingTest {
         assertEquals(SymbolKind.Fingering3, SymbolKind.fromStored("fingering.3"))
         assertNull(SymbolKind.fromStored("fingering.5"))
         assertEquals(5, SymbolGroup.Fingering.kinds.size)
-        assertTrue(SymbolGroup.Slur.kinds.isEmpty())
+        assertTrue(SymbolGroup.Hairpin.kinds.isEmpty())
         // The group's box is a hand copy of Fingering 1's.
         assertEquals(SymbolKind.Fingering1.box, SymbolGroup.Fingering.representativeBox)
         assertEquals(SymbolKind.Fingering1.codepoint, SymbolGroup.Fingering.representative)

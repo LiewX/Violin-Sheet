@@ -1,0 +1,115 @@
+package com.violinsheet.feature.annotation.edit
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
+import com.violinsheet.core.ink.PagePlacement
+import com.violinsheet.core.ink.SelectionFrame
+import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
+import com.violinsheet.feature.annotation.edit.symbol.SlurShape
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class EditCatchTest {
+    // 1 px per Page point, no offset; the frame shown 24 px a side: corners (88, 88) … (112, 112).
+    private val placement = PagePlacement(0, Size(600f, 800f), scale = 1f, offset = Offset.Zero)
+    private val frame = SelectionFrame(Offset(100f, 100f), Size(4f, 4f), 0f)
+
+    private fun catchAt(tool: EditTool, x: Float, y: Float, single: Boolean = true) =
+        symbolCatch(tool, frame, single, placement, Offset(x, y), Density(1f), minSidePx = 24f)
+
+    @Test fun theSymbolToolHandlesOnTheDrawnDotMovesInsideAndMissesOutside() {
+        assertEquals(Catch.Handle(2), catchAt(EditTool.Symbol, 113f, 113f), "on the drawn dot")
+        assertEquals(Catch.Move, catchAt(EditTool.Symbol, 100f, 100f), "inside the frame")
+        assertEquals(Catch.None, catchAt(EditTool.Symbol, 114f, 100f), "2 px outside the frame, no margin")
+        assertEquals(Catch.None, catchAt(EditTool.Symbol, 130f, 130f), "10 px from the corner, outside the dot")
+    }
+
+    @Test fun theLassoToolKeepsItsWiderReach() {
+        assertEquals(Catch.Handle(2), catchAt(EditTool.Lasso, 128f, 128f), "within the 24 px handle reach")
+        // A large frame (right edge x 120): its corners are far from the middle of its right edge.
+        val large = SelectionFrame(Offset(100f, 100f), Size(20f, 30f), 0f)
+        fun large(tool: EditTool) = symbolCatch(tool, large, true, placement, Offset(126f, 100f), Density(1f), minSidePx = 24f)
+        assertEquals(Catch.Move, large(EditTool.Lasso), "within the 8 px inside margin")
+        assertEquals(Catch.None, large(EditTool.Symbol), "the Symbol tool has no margin")
+    }
+
+    @Test fun severalSymbolsOnlyMove() {
+        assertEquals(Catch.Move, catchAt(EditTool.Symbol, 113f, 113f, single = false))
+    }
+
+    @Test fun onlyTheSymbolToolSkipsTheSelectedOnesOnAMiss() {
+        assertTrue(missSkipsSelected(EditTool.Symbol))
+        assertFalse(missSkipsSelected(EditTool.Lasso))
+    }
+
+    // A slur (100, 100) → (140, 100) at 5 pt per staff space (8 sp long): its printed arch 6.39 pt above (apex
+    // (120, 93.61)), 0.55 pt half thickness. The curve passes (109.06, 95.21).
+    private val slur = SlurShape(Offset(100f, 100f), Offset(140f, 100f), 1f, 5f)
+
+    /** At [zoom] px per Page point; [x], [y] in Page points. */
+    private fun slurCatch(tool: EditTool, x: Float, y: Float, zoom: Float = 1f, shape: SlurShape = slur) = symbolCatch(
+        tool, shape.bounds.let { SelectionFrame(it.center, it.size / 2f, 0f) }, false,
+        PagePlacement(0, Size(600f, 800f), zoom, Offset.Zero), Offset(x, y) * zoom, Density(1f), minSidePx = 24f, slur = shape,
+    )
+
+    @Test fun theDirectionDotSitsOutsideTheArchByItsRadiusAndAGapOnScreen() {
+        // Half the thickness (0.55 pt) plus 6 + 2 dp: at 1 px per pt 8 pt off the apex, at 4× 2 pt.
+        val atOne = slur.dotOn(SlurHandle.Direction, placement, Density(1f))
+        assertEquals(120f, atOne.x, 1e-3f)
+        assertEquals(93.608f - 8.55f, atOne.y, 1e-2f)
+        val atFour = slur.dotOn(SlurHandle.Direction, PagePlacement(0, Size(600f, 800f), 4f, Offset.Zero), Density(1f))
+        assertEquals(93.608f - 2.55f, atFour.y, 1e-2f)
+        // Below the chord, it sits below the arch.
+        val below = SlurShape(Offset(100f, 100f), Offset(140f, 100f), -1f, 5f).dotOn(SlurHandle.Direction, placement, Density(1f))
+        assertEquals(106.392f + 8.55f, below.y, 1e-2f)
+        assertEquals(slur.start, slur.dotOn(SlurHandle.Start, placement, Density(1f)))
+    }
+
+    @Test fun theSymbolToolCatchesASelectedSlurOnItsDotsAndCurveOnly() {
+        assertEquals(Catch.Reshape(SlurHandle.Start), slurCatch(EditTool.Symbol, 102f, 101f))
+        assertEquals(Catch.Reshape(SlurHandle.End), slurCatch(EditTool.Symbol, 140f, 100f))
+        assertEquals(Catch.Reshape(SlurHandle.Direction), slurCatch(EditTool.Symbol, 120f, 86f), "the dot at (120, 85.06)")
+        assertEquals(Catch.Move, slurCatch(EditTool.Symbol, 109f, 95.5f), "on the curve, 10 px from the start dot")
+        assertEquals(Catch.None, slurCatch(EditTool.Symbol, 120f, 98f), "right under the apex: the dot is outside the arch")
+        assertEquals(Catch.None, slurCatch(EditTool.Symbol, 120f, 96.8f, zoom = 4f), "under the apex, midway to the chord")
+        assertEquals(Catch.None, slurCatch(EditTool.Symbol, 120f, 70f), "outside")
+    }
+
+    @Test fun aSelectedSlursCurveCatchesWithinItsOwnSmallReach() {
+        // Zoomed in 4× at density 1: SLUR_CURVE_REACH (3 dp) is 0.75 pt, plus the 0.55 pt half thickness.
+        assertEquals(Catch.Move, slurCatch(EditTool.Symbol, 109f, 96.2f, zoom = 4f), "about 1 pt off the centre line")
+        assertEquals(Catch.None, slurCatch(EditTool.Symbol, 109f, 97.1f, zoom = 4f), "about 1.9 pt off: beyond 3 dp, within the 8 dp tap reach")
+    }
+
+    @Test fun theLassoKeepsItsCatchOnASelectedSlurPlusItsWiderDots() {
+        // Zoomed in 4×, so the point is over 24 px from every dot and off the curve.
+        assertEquals(Catch.Move, slurCatch(EditTool.Lasso, 112f, 99f, zoom = 4f), "inside the frame")
+        assertEquals(Catch.Reshape(SlurHandle.Direction), slurCatch(EditTool.Lasso, 120f, 70f), "15 px from the direction dot")
+        assertEquals(Catch.None, slurCatch(EditTool.Lasso, 170f, 120f))
+    }
+
+    // A ~20 dp tie (100, 100) → (120, 100) at 1 px per pt: the end dots catch within 20 / 4 = 5 px only.
+    private val tie = SlurShape(Offset(100f, 100f), Offset(120f, 100f), 1f, 5f)
+
+    @Test fun aShortTieMovesFromTheMiddleOfItsCurveWithEitherTool() {
+        for (tool in listOf(EditTool.Symbol, EditTool.Lasso)) {
+            assertEquals(Catch.Move, slurCatch(tool, 110f, tie.apex.y, shape = tie), "$tool on the middle")
+            assertEquals(Catch.Move, slurCatch(tool, 106f, 97f, shape = tie), "$tool on the curve, 6.7 px from the start")
+            assertEquals(Catch.Reshape(SlurHandle.Start), slurCatch(tool, 100.5f, 100f, shape = tie), "$tool on the start")
+            assertEquals(Catch.Reshape(SlurHandle.End), slurCatch(tool, 121f, 101f, shape = tie), "$tool on the end")
+        }
+    }
+
+    @Test fun aSlurDotIsTheCornerOfItsIndex() {
+        assertEquals(com.violinsheet.core.ink.FrameHit.Corner(2), Catch.Reshape(SlurHandle.Direction).asFrameHit())
+    }
+
+    @Test fun aCatchIsTheFrameHitTheEditInputTakes() {
+        assertEquals(com.violinsheet.core.ink.FrameHit.Corner(1), Catch.Handle(1).asFrameHit())
+        assertEquals(com.violinsheet.core.ink.FrameHit.Inside, Catch.Move.asFrameHit())
+        assertEquals(com.violinsheet.core.ink.FrameHit.Outside, Catch.None.asFrameHit())
+    }
+}

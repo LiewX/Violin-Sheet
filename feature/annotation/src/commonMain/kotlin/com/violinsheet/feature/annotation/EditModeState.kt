@@ -8,6 +8,7 @@ import com.violinsheet.core.data.symbol.SymbolScaleRepository
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.symbol.PendingStart
 import com.violinsheet.feature.annotation.edit.symbol.SymbolColours
 import com.violinsheet.feature.annotation.edit.symbol.SymbolEditing
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
@@ -118,6 +119,9 @@ internal class EditModeState(
     /** The Symbol being placed (pen down, not lifted yet): drawn on top, not saved. */
     val symbolPlacing: StateFlow<Symbol?> = symbolEditing.placing
 
+    /** A slur's start after its first tap: drawn as a dot, not saved. */
+    val slurStart: StateFlow<PendingStart?> = symbolEditing.pendingStart
+
     /**
      * Edit mode's pen input. A separate object rather than methods of the ViewModel: its dragTo, endErase,
      * deleteSelection and clearSelection would clash with LassoInput's and EraseInput's.
@@ -139,6 +143,7 @@ internal class EditModeState(
     /** Edit mode's toolbar now shows [tools]; another tool ends the Symbol selection. */
     fun setEditTools(tools: EditTools) {
         if (tools.chosen != _editTools.value.chosen) symbolEditing.clearSelection()
+        if (tools.group != _editTools.value.group || tools.kind != _editTools.value.kind) symbolEditing.kindChanged()
         _editTools.value = tools
     }
 

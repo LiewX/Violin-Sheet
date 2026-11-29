@@ -20,6 +20,7 @@ import com.violinsheet.core.ink.strokeIds
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.symbol.PendingStart
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
 import com.violinsheet.feature.annotation.edit.symbol.SymbolSelection
 import kotlinx.coroutines.CancellationException
@@ -116,6 +117,9 @@ class AnnotationViewModel(
 
     /** The Symbol being placed (pen down, not lifted yet): drawn on top, not saved. */
     val symbolPlacing: StateFlow<Symbol?> = editState.symbolPlacing
+
+    /** A slur's start after its first tap: drawn as a dot, not saved. */
+    internal val slurStart: StateFlow<PendingStart?> = editState.slurStart
 
     /** Edit mode's pen input: see [EditModeState.edit]. */
     val edit: EditInput = editState.edit

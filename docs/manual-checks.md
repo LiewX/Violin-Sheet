@@ -206,3 +206,20 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [x] Symbol tool: tapping just outside a selected fingering's frame places a new one, inside moves it, and on a corner dot resizes it. In the Lasso tool the old wider catch still holds. // If a symbol is on the edge between two pages, tapping on the other page that the symbol does not live in would create another symbol.
 - [x] Dynamic group buttons: one size, mp/mf/p on one baseline. Does f look too small now that it is scaled to fit mp's width?
 - [x] Edit Lasso of same-colour Symbols: that swatch is ringed (also after the first lasso since opening the Sheet).
+
+## Ties/slurs (#16)
+
+- [ ] Slur group → Slur: drag a slur between two notes on a real Sheet: it shows under the pen while dragging, looks like an engraved slur (thin tips, thicker middle), arches above, stays horizontal, and is selected at the lift. Undo removes it.
+- [ ] Slur arch heights look like printed ones: a short tie low (about half a staff space), long slurs rising towards two spaces; moving the AA slider raises and thickens them, the ends staying put.
+- [ ] Palm resting on the screen while the pen drags a slur, or between the first and second tap: the palm places or moves nothing; the start dot stays and the second tap still places the slur.
+- [ ] The start dot after the first tap is clearly visible at normal zoom (radius ≈ 1/3 staff space) and goes away on a tool switch, Undo, a finger tap or turning the Page away.
+- [ ] Tap a start, pick another colour from the Symbol colour swatch, tap the end: the start dot turns the new colour, and the slur is placed in it. A dragged slur takes the colour picked beforehand.
+- [ ] Select a slur: no corner dots, but three dots: start, end, and a direction dot just outside the arch (above an upward slur, below a downward one). Several Symbols selected: no dots.
+- [ ] Drag an end dot: the end follows the pen sideways only; dragged onto the other end it stops 2 pt short.
+- [ ] Drag the direction dot more than a staff space across the line: the slur flips (one Undo); a smaller drag springs back and adds no Undo step.
+- [ ] Symbol tool with a slur selected: a tap under the arch (middle included) places the chosen Symbol; a pen down on the curve moves the slur. A short tie between neighbouring notes, just placed, moves when dragged by its middle.
+- [ ] Tapping a fingering under a long slur's arch selects it rather than the slur; erasing the notes under the arch never removes the slur.
+- [ ] Lasso tool with a short tie selected: a drag near its direction dot (off the curve) does nothing, where you might expect a move. Does that get in the way? (spec review nit, deferred)
+- [ ] A slur placed along the Page's top edge may arch past the edge, and its direction dot may sit off the Page so it can't be flipped there (accepted; move it down to flip it). Does that come up in practice?
+- [ ] Resting the palm while dragging a dot changes nothing.
+- [ ] An old slur placed before the last change (tilted, or with a stored height) still shows along its chord, with the new arch height.

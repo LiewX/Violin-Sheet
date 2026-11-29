@@ -38,6 +38,15 @@ fun rectInsideLasso(rect: Rect, lasso: List<Offset>): Boolean {
     return caughtBy(outline.size, outline::get, lasso, includePartlyEnclosed = false)
 }
 
+/**
+ * Whether the open path [points] (Page points) is wholly inside [lasso], measured as [lassoSelects] measures a stroke:
+ * a slur Symbol's drawn edges (#16). Fewer than 3 lasso points, or no points, hold nothing.
+ */
+fun pathInsideLasso(points: List<Offset>, lasso: List<Offset>): Boolean {
+    if (lasso.size < 3 || points.isEmpty() || !boundsOf(points).meets(boundsOf(lasso))) return false
+    return caughtBy(points.size, points::get, lasso, includePartlyEnclosed = false)
+}
+
 /** Whether the path of [count] points ([pointAt]) is caught by [lasso], as [lassoSelects] says. */
 private inline fun caughtBy(count: Int, pointAt: (Int) -> Offset, lasso: List<Offset>, includePartlyEnclosed: Boolean): Boolean {
     var total = 0f

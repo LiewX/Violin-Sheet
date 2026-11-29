@@ -6,6 +6,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
@@ -35,6 +40,8 @@ internal fun SymbolLayer(
     symbols: List<Symbol>,
     selection: SymbolSelection?,
     placing: Symbol?,
+    /** A slur's start after its first tap, drawn as a dot on top. */
+    pendingStart: PendingStart?,
     /** Each Page's Symbol scale; a new lookup (a changed scale) redraws. */
     space: SymbolSpace,
     modifier: Modifier = Modifier,
@@ -45,14 +52,21 @@ internal fun SymbolLayer(
     // One layout per kind, made the first time it is drawn; a new font (loaded) or density starts afresh.
     val layouts = remember(font, measurer, density) { HashMap<SymbolKind, TextLayoutResult>() }
     val style = remember(font, density) { TextStyle(fontFamily = font, fontSize = with(density) { REFERENCE_EM.toSp() }) }
+    val slurPath = remember { Path() }
     Canvas(modifier) {
         for (symbol in if (placing == null) symbols else symbols + placing) {
             val kind = SymbolKind.fromStored(symbol.kind) ?: continue
             val page = placements.firstOrNull { it.pageIndex == symbol.pageIndex } ?: continue
+            val preview = selection?.takeIf { symbol.id in it.ids }?.preview
+            if (kind.shape == SymbolShape.TwoEndpoint) {
+                val reshaped = selection?.reshaped?.takeIf { it.id == symbol.id }
+                val shown = reshaped ?: if (preview == null) symbol else transformed(symbol, preview)
+                drawSlur(SlurShape.of(shown, space(symbol.pageIndex)), page, Color(symbol.colour), slurPath)
+                continue
+            }
             val layout = layouts.getOrPut(kind) {
                 measurer.measure(kind.codepoint.toChar().toString(), style, overflow = TextOverflow.Visible)
             }
-            val preview = selection?.takeIf { symbol.id in it.ids }?.preview
             val centre = Offset(symbol.x, symbol.y).let { preview?.apply(it) ?: it }
             val scale = symbol.scale * (preview?.scale ?: 1f)
             // Screen px per layout px.
@@ -67,5 +81,28 @@ internal fun SymbolLayer(
                 }
             }
         }
+        // drawSlur draws nothing this short, so the second tap's slur still within the slop leaves the dot showing.
+        val pending = pendingStart ?: return@Canvas
+        val page = placements.firstOrNull { it.pageIndex == pending.pageIndex } ?: return@Canvas
+        drawCircle(Color(pending.colour), pendingDotRadius(space(pending.pageIndex)) * page.scale, page.toScreen(pending.point))
     }
+}
+
+/**
+ * [shape] on [page] in [colour], engraved: a crescent between the curve and a flatter one inside it, outlined with
+ * the tip thickness and round caps, so the arch is [SlurShape.midThickness] thick in the middle and round at the tips.
+ * Nothing for a slur shorter than [MIN_SLUR_LENGTH] (a placement still within the tap slop).
+ */
+private fun DrawScope.drawSlur(shape: SlurShape, page: PagePlacement, colour: Color, path: Path) {
+    if ((shape.end - shape.start).getDistance() < MIN_SLUR_LENGTH) return
+    val (o1, o2) = shape.controls()
+    val (i1, i2) = shape.controls(shape.innerBend)
+    fun s(p: Offset) = page.toScreen(p)
+    path.reset()
+    s(shape.start).let { path.moveTo(it.x, it.y) }
+    path.cubicTo(s(o1).x, s(o1).y, s(o2).x, s(o2).y, s(shape.end).x, s(shape.end).y)
+    path.cubicTo(s(i2).x, s(i2).y, s(i1).x, s(i1).y, s(shape.start).x, s(shape.start).y)
+    path.close()
+    drawPath(path, colour)
+    drawPath(path, colour, style = Stroke(width = shape.endThickness * page.scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }

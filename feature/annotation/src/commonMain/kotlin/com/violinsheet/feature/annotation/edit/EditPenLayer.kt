@@ -26,6 +26,8 @@ import com.violinsheet.core.ink.drawLasso
 import com.violinsheet.core.ink.drawSelectionFrame
 import com.violinsheet.core.ink.isEraseHeld
 import com.violinsheet.core.ink.isSystemCancel
+import com.violinsheet.core.ink.HANDLE_DRAWN_RADIUS
+import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
 import com.violinsheet.feature.annotation.edit.symbol.SymbolSelection
 
 // Screen distances, whatever the zoom. A pen that stays within TAP_SLOP of where it went down tapped.
@@ -81,9 +83,9 @@ internal fun EditPenLayer(
             var gesture: Gesture? = null
             val erase = EditEraseGesture(edit, ::pageAt, eraseReach)
             // Ends the open gesture with no lift seen (a lost lift, or leaving the screen): a drag, a placement and an
-            // erase are kept as done so far; a placement lands where it was last shown (#27 design 7a.2). A loop
-            // is dropped, as Ink's lasso.
-            // shortcut: #16's two-endpoint kinds place from the down point to lastOnPage here; check that is wanted.
+            // erase are kept as done so far; a placement lands where it was last shown (#27 design 7a.2), so a slur
+            // goes from the down point to lastOnPage (a first tap that never left the slop leaves its start pending,
+            // #16 Q8). A loop is dropped, as Ink's lasso.
             fun abandon() {
                 when (val open = gesture) {
                     is Gesture.Press -> edit.penUp(open.lastOnPage, moved = true, cancelled = false)
@@ -115,9 +117,10 @@ internal fun EditPenLayer(
                                 val page = pageAt(change.position) ?: continue
                                 val point = page.toPage(change.position)
                                 val selected = currentSelection?.takeIf { it.pageIndex == page.pageIndex }
-                                val catch = frameCatch(currentTool)
                                 val hit = selected?.let {
-                                    symbolFrameHit(it.frame, page, change.position, catch.handleRadius.toPx(), catch.insideMargin.toPx(), minSide, it.single, gap)
+                                    symbolCatch(
+                                        currentTool, it.frame, it.resizable, page, change.position, this, minSide, gap, it.slur?.shape,
+                                    ).asFrameHit()
                                 } ?: FrameHit.Outside
                                 penPointer = change.id
                                 val startsLoop = edit.penDown(page.pageIndex, point, page.pageSize, page.pagePoints(tapReach), hit, page.pagePoints(minSide), page.pagePoints(gap))
@@ -191,7 +194,14 @@ internal fun EditPenLayer(
         Canvas(Modifier.fillMaxSize()) {
             val selected = selection ?: return@Canvas
             val page = placements.firstOrNull { it.pageIndex == selected.pageIndex } ?: return@Canvas
-            drawSelectionFrame(selected.frame, selected.preview, page, frameColour, framePath, rotatable = false, handles = selected.single, gap = EDIT_FRAME_GAP)
+            drawSelectionFrame(selected.frame, selected.preview, page, frameColour, framePath, rotatable = false, handles = selected.resizable, gap = EDIT_FRAME_GAP)
+            // A slur alone: its start, end and direction dots in the corner handles' look, moving with the frame (#16 Q3,
+            // Q14: the direction dot outside the arch).
+            val slur = selected.slur?.shape ?: return@Canvas
+            for (handle in SlurHandle.entries) {
+                val dot = slur.dotOn(handle, page, this).let { selected.preview?.apply(it) ?: it }
+                drawCircle(frameColour, HANDLE_DRAWN_RADIUS.toPx(), page.toScreen(dot))
+            }
         }
     }
 }

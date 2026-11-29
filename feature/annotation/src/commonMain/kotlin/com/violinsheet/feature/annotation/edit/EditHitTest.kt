@@ -1,7 +1,7 @@
 package com.violinsheet.feature.annotation.edit
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.core.ink.HANDLE_DRAWN_RADIUS
@@ -10,6 +10,9 @@ import com.violinsheet.core.ink.INSIDE_MARGIN
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
 import com.violinsheet.core.ink.hitTest
+import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
+import com.violinsheet.feature.annotation.edit.symbol.SlurShape
+import com.violinsheet.feature.annotation.edit.symbol.dot
 
 /** Whether the pen at [now] has gone further than [slopPx] from [down] (screen px): a drag, not a tap. */
 internal fun beyondSlop(down: Offset, now: Offset, slopPx: Float): Boolean = (now - down).getDistanceSquared() > slopPx * slopPx
@@ -23,15 +26,85 @@ internal fun editToolForGesture(chosen: EditTool, eraseHeld: Boolean): EditTool 
 /** A screen distance [px] as Page points on [placement]. */
 internal fun PagePlacement.pagePoints(px: Float): Float = px / scale
 
-/** How far a selection's frame catches the pen: within [handleRadius] of a corner, and [insideMargin] outside the frame. */
-internal data class FrameCatch(val handleRadius: Dp, val insideMargin: Dp)
+/**
+ * What a pen down catches on a Symbol selection: a resize [Handle] (a corner), a selected slur's handle dot
+ * ([Reshape]), a [Move], or [None] (not on the selection).
+ */
+internal sealed interface Catch {
+    data class Handle(val corner: Int) : Catch
+    data class Reshape(val handle: SlurHandle) : Catch
+    data object Move : Catch
+    data object None : Catch
+}
 
 /**
- * The catch area of a Symbol selection's frame with [tool]. The Symbol tool catches only on a drawn corner dot or inside
- * the drawn frame, so a tap right next to it places a new Symbol (#32); the Lasso keeps the wider reach of Ink's lasso.
+ * The one catch predicate for a Symbol selection's [frame] with [tool], at [screenPoint]. The Symbol tool catches only on
+ * a drawn corner dot or inside the drawn frame, so a tap right next to it places a new Symbol (#32); the Lasso keeps the
+ * wider reach of Ink's lasso (24 dp corners, 8 dp inside margin). Several Symbols ([single] false) only move. A slur
+ * selected alone ([slur]), both tools: 1) an end dot within the corner radius, but no more than a quarter of the chord
+ * on screen, so the middle half of a short tie still moves it; 2) its drawn curve within [SLUR_CURVE_REACH] moves it;
+ * 3) the direction dot within the corner radius; 4) the Symbol tool catches nothing else, so inside its frame under
+ * the arch is free for a new Symbol (#16 Q2, Q13), and the Lasso moves it anywhere inside the frame. See
+ * [symbolFrameHit] for the frame's geometry.
  */
-internal fun frameCatch(tool: EditTool): FrameCatch =
-    if (tool == EditTool.Symbol) FrameCatch(HANDLE_DRAWN_RADIUS, 0.dp) else FrameCatch(HANDLE_HIT_RADIUS, INSIDE_MARGIN)
+internal fun symbolCatch(
+    tool: EditTool,
+    frame: SelectionFrame,
+    single: Boolean,
+    placement: PagePlacement,
+    screenPoint: Offset,
+    density: Density,
+    minSidePx: Float,
+    gapPx: Float = 0f,
+    slur: SlurShape? = null,
+): Catch = with(density) {
+    val symbolTool = tool == EditTool.Symbol
+    val radius = (if (symbolTool) HANDLE_DRAWN_RADIUS else HANDLE_HIT_RADIUS).toPx()
+    val margin = if (symbolTool) 0f else INSIDE_MARGIN.toPx()
+    if (slur != null) {
+        fun distance(handle: SlurHandle) = (placement.toScreen(slur.dotOn(handle, placement, density)) - screenPoint).getDistance()
+        val endRadius = minOf(radius, (placement.toScreen(slur.end) - placement.toScreen(slur.start)).getDistance() / 4)
+        val end = listOf(SlurHandle.Start, SlurHandle.End).filter { distance(it) <= endRadius }.minByOrNull { distance(it) }
+        if (end != null) return Catch.Reshape(end)
+        if (slur.touches(placement.toPage(screenPoint), placement.pagePoints(SLUR_CURVE_REACH.toPx()))) return Catch.Move
+        if (distance(SlurHandle.Direction) <= radius) return Catch.Reshape(SlurHandle.Direction)
+        if (symbolTool) return Catch.None
+    }
+    when (val hit = symbolFrameHit(frame, placement, screenPoint, radius, margin, minSidePx, single, gapPx)) {
+        is FrameHit.Corner -> Catch.Handle(hit.index)
+        FrameHit.Inside -> Catch.Move
+        // No rotate handle on a Symbol frame (rotatable false).
+        else -> Catch.None
+    }
+}
+
+/**
+ * How far from its drawn curve a selected slur catches the Symbol tool's pen (SPECS, Edit mode → Placing; #16 Q13):
+ * smaller than the 8 dp tap reach, which would cover a default arch's whole inside. An unselected slur keeps the tap reach.
+ */
+internal val SLUR_CURVE_REACH = 3.dp
+
+/** The gap on screen between a slur's curve and its direction dot's edge (#16 Q14). */
+private val DIRECTION_DOT_GAP = 2.dp
+
+/**
+ * Where [handle]'s dot of this selected slur is, Page points, on [placement]: the one position both drawing and the
+ * catch use. The direction dot sits just outside the arch: its drawn radius plus [DIRECTION_DOT_GAP] off the line.
+ */
+internal fun SlurShape.dotOn(handle: SlurHandle, placement: PagePlacement, density: Density): Offset =
+    dot(handle, placement.pagePoints(with(density) { (HANDLE_DRAWN_RADIUS + DIRECTION_DOT_GAP).toPx() }))
+
+/** [this] as the pen layer hands it to the Edit input. */
+internal fun Catch.asFrameHit(): FrameHit = when (this) {
+    is Catch.Handle -> FrameHit.Corner(corner)
+    // A slur alone has no corner handles, so its dots take the corner indices (EditInput.penDown).
+    is Catch.Reshape -> FrameHit.Corner(handle.ordinal)
+    Catch.Move -> FrameHit.Inside
+    Catch.None -> FrameHit.Outside
+}
+
+/** Whether a pen down that misses the selection's catch (#32) skips the selected Symbols when it looks for one to select. */
+internal fun missSkipsSelected(tool: EditTool): Boolean = tool == EditTool.Symbol
 
 /** The gap, on screen, between the Symbols and their selection frame on every side (SPECS, Edit mode → Changing). */
 internal val EDIT_FRAME_GAP = 6.dp
