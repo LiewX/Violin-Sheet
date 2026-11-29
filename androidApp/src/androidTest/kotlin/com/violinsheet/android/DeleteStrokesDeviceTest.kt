@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class DeleteStrokesDeviceTest {
+    // The same three names are in scripts/device-sheets.sh (TEST_SHEETS): change both together.
     private val testSheets = setOf("Test Etude", "Test Spread", "Test Music")
 
     @Test
