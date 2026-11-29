@@ -105,5 +105,5 @@ Rules:
 
 ## Agent skills
 
-- **Issue tracker:** GitHub Issues via `gh` (`docs/agents/issue-tracker.md`). **Triage labels**, including the `model:opus`/`model:sonnet` label each issue carries: `docs/agents/triage-labels.md`. **Domain docs:** `docs/agents/domain.md`.
+- **Issue tracker:** GitHub Issues via `gh` (`docs/agents/issue-tracker.md`). **Triage labels**, including the `model:opus`/`model:sonnet` label each issue carries: `docs/agents/triage-labels.md`. **Domain docs:** `docs/agents/domain.md`. **Size estimates** (orchestrator only): `docs/agents/size-estimates.md`.
 - **Orchestration:** the `orchestrate` skill (main session); agent types in `.claude/agents/`; tablet checks in the `device-check` skill.

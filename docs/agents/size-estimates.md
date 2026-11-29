@@ -1,0 +1,81 @@
+# Size estimates
+
+How big each implementer run was against its plan's `## Size` estimate, so the size rule (orchestrate skill → Loop
+step 1 → Split by size too) is tuned on data. The orchestrator adds a part's row when it writes the plan (class,
+drivers, estimate, rule version) and fills the finals at the cleanup's token review from `scripts/agent-tokens.py` (or
+writes "not measured"). Conclusions and proposed fixes go to `docs/workflow-ideas.md`; the numbers stay here.
+
+**Classes:** logic/storage, refactor, UI, gestures (and geometry), investigation (the part's main work is to find
+something: a bug's cause, an API's behaviour). A mixed part takes its highest-ratio class (gestures > UI >
+logic/storage); a bundle of fixes takes its worst item's class. **Drivers:** source files edited / test files /
+check scripts (expected reruns) / unknowns (items that must find something).
+
+**Ratio** = Final ÷ Estimate, both without fix rounds (fix rounds stay out of the estimate). A row whose only figure
+includes a fix round leaves Ratio blank and says so in the note.
+
+**Proposals (grilled before written):** a ratio is only comparable between rule versions that multiply the same way
+(v5 and v6 do; earlier ones don't). Once a class has 5 or more rows with a Ratio under such versions, the token review
+proposes that class's median ratio as a correction to the multiplying factor (×1.5 × median for that class); the
+additive items (+10k per `## For later parts`, +20k per unknown) stay as they are. Once about
+15 rows have drivers, it checks whether a formula on the drivers predicts Final better than the class ratios.
+
+## Rule history
+
+| Version | Date | Rule after the change | Driven by |
+|---|---|---|---|
+| v1 | 2026-11-27 | Split by size too: each part aims under ~150k; a file-split refactor is its own part on sonnet | idea 50 |
+| v2 | 2026-11-28 | +25% for a part with new UI or gestures | idea 81 |
+| v3 | 2026-11-28 | Margin raised to +40% for new UI or gestures; +10k per earlier `## For later parts` read; fix rounds not estimated; cap ~150k | idea 89 |
+| v4 | 2026-11-29 | +30% for a part with 3 or more tablet check scripts (on the base, so +70% with both) | idea 113 |
+| v5 | 2026-11-29 | Base ×1.5 before the margins; split at 120k (was 150k); a bundle of 4+ unrelated fixes in 2 parts | ideas 125, 127 |
+| v6 | 2026-11-29 | Each part gets a class and its drivers in this table; +20k per unknown on top of the factor | idea 138 |
+
+## Parts
+
+Sizes in k tokens of final context. Backfilled from workflow ideas 45, 50, 81, 89, 102, 107, 110, 113, 125, 127 and 136
+and this session's `agent-tokens.py` (session `1a7612be`); blank = not recorded at the time. Classes and drivers of
+backfilled rows were assigned afterwards from the issue's content.
+
+| Issue | Part | Model | Class | Drivers (files / tests / scripts / unknowns) | Estimate | Final | After fix | Ratio | Rule | Note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| #9 | 1 | sonnet | | | | 94 | | | — | before v1 (idea 45) |
+| #10 | 1 | opus | | | | 99 | | | — | before v1 (idea 45) |
+| #10 | 2 | opus | | | | | ~200 | | — | before v1; includes the fix round and two user changes (idea 45) |
+| #23 | 1 | sonnet | | | | 38 | | | — | before v1 |
+| #24 | 1 | opus | | | | 85 | | | — | before v1 |
+| #25 | 1 | opus | | | | 148 | | | — | before v1 |
+| #22 | 1 | opus | | | | 221 | | | — | before v1; ~67k tool output, the rest the agent's own work |
+| #11 | 1 | sonnet | | | 110 | 124 | | 1.13 | v1 | |
+| #12 | 1 | opus | | | 60 | 38 | | 0.63 | v1 | |
+| #12 | 2 | opus | | | 70 | 59 | | 0.84 | v1 | |
+| #12 | 3 | opus | | | 100 | 121 | | 1.21 | v1 | |
+| #12 | 4 | opus | UI | | 120 | 140 | | 1.17 | v1 | |
+| #12 | 5 | opus | gestures | | 130 | 161 | 98 | 1.24 | v1 | fix round fresh |
+| #27 | 1 | sonnet | refactor | | 45 | 60 | | 1.33 | v2 | |
+| #27 | 2 | opus | gestures | | 85 | 94 | | 1.11 | v2 | |
+| #27 | 3 | opus | gestures | | 70 | | 109 | | v2 | only the figure with a fix round recorded |
+| #27 | 4 | opus | gestures | | 70 | | 98 | | v2 | only the figure with a fix round recorded |
+| #27 | 5 | opus | gestures | | 95 | 132 | | 1.39 | v2 | |
+| #27 | 6 | opus | gestures | | 120 | 136 | 150 | 1.13 | v2 | |
+| #28 | 1 | opus | | | 77 | 72 | | 0.94 | v3 | |
+| #29 | 1 | sonnet | | | 70 | | 72 | | v3 | only the figure with a fix round recorded |
+| #30 | 1 | sonnet | | | 77 | | 69 | | v3 | only the figure with a fix round recorded |
+| #13 | 1 | sonnet | | | 45 | 52 | | 1.16 | v3 | |
+| #14 | 1 | sonnet | | | 105 | 99 | | 0.94 | v3 | |
+| #14 | 2 | sonnet | | | 66 | | 90 | | v3 | figure includes the fix round and part 3 |
+| testing label | 1 | sonnet | UI | | 70 | | 54 | | v3 | only the figure with a fix round recorded |
+| #31 | 1 | sonnet | UI | | 77 | | 84 | | v3 | only the figure with a fix round recorded (idea 107) |
+| #15 | 1 | opus | logic/storage | | 60 | 60 | | 1.00 | v3 | |
+| #15 | 2 | sonnet | refactor | | 35 | 37 | | 1.06 | v3 | |
+| #15 | 3 | opus | logic/storage | | 90 | 99 | | 1.10 | v3 | |
+| #15 | 4 (D) | opus | logic/storage | / / 4 / | 95 | 129 | | 1.36 | v3 | storage, a background trigger, a new device test |
+| #15 | 5 (E) | opus | logic/storage | / / 1 / | 100 | 92 | 123 | 0.92 | v4 | |
+| #32 | 1 | opus | investigation | | 102 | 194 | | 1.90 | v4 | 194k in idea 127, 196k in idea 125; four unrelated fixes, a drawing bug found only by `pixels`, API research |
+| #16 | 1 | sonnet | refactor | | 55 | 98 | | 1.78 | v4 | |
+| #16 | 2 | opus | gestures | | 87 | 150 | | 1.72 | v4 | |
+| #16 | 3 | opus | gestures | | 90 | 149 | | 1.66 | v4 | |
+| #16 | 4 | opus | gestures | | 114 | 145 | | 1.27 | v4 | |
+| #16 | 5 | opus | gestures | | 80 | 109 | | 1.36 | v4 | |
+| #16 | 6 | opus | gestures | 9 / 4 / 9 (8 rerun) / 0 | 120 | 177 | | 1.48 | v4 | drivers from its plan (files) and report (scripts); 116 Bash calls, mostly check scripts |
+| helpers | 1 | sonnet | logic/storage | | | 61 | 26 | | v4 | no Size line (outside an issue); fix round fresh (session `1a7612be`) |
+| guard | 1 | sonnet | logic/storage | 3 / 0 / 0 / 0 | | | 47 | | v5 | no Size line; one figure with the fix round (session `1a7612be`) |
