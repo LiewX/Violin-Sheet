@@ -201,6 +201,41 @@ device_test() {
     return 0
 }
 
+# Prints the id of the one Sheet named exactly $1; fails (message on stderr) if there is none or more than one.
+sheet_id() {
+    local ids n
+    ids=$(db_col "select id from Sheet where name = '${1//\'/\'\'}'") || { echo "sheet_id: reading the database failed" >&2; return 2; }
+    n=$(grep -c . <<<"$ids")
+    [ "$n" -eq 1 ] || { echo "sheet_id: $n Sheets named '$1'" >&2; return 1; }
+    echo "$ids"
+}
+
+# Runs device_test, prints its output, and returns non-zero unless it ended with `OK (1 test)`.
+device_test_ok() {
+    local out; out=$(device_test "$@")
+    echo "$out"
+    grep -q '^OK (1 test)' <<<"$out"
+}
+
+# `delete_strokes "<test Sheet name>" [id,id,...]`: deletes that test Sheet's strokes (or only the given ids). The
+# androidTest refuses any Sheet that isn't a test Sheet or whose name differs, and any id not on the Sheet; a refusal
+# or error returns non-zero. adb shell re-splits on spaces, so the name gets inner single quotes and ids lose spaces.
+delete_strokes() {
+    local id; id=$(sheet_id "$1") || return 1
+    device_test_ok DeleteStrokesDeviceTest -e sheet "$id" -e expectName "'$1'" ${2:+-e ids "${2// /}"}
+}
+
+# `clear_staff_spaces "<Sheet name>"`: drops the Sheet's cached staff spaces so its Pages are detected again.
+# Returns non-zero unless the test passed.
+clear_staff_spaces() {
+    local id; id=$(sheet_id "$1") || return 1
+    device_test_ok ClearStaffSpacesDeviceTest -e sheet "$id"
+}
+
+# `diffbox before.png after.png x0 y0 x1 y1`: prints "W x H at (corners)" of the pixels that differ inside the screen
+# rectangle, or "none". Local only.
+diffbox() { python -I scripts/diffbox.py "$@"; }
+
 crashes() { adb logcat -d -b crash | tail -20; }
 
 # Saves a screenshot as $1.png plus a 1000 px wide $1-small.png for looking at (a full one costs ~3k tokens to read).
