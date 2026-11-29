@@ -187,3 +187,8 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 ## Hands off: testing label
 
 - [ ] While a check script runs, the red blinking "Hands off: testing" label shows at the top centre, and disappears after the script ends.
+
+## Symbol scale (#15, in progress: installed on the tablet, slider not built yet)
+
+- [ ] Open Adagio v2 in Edit mode and place a fingering next to a printed one: the sizes match (detected staff space ~4.95 pt). Undo it afterwards.
+- [ ] Page turns right after opening a Sheet for the first time stay instant (detection runs in the background).
