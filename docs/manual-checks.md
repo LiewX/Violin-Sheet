@@ -201,8 +201,8 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 
 ## Manual-check fixes (#32)
 
-- [ ] Pen hovering over the Page (Ink and Edit mode, with and without the side button): no Samsung pointer dot, only the size circle. Over the toolbar the dot may still show.
-- [ ] Palm resting, pen taps right next to a selected fingering's frame: a new fingering is placed (palm ignored).
-- [ ] Symbol tool: tapping just outside a selected fingering's frame places a new one, inside moves it, and on a corner dot resizes it. In the Lasso tool the old wider catch still holds.
-- [ ] Dynamic group buttons: one size, mp/mf/p on one baseline. Does f look too small now that it is scaled to fit mp's width?
-- [ ] Edit Lasso of same-colour Symbols: that swatch is ringed (also after the first lasso since opening the Sheet).
+- [x] Pen hovering over the Page (Ink and Edit mode, with and without the side button): no Samsung pointer dot, only the size circle. Over the toolbar the dot may still show.
+- [x] Palm resting, pen taps right next to a selected fingering's frame: a new fingering is placed (palm ignored).
+- [x] Symbol tool: tapping just outside a selected fingering's frame places a new one, inside moves it, and on a corner dot resizes it. In the Lasso tool the old wider catch still holds. // If a symbol is on the edge between two pages, tapping on the other page that the symbol does not live in would create another symbol.
+- [x] Dynamic group buttons: one size, mp/mf/p on one baseline. Does f look too small now that it is scaled to fit mp's width?
+- [x] Edit Lasso of same-colour Symbols: that swatch is ringed (also after the first lasso since opening the Sheet).
