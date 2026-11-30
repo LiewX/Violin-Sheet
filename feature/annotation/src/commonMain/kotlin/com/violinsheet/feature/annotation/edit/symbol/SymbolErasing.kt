@@ -23,6 +23,8 @@ internal class SymbolErasing(
     private val removal: (taken: List<Symbol>) -> Command,
     /** The Symbol scale of each Page, which sizes the boxes the eraser takes. */
     private val space: SymbolSpace,
+    /** Where a Symbol is drawn (pushed inside its Page, #33): the eraser takes what it touches there. */
+    private val drawn: (Symbol) -> Symbol,
 ) {
     private var erase: Erase? = null
 
@@ -38,7 +40,7 @@ internal class SymbolErasing(
         val path = eraserPath(erase.last?.takeIf { erase.lastPage == pageIndex }, point, reach.coerceAtLeast(MIN_ERASE_STEP))
         erase.last = point
         erase.lastPage = pageIndex
-        val hit = symbols.value.filter { s -> s.pageIndex == pageIndex && path.any { touches(s, it, reach, space) } }
+        val hit = symbols.value.filter { s -> s.pageIndex == pageIndex && drawn(s).let { d -> path.any { touches(d, it, reach, space) } } }
         if (hit.isEmpty()) return
         erase.taken += hit
         val gone = hit.mapTo(HashSet()) { it.id }

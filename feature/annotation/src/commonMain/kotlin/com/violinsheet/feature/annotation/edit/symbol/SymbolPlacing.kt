@@ -3,7 +3,6 @@ package com.violinsheet.feature.annotation.edit.symbol
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.violinsheet.core.data.symbol.Symbol
-import com.violinsheet.core.ink.keepInside
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +44,7 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
      * (Page points) is the tap slop: a slur's end that close to its start is a tap.
      */
     fun start(symbol: Symbol, kind: SymbolKind, pageIndex: Int, page: Rect, point: Offset, reach: Float) {
-        begin(Placement(kind, page, pageIndex, reach, ending = false), symbol, point)
+        begin(Placement(kind, page, pageIndex, reach, ending = false, origin = point), symbol, point)
     }
 
     /**
@@ -55,7 +54,7 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
     fun startEnd(id: Long, colour: Int, page: Rect, point: Offset, reach: Float) {
         val pending = _pending.value ?: return
         val symbol = Symbol(id, pending.pageIndex, pending.kind.stored, pending.point.x, pending.point.y, 1f, colour)
-        begin(Placement(pending.kind, page, pending.pageIndex, reach, ending = true), symbol, point)
+        begin(Placement(pending.kind, page, pending.pageIndex, reach, ending = true, origin = pending.point), symbol, point)
     }
 
     private fun begin(placement: Placement, symbol: Symbol, point: Offset) {
@@ -70,22 +69,22 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
     }
 
     /**
-     * A glyph centred on [point], kept inside its start Page (design 7a.3: it never moves to another Page); a slur from
-     * its start (the down point, or the pending start) to [point]'s x clamped to the start Page, at the start's height
-     * (always horizontal, #16 Q17), arching above.
+     * A glyph centred on [point]; a slur from its start (the down point, or the pending start) to [point]'s x clamped
+     * to the start Page, at the start's height (always horizontal, #16 Q17), arching above. Either is then pushed so its
+     * whole box, a slur's arch included, is inside its start Page (design 7a.3: it never moves to another Page; #33).
+     * A slur is built from its [Placement.origin] each time, so the push never drifts across pen moves.
      */
     private fun show(placement: Placement, point: Offset) {
         val shown = _symbol.value ?: return
-        _symbol.value = when (placement.kind.shape) {
-            SymbolShape.Glyph -> {
-                val shift = keepInside(boxOf(shown.copy(x = point.x, y = point.y), space), placement.page)
-                shown.copy(x = point.x + shift.x, y = point.y + shift.y)
-            }
+        val page = placement.page
+        val unpushed = when (placement.kind.shape) {
+            SymbolShape.Glyph -> shown.copy(x = point.x, y = point.y)
             SymbolShape.TwoEndpoint -> {
-                val page = placement.page
-                shown.copy(endX = point.x.coerceIn(page.left, page.right), endY = shown.y, bend = ABOVE)
+                val o = placement.origin
+                shown.copy(x = o.x, y = o.y, endX = point.x.coerceIn(page.left, page.right), endY = o.y, bend = ABOVE)
             }
         }
+        _symbol.value = pushedInside(unpushed, page, space(placement.pageIndex))
     }
 
     /** The placement in progress ends: nothing is placed, saved or undoable. A pending start stays ([dropPending]). */
@@ -129,8 +128,8 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
                         place(symbol)
                     }
                     // A tap, a drag back to its start, or a lost lift that never left the slop (Q8): the first of two
-                    // taps, never a zero-length slur.
-                    !moved || sameSpot -> _pending.value = PendingStart(placement.pageIndex, Offset(symbol.x, symbol.y), placement.kind, symbol.colour)
+                    // taps, never a zero-length slur. The start is where the pen tapped, not the pushed start (#33).
+                    !moved || sameSpot -> _pending.value = PendingStart(placement.pageIndex, placement.origin, placement.kind, symbol.colour)
                     // A drag places from the down point to where it was last shown (a lost lift too).
                     else -> place(symbol)
                 }
@@ -140,7 +139,15 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
 
     /**
      * A placement in progress: the [kind] chosen at pen down, on the start Page [pageIndex] with bounds [page], [reach]
-     * the tap slop in Page points; [ending] for a slur's second tap.
+     * the tap slop in Page points; [ending] for a slur's second tap; [origin] a slur's start (the down point, or the
+     * pending start) before any push.
      */
-    private class Placement(val kind: SymbolKind, val page: Rect, val pageIndex: Int, val reach: Float, val ending: Boolean)
+    private class Placement(
+        val kind: SymbolKind,
+        val page: Rect,
+        val pageIndex: Int,
+        val reach: Float,
+        val ending: Boolean,
+        val origin: Offset,
+    )
 }

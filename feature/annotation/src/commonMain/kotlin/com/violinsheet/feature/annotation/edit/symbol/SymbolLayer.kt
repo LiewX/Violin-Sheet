@@ -58,17 +58,19 @@ internal fun SymbolLayer(
             val kind = SymbolKind.fromStored(symbol.kind) ?: continue
             val page = placements.firstOrNull { it.pageIndex == symbol.pageIndex } ?: continue
             val preview = selection?.takeIf { symbol.id in it.ids }?.preview
+            // Drawn pushed inside its Page (#33): a slider-grown or legacy Symbol at the edge shows whole.
+            val base = drawnOn(symbol, page.pageSize, space)
             if (kind.shape == SymbolShape.TwoEndpoint) {
                 val reshaped = selection?.reshaped?.takeIf { it.id == symbol.id }
-                val shown = reshaped ?: if (preview == null) symbol else transformed(symbol, preview)
+                val shown = reshaped ?: if (preview == null) base else transformed(base, preview)
                 drawSlur(SlurShape.of(shown, space(symbol.pageIndex)), page, Color(symbol.colour), slurPath)
                 continue
             }
             val layout = layouts.getOrPut(kind) {
                 measurer.measure(kind.codepoint.toChar().toString(), style, overflow = TextOverflow.Visible)
             }
-            val centre = Offset(symbol.x, symbol.y).let { preview?.apply(it) ?: it }
-            val scale = symbol.scale * (preview?.scale ?: 1f)
+            val centre = Offset(base.x, base.y).let { preview?.apply(it) ?: it }
+            val scale = base.scale * (preview?.scale ?: 1f)
             // Screen px per layout px.
             val k = page.scale * space(symbol.pageIndex) * scale * SPACES_PER_EM / REFERENCE_EM
             val spacePx = REFERENCE_EM / SPACES_PER_EM

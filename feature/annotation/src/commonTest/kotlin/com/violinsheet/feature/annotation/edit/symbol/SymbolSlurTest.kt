@@ -161,8 +161,28 @@ class SymbolSlurTest {
         val vm = editing()
         vm.drag(Offset(150f, 280f), Offset(260f, 340f))
         val s = vm.only()
-        near(200f, s.endX)
+        // The end clamps to x 200; the whole slur then moves left by half the middle thickness (0.55 pt) (#33).
+        near(149.45f, s.x)
+        near(199.45f, s.endX)
         near(280f, s.endY, "at the start's height")
+    }
+
+    @Test fun aSlurPlacedAtTheTopIsPushedDownByItsArch() = runTest {
+        val vm = editing()
+        vm.drag(Offset(40f, 1f), Offset(80f, 1f))
+        val s = vm.only()
+        // L 40: arch h = 2·(2/π)·atan(π·40/80)·5 = 6.39, plus half the middle thickness 0.55 → y 6.94 (#33).
+        near(6.94f, s.y, "y")
+        near(6.94f, s.endY, "endY")
+        near(40f, s.x)
+        near(80f, s.endX)
+    }
+
+    @Test fun aPendingStartAtTheTopKeepsTheTappedPoint() = runTest {
+        val vm = editing()
+        vm.edit.penDown(0, Offset(40f, 0.2f), pageSize, reach, FrameHit.Outside)
+        vm.edit.penUp(Offset(40f, 0.2f), moved = false, cancelled = false)
+        assertEquals(Offset(40f, 0.2f), vm.slurStart.value?.point)
     }
 
     @Test fun aTapPlacesNoSlur() = runTest {

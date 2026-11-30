@@ -80,3 +80,5 @@ backfilled rows were assigned afterwards from the issue's content.
 | helpers | 1 | sonnet | logic/storage | | | 61 | 26 | | v4 | no Size line (outside an issue); fix round fresh (session `1a7612be`) |
 | guard | 1 | sonnet | logic/storage | 3 / 0 / 0 / 0 | | | 47 | | v5 | no Size line; one figure with the fix round (session `1a7612be`) |
 | #34 | 1 | opus | gestures | 3 / 4 / 2 (several reruns) / 0 | 115 | 130 | 133 | 1.13 | v6 | session `cda32360`; fix round on the same implementer (3 nits) |
+| #33 | 1 | opus | gestures | 5 / 1 / 2 / 0 | 105 | 119 | | 1.13 | v6 | session `cda32360` |
+| #33 | 2 | opus | gestures | 2 / 2 / 3 / 0 | 112 | 96 | 123 | 0.86 | v6 | session `cda32360`; the fix round (1 should-fix, 5 nits, both parts' files) on the same implementer |

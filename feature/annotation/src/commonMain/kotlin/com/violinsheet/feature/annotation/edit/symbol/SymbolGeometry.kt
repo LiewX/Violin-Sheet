@@ -2,8 +2,10 @@ package com.violinsheet.feature.annotation.edit.symbol
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.ink.StrokeTransform
+import com.violinsheet.core.ink.keepInside
 import com.violinsheet.core.ink.pathInsideLasso
 import com.violinsheet.core.ink.rectInsideLasso
 
@@ -33,7 +35,9 @@ internal fun touches(symbol: Symbol, point: Offset, reach: Float, space: SymbolS
 
 /** Whether [symbol] is wholly inside the lasso [loop] (Page points): a slur when both edges of its drawn arch are. */
 internal fun insideLoop(symbol: Symbol, loop: List<Offset>, space: SymbolSpace): Boolean = when (kindOf(symbol).shape) {
-    SymbolShape.Glyph -> rectInsideLasso(boxOf(symbol, space), loop)
+    // The loop is kept within the Page, so a box touching the edge (pushed inside, #33) lies on the loop's edge:
+    // [FIT_TOLERANCE] in from it, it is inside.
+    SymbolShape.Glyph -> rectInsideLasso(boxOf(symbol, space).deflate(FIT_TOLERANCE), loop)
     SymbolShape.TwoEndpoint -> {
         val shape = SlurShape.of(symbol, space(symbol.pageIndex))
         pathInsideLasso(shape.samples(), loop) && pathInsideLasso(shape.samples(shape.innerBend), loop)
@@ -55,6 +59,31 @@ internal fun transformed(symbol: Symbol, t: StrokeTransform): Symbol = when (kin
         symbol.copy(x = start.x, y = start.y, endX = end.x, endY = end.y)
     }
 }
+
+/** How far (Page points) a box may stick out of its Page and still fit: the float error of a push. */
+internal const val FIT_TOLERANCE = 0.01f
+
+/**
+ * [symbol] moved the least that puts its box inside [page] (Page points), at [space] Page points per staff space; itself
+ * when its box is already inside. Where a Symbol is drawn, hit and dragged from (#33); its stored place never changes
+ * until a move or resize saves this one.
+ */
+internal fun pushedInside(symbol: Symbol, page: Rect, space: Float): Symbol {
+    val shift = keepInside(boxOf(symbol, space), page)
+    return if (shift == Offset.Zero) symbol else transformed(symbol, StrokeTransform(translation = shift))
+}
+
+/**
+ * Where [symbol] is drawn and hit on its Page of [pageSize] (Page points): [pushedInside] that Page. The one rule
+ * SymbolLayer and SymbolEditing share, so a Symbol is never drawn in one place and hit in another.
+ */
+internal fun drawnOn(symbol: Symbol, pageSize: Size, space: SymbolSpace): Symbol =
+    pushedInside(symbol, Rect(Offset.Zero, pageSize), space(symbol.pageIndex))
+
+/** Whether this box is inside [page], give or take [tolerance] (Page points). */
+internal fun Rect.fitsIn(page: Rect, tolerance: Float = FIT_TOLERANCE): Boolean =
+    left >= page.left - tolerance && top >= page.top - tolerance &&
+        right <= page.right + tolerance && bottom <= page.bottom + tolerance
 
 /** Inclusive of the edges, unlike Rect.contains. */
 internal fun Rect.holds(p: Offset) = p.x in left..right && p.y in top..bottom

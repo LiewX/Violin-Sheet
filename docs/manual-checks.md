@@ -230,3 +230,11 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] #34 Slur chosen: a tap on a fingering starts a slur there; choosing another group clears a selected fingering's frame.
 - [ ] #34 A selected slur moves when dragged from anywhere inside its frame (under the arch too); its end dots still move an end and its direction dot still flips it; its frame corners never resize it.
 - [ ] #34 Pen near a selected slur's frame with a palm on the screen: the move and end drags still behave as above (palm rejection unchanged).
+
+## Every Symbol stays inside its Page (#33)
+
+- [ ] #33: On Test Etude, place a fingering against the right edge, raise the Symbol scale slider to 200 %: the glyph grows inward and stays whole on the paper; back to 100 % it sits where it was.
+- [ ] #33: At 200 %, tap the grown edge fingering with the pen: the frame is drawn around the glyph as shown (not off the paper), and dragging it moves it from there.
+- [ ] Place a slur with its start right at the top edge of a Page: its arch is fully visible, and the slur sits just below the edge.
+- [ ] Drag a slur's end dot towards the edge while its arch touches the top: the end stops, and doesn't jump or jitter.
+- [ ] Flip a slur that sits near the bottom of a Page (zoomed in, or in portrait): it moves up so its arch stays on the Page, and one Undo puts it back above.

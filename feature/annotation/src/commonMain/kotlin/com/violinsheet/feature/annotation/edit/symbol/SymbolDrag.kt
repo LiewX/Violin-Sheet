@@ -7,13 +7,15 @@ import com.violinsheet.core.ink.SelectionFrame
 import com.violinsheet.core.ink.StrokeTransform
 import com.violinsheet.core.ink.move
 import com.violinsheet.core.ink.resize
+import kotlin.math.abs
 
 /**
  * The drag of selected Symbols: a move, a resize from a corner of the frame (one Symbol only), or a selected slur's
  * handle dot (a reshape). It only computes the transform, or the reshaped slur, for the pen; SymbolEditing shows it as
- * the selection's preview (or reshaped) and saves it at the lift.
+ * the selection's preview (or reshaped) and saves it at the lift. Every drag starts from where the Symbols are drawn
+ * ([drawn]: pushed inside their Page, #33), not from their stored place.
  */
-internal class SymbolDrag(private val space: SymbolSpace) {
+internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Symbol) -> Symbol) {
     private var drag: Drag? = null
     private var reshape: Reshape? = null
 
@@ -23,7 +25,8 @@ internal class SymbolDrag(private val space: SymbolSpace) {
     /** A drag of [slur]'s [handle] dot on [page] from [start] (#16 Q3, Q17, Q20); not a transform, see [reshapeAt]. */
     fun startReshape(slur: Symbol, handle: SlurHandle, page: Rect, start: Offset) {
         drag = null
-        reshape = Reshape(slur, handle, SlurShape.of(slur, space(slur.pageIndex)).dot(handle), page, start)
+        val from = drawn(slur)
+        reshape = Reshape(slur, from, handle, SlurShape.of(from, space(from.pageIndex)).dot(handle), page, start)
     }
 
     /** The slur as the handle drag with the pen at [point] makes it; null when there is no handle drag. */
@@ -32,7 +35,7 @@ internal class SymbolDrag(private val space: SymbolSpace) {
         // An end dot moves by the pen's offset, so a pen down beside its middle doesn't make it jump; the direction dot
         // flips by where the pen is (#16 Q20).
         val target = if (r.handle == SlurHandle.Direction) point else r.dot + (point - r.start)
-        return reshaped(r.slur, r.handle, target, r.page, space(r.slur.pageIndex))
+        return reshaped(r.from, r.handle, target, r.page, space(r.from.pageIndex))
     }
 
     /**
@@ -50,7 +53,8 @@ internal class SymbolDrag(private val space: SymbolSpace) {
         frameGap: Float = 0f,
     ) {
         reshape = null
-        drag = Drag(symbols, frame, frame.shown(frameMinSide, frameGap), frameGap, boxAround(symbols, space), page, start, corner)
+        val from = symbols.map(drawn)
+        drag = Drag(symbols, from, frame, frame.shown(frameMinSide, frameGap), frameGap, boxAround(from, space), page, start, corner)
     }
 
     /** Forgets the drag with no step. */
@@ -63,22 +67,31 @@ internal class SymbolDrag(private val space: SymbolSpace) {
     fun transformAt(point: Offset): StrokeTransform? {
         val drag = drag ?: return null
         return when (val corner = drag.corner) {
-            null -> move(drag.box, drag.page, point - drag.start)
+            // A pushed box sits on the edge give or take float error: a drag into that edge is no move (#33).
+            null -> move(drag.box, drag.page, point - drag.start).translation.let {
+                StrokeTransform(translation = Offset(beyondFloatError(it.x), beyondFloatError(it.y)))
+            }
             else -> resize(drag.frame, drag.box, drag.page, corner, resizeTarget(drag.frame, drag.shown, drag.gap, corner, point - drag.start))
         }
     }
 
     /** The drag ends: the Symbols it held as they were at pen down, or null when there was no drag. */
-    fun end(): List<Symbol>? {
-        val held = drag?.symbols ?: reshape?.let { listOf(it.slur) }
+    fun end(): Held? {
+        val held = drag?.let { Held(it.symbols, it.from) } ?: reshape?.let { Held(listOf(it.slur), listOf(it.from)) }
         cancel()
         return held
     }
 
-    private class Reshape(val slur: Symbol, val handle: SlurHandle, val dot: Offset, val page: Rect, val start: Offset)
+    private fun beyondFloatError(d: Float) = if (abs(d) < FIT_TOLERANCE) 0f else d
+
+    /** The Symbols a drag held at pen down: as [stored] (a step's before) and as [drawn] (what the transform moves). */
+    internal class Held(val stored: List<Symbol>, val drawn: List<Symbol>)
+
+    private class Reshape(val slur: Symbol, val from: Symbol, val handle: SlurHandle, val dot: Offset, val page: Rect, val start: Offset)
 
     private class Drag(
         val symbols: List<Symbol>,
+        val from: List<Symbol>,
         val frame: SelectionFrame,
         val shown: SelectionFrame,
         val gap: Float,

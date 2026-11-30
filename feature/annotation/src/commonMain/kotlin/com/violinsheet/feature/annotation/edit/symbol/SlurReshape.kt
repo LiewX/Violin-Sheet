@@ -27,18 +27,57 @@ internal fun SlurShape.dot(handle: SlurHandle, outside: Float = 0f): Offset = wh
 
 /**
  * [slur] with its [handle] dot dragged to [target] (Page points) on [page], at [space] Page points per staff space (its
- * Page's Symbol scale). An end moves sideways only (#16 Q17): its x follows the pen, clamped to the Page and kept
- * [MIN_SLUR_LENGTH] from the other end, and it keeps its stored y. The direction dot ([target] the pen itself) flips
- * the slur when the pen is more than [FLIP_DISTANCE] staff space across the chord on the other side; otherwise [slur]
- * is returned as it is, so nothing is written (Q20). The arch height is never set: it follows the length.
+ * Page's Symbol scale); [slur] is its drawn place (#33). An end moves sideways only (#16 Q17): its x follows the pen,
+ * kept [MIN_SLUR_LENGTH] from the other end, and stops once the slur's box, arch included, reaches the Page edge; it
+ * keeps its y. The direction dot ([target] the pen itself) flips the slur when the pen is more than [FLIP_DISTANCE]
+ * staff space across the chord on the other side, pushed back inside the Page; otherwise [slur] is returned as it is,
+ * so nothing is written (Q20). The arch height is never set: it follows the length.
  */
 internal fun reshaped(slur: Symbol, handle: SlurHandle, target: Offset, page: Rect, space: Float): Symbol {
     val shape = SlurShape.of(slur, space)
+    val start = shape.start.x
+    val end = shape.end.x
     return when (handle) {
-        SlurHandle.Start -> slur.copy(x = endAt(target.x, shape.end.x, shape.start.x, page))
-        SlurHandle.End -> slur.copy(endX = endAt(target.x, shape.start.x, shape.end.x, page))
-        SlurHandle.Direction -> if (flips(shape, target)) slur.copy(bend = -shape.direction) else slur
+        SlurHandle.Start -> stopAtEdge(start, endAt(target.x, end, start, page), end, page, space) { slur.copy(x = it) }
+        SlurHandle.End -> stopAtEdge(end, endAt(target.x, start, end, page), start, page, space) { slur.copy(endX = it) }
+        SlurHandle.Direction ->
+            if (flips(shape, target)) pushedInside(slur.copy(bend = -shape.direction), page, space) else slur
     }
+}
+
+/** Rounds of bisection in [stopAtEdge]: the stop lands within 2⁻²⁰ of the drag's length of the edge. */
+private const val STOP_ROUNDS = 20
+
+/**
+ * The slur [moved] to [wanted] (a dragged end's x), or, when its box would then cross [page]'s edge, moved to the
+ * farthest x from [was] towards [wanted] whose box still fits (#33). When even [was] doesn't fit (a slur whose box is
+ * bigger than its Page, which no push can fit), [wanted] is kept as it is. A stop that would leave the end under
+ * [MIN_SLUR_LENGTH] from the [other] end (a drag across it, towards an edge the far side can't reach) goes to
+ * [MIN_SLUR_LENGTH] from it on [was]'s side, as `endAt` does when the edge blocks.
+ */
+private fun stopAtEdge(
+    was: Float,
+    wanted: Float,
+    other: Float,
+    page: Rect,
+    space: Float,
+    moved: (Float) -> Symbol,
+): Symbol {
+    fun fits(x: Float) = boxOf(moved(x), space).fitsIn(page)
+    if (fits(wanted) || !fits(was)) return moved(wanted)
+    // The stop itself is against the exact edge: the arch height barely changes with length (near 100 pt long, 0.7 pt
+    // of length moves it 0.01 pt), so FIT_TOLERANCE there would let the end run on well past the edge.
+    fun fitsExactly(x: Float) = boxOf(moved(x), space).fitsIn(page, tolerance = 0f)
+    var fit = 0f
+    var past = 1f
+    repeat(STOP_ROUNDS) {
+        val t = (fit + past) / 2
+        if (fitsExactly(was + (wanted - was) * t)) fit = t else past = t
+    }
+    val x = was + (wanted - was) * fit
+    if (abs(x - other) >= MIN_SLUR_LENGTH) return moved(x)
+    // Shorter than [was] on the same side, so it fits whenever [was] does.
+    return moved(other + sign(was - other) * MIN_SLUR_LENGTH)
 }
 
 /** Whether the pen at [target] is more than [FLIP_DISTANCE] staff space across [shape]'s chord from its side. */

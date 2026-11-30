@@ -58,8 +58,8 @@ internal class SymbolEditing(
     val pendingStart: StateFlow<PendingStart?> = placement.pending
 
     private var visiblePages = emptyMap<Int, Size>()
-    private val drag = SymbolDrag(space)
-    private val erasing = SymbolErasing(_symbols, history, save, { taken -> ReplaceSymbols(taken, emptyList(), this) }, space)
+    private val drag = SymbolDrag(space, ::drawn)
+    private val erasing = SymbolErasing(_symbols, history, save, { taken -> ReplaceSymbols(taken, emptyList(), this) }, space, ::drawn)
 
     /** A pen gesture is in progress (a drag, a placement or an erase): it is not in the history yet. */
     val busy: Boolean get() = drag.active || placement.active || erasing.busy
@@ -149,8 +149,8 @@ internal class SymbolEditing(
             val reshaped = _selection.value?.reshaped
             _selection.update { it?.copy(preview = null, reshaped = null) }
             // A handle drag: one step, the slur stays selected (the step's reselect); a still lift or cancel is none.
-            if (reshaped != null && !cancelled && moved && reshaped != held.single()) {
-                history.perform(ReplaceSymbols(held, listOf(reshaped), this))
+            if (reshaped != null && !cancelled && moved && reshaped != held.drawn.single()) {
+                history.perform(ReplaceSymbols(held.stored, listOf(reshaped), this))
                 return
             }
             // No step: the frame follows a Symbol scale that changed during the drag (spaceChanged waited for it).
@@ -158,7 +158,8 @@ internal class SymbolEditing(
                 refreshSelection()
                 return
             }
-            history.perform(ReplaceSymbols(held, held.map { transformed(it, transform) }, this))
+            // From the drawn place, so a Symbol pushed inside saves the pushed place; Undo restores the stored one (#33).
+            history.perform(ReplaceSymbols(held.stored, held.drawn.map { transformed(it, transform) }, this))
             return
         }
         placement.lift(cancelled, moved)
@@ -197,7 +198,7 @@ internal class SymbolEditing(
 
     override fun loopDone(pageIndex: Int, loop: List<Offset>) {
         if (mode.value != Mode.Edit) return
-        val caught = symbolsInLoop(_symbols.value, pageIndex, loop, space)
+        val caught = symbolsInLoop(_symbols.value.map(::drawn), pageIndex, loop, space)
         _selection.value = if (caught.isEmpty()) null else selectionOf(caught, space)
     }
 
@@ -211,7 +212,7 @@ internal class SymbolEditing(
     }
 
     private fun refreshSelection() {
-        val selected = selectedSymbols()
+        val selected = selectedSymbols().map(::drawn)
         if (selected.isNotEmpty()) _selection.update { it?.copy(frame = frameAround(selected, space), slur = slurOf(selected, space)) }
     }
 
@@ -253,7 +254,7 @@ internal class SymbolEditing(
             (tools.chosen == EditTool.Lasso || (tools.chosen == EditTool.Symbol && allOf(tools.group, symbols)))
         val page = symbols.firstOrNull()?.pageIndex
         val onePage = page != null && page in visiblePages && symbols.all { it.pageIndex == page }
-        _selection.value = if (shows && onePage) selectionOf(symbols, space) else null
+        _selection.value = if (shows && onePage) selectionOf(symbols.map(::drawn), space) else null
     }
 
     /** Pen down on empty Page with the Symbol tool: the selection ends and the chosen kind shows under the pen. */
@@ -268,7 +269,11 @@ internal class SymbolEditing(
         return _symbols.value.filter { it.id in ids }
     }
 
-    private fun select(symbol: Symbol): SymbolSelection = selectionOf(listOf(symbol), space).also { _selection.value = it }
+    /** Where [s] is drawn, hit and dragged from: pushed inside its Page (#33); stored when its Page is off screen. */
+    private fun drawn(s: Symbol): Symbol =
+        visiblePages[s.pageIndex]?.let { drawnOn(s, it, space) } ?: s
+
+    private fun select(symbol: Symbol): SymbolSelection = selectionOf(listOf(drawn(symbol)), space).also { _selection.value = it }
 
     /**
      * The topmost (highest id) Symbol on Page [pageIndex], not in [skip], of [group] (null: any group), whose box,
@@ -276,7 +281,7 @@ internal class SymbolEditing(
      */
     private fun symbolAt(pageIndex: Int, point: Offset, reach: Float, skip: Set<Long>, group: SymbolGroup?): Symbol? =
         _symbols.value.lastOrNull {
-            it.pageIndex == pageIndex && it.id !in skip && (group == null || groupOf(it) == group) && touches(it, point, reach, space)
+            it.pageIndex == pageIndex && it.id !in skip && (group == null || groupOf(it) == group) && touches(drawn(it), point, reach, space)
         }
 
     private fun groupOf(symbol: Symbol): SymbolGroup? = SymbolKind.fromStored(symbol.kind)?.group
