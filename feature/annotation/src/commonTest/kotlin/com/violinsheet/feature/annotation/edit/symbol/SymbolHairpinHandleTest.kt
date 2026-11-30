@@ -134,6 +134,22 @@ class SymbolHairpinHandleTest {
         assertTrue(vm.symbols.value.isEmpty(), "the placement was the step before")
     }
 
+    @Test fun aShortHairpinsEndDotAwayFromItsEndMovesTheEndByThePensMovement() = runTest {
+        // 1 staff space long: its End dot is drawn at x 114.5 at 1 px per pt (Q16), 9.5 pt beyond the end.
+        val vm = withCrescendo(to = Offset(105f, 100f))
+        vm.edit.penDown(0, Offset(114.5f, 100f), pageSize, reach, FrameHit.Corner(SlurHandle.End.ordinal))
+        vm.edit.dragTo(Offset(115.5f, 100f))
+        near(106f, vm.symbolSelection.value?.reshaped?.endX, "1 pt of pen: no jump to the pen")
+        vm.edit.dragTo(Offset(121.5f, 100f))
+        vm.edit.penUp(Offset(121.5f, 100f), moved = true, cancelled = false)
+        settle()
+        near(112f, vm.hairpin().endX, "+7 pt")
+        near(100f, vm.hairpin().x)
+        vm.undo()
+        near(105f, vm.hairpin().endX)
+        vm.undo()
+    }
+
     @Test fun theEndDraggedPastTheStartInvertsItInTheSameStep() = runTest {
         val vm = withCrescendo()
         vm.handle(SlurHandle.End, Offset(130f, 100f), Offset(80f, 100f))

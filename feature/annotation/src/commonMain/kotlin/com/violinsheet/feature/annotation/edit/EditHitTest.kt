@@ -11,6 +11,7 @@ import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
 import com.violinsheet.core.ink.hitTest
 import com.violinsheet.feature.annotation.edit.symbol.EndShape
+import com.violinsheet.feature.annotation.edit.symbol.HairpinShape
 import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
 
 /** Whether the pen at [now] has gone further than [slopPx] from [down] (screen px): a drag, not a tap. */
@@ -41,7 +42,8 @@ internal sealed interface Catch {
  * a drawn corner dot or inside the drawn frame, so a tap right next to it places a new Symbol (#32); the Lasso keeps the
  * wider reach of Ink's lasso (24 dp corners, 8 dp inside margin). Several Symbols ([single] false) only move. A slur
  * or hairpin selected alone ([ends]), both tools: 1) an end dot within the corner radius, but no more than a quarter of
- * the chord on screen, so the middle half of a short tie still moves it; 2) its drawn curve or lines within
+ * the chord on screen, so the middle half of a short tie still moves it (a hairpin's dots, apart at its shown frame's
+ * edges, always catch within their drawn radius, Q16; the nearer dot wins); 2) its drawn curve or lines within
  * [SLUR_CURVE_REACH] move it (so a short tie's curve beats its direction dot); 3) a slur's direction dot within the
  * corner radius (a hairpin has none, #17); 4) anywhere inside its frame moves it (#34), under the arch or between and
  * beside a hairpin's lines too. Its frame has no corner handles (no corner resize): a corner counts as inside. See
@@ -62,8 +64,11 @@ internal fun symbolCatch(
     val radius = (if (symbolTool) HANDLE_DRAWN_RADIUS else HANDLE_HIT_RADIUS).toPx()
     val margin = if (symbolTool) 0f else INSIDE_MARGIN.toPx()
     if (ends != null) {
-        fun distance(handle: SlurHandle) = (placement.toScreen(ends.dotOn(handle, placement, density)) - screenPoint).getDistance()
-        val endRadius = minOf(radius, (placement.toScreen(ends.end) - placement.toScreen(ends.start)).getDistance() / 4)
+        fun distance(handle: SlurHandle) =
+            (placement.toScreen(ends.dotOn(handle, placement, density, frame, minSidePx, gapPx)) - screenPoint).getDistance()
+        val capped = minOf(radius, (placement.toScreen(ends.end) - placement.toScreen(ends.start)).getDistance() / 4)
+        // A hairpin's dots sit apart at the frame's edges (Q16): each catches at least within its drawn radius.
+        val endRadius = if (ends is HairpinShape) maxOf(HANDLE_DRAWN_RADIUS.toPx(), capped) else capped
         val end = listOf(SlurHandle.Start, SlurHandle.End).filter { distance(it) <= endRadius }.minByOrNull { distance(it) }
         if (end != null) return Catch.Reshape(end)
         if (ends.touches(placement.toPage(screenPoint), placement.pagePoints(SLUR_CURVE_REACH.toPx()))) return Catch.Move
@@ -94,10 +99,32 @@ private val DIRECTION_DOT_GAP = 2.dp
 /**
  * Where [handle]'s dot of this selected slur or hairpin is, Page points, on [placement]: the one position both drawing
  * and the catch use. A slur's direction dot sits just outside the arch: its drawn radius plus [DIRECTION_DOT_GAP] off
- * the line.
+ * the line. A hairpin's end dot touches the inside of its selection [frame] as shown ([minSidePx] a side at least,
+ * [gapPx] off it, as SelectionOverlay draws it) on its end's side, or sits at the end where that is further out: on a
+ * short hairpin the two dots stay full size and apart, away from its ends (Q16). A slur ignores the frame.
  */
-internal fun EndShape.dotOn(handle: SlurHandle, placement: PagePlacement, density: Density): Offset =
-    dot(handle, placement.pagePoints(with(density) { (HANDLE_DRAWN_RADIUS + DIRECTION_DOT_GAP).toPx() }))
+internal fun EndShape.dotOn(
+    handle: SlurHandle,
+    placement: PagePlacement,
+    density: Density,
+    frame: SelectionFrame,
+    minSidePx: Float,
+    gapPx: Float,
+): Offset {
+    val radius = placement.pagePoints(with(density) { HANDLE_DRAWN_RADIUS.toPx() })
+    val dot = dot(handle, radius + placement.pagePoints(with(density) { DIRECTION_DOT_GAP.toPx() }))
+    if (this !is HairpinShape || handle == SlurHandle.Direction) return dot
+    // The frame is unturned (a Symbol frame never turns), so its edges are centre ± half width.
+    val shown = frame.shownAt(placement, minSidePx, gapPx)
+    // Start sits on the left and End on the right, unless they have crossed over.
+    val onRight = if (handle == SlurHandle.End) end.x >= start.x else start.x > end.x
+    val x = if (onRight) {
+        maxOf(dot.x, shown.center.x + shown.halfSize.width - radius)
+    } else {
+        minOf(dot.x, shown.center.x - shown.halfSize.width + radius)
+    }
+    return Offset(x, dot.y)
+}
 
 /** [this] as the pen layer hands it to the Edit input. */
 internal fun Catch.asFrameHit(): FrameHit = when (this) {

@@ -199,7 +199,7 @@ internal fun EditPenLayer(
             // Q14: the direction dot outside the arch); a hairpin alone: its two end dots on the centre line (#17).
             val ends = selected.ends?.shape ?: return@Canvas
             for (handle in ends.handles) {
-                val dot = ends.dotOn(handle, page, this).let { selected.preview?.apply(it) ?: it }
+                val dot = ends.dotOn(handle, page, this, selected.frame, FRAME_MIN_SIDE.toPx(), EDIT_FRAME_GAP.toPx()).let { selected.preview?.apply(it) ?: it }
                 drawCircle(frameColour, HANDLE_DRAWN_RADIUS.toPx(), page.toScreen(dot))
             }
         }

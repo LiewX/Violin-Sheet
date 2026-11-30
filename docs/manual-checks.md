@@ -247,4 +247,7 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] #17: The Symbol scale slider at 200 % makes a hairpin's opening and line thickness grow, while its ends stay where they were placed.
 - [ ] Hairpins: select a hairpin on a real staff and drag its end dot past the start with the S Pen. It flips (crescendo ↔ decrescendo), the open end stays under the dot you hold, it jumps over the 1-staff-space zone, and one Undo restores both the end and the kind.
 - [ ] Hairpins: a selected hairpin shows only two dots on its centre line (no direction dot, no corner handles), and a drag from anywhere inside its frame moves it.
-- [ ] #17 (review Spec 1, Q16): drag an end dot of a 1-staff-space hairpin at fit: is it easy enough to grab, or should hairpin end dots always catch within the full 6 dp?
+- [x] #17 (review Spec 1, Q16): answered: a short hairpin's end dots touch the inside of its frame at full size (fixed after #17, checks below).
+- [ ] Select a short crescendo (just over the tap slop): both end dots are full size, apart, touching the inside of the frame; dragging either one moves that end smoothly with no jump.
+- [ ] While a short hairpin's end dot is dragged, the dot may trail the pen (moving at about half its speed) until the hairpin is longer than the frame's minimum side. The end itself follows the pen exactly; this is expected, not a bug.
+- [ ] Zoom in on a short hairpin until it is longer than the frame minimum: the dots sit back at its ends.

@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
+import com.violinsheet.feature.annotation.edit.symbol.EndShape
 import com.violinsheet.feature.annotation.edit.symbol.HairpinShape
 import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
 import com.violinsheet.feature.annotation.edit.symbol.SlurShape
@@ -17,6 +18,10 @@ class EditCatchTest {
     // 1 px per Page point, no offset; the frame shown 24 px a side: corners (88, 88) … (112, 112).
     private val placement = PagePlacement(0, Size(600f, 800f), scale = 1f, offset = Offset.Zero)
     private val frame = SelectionFrame(Offset(100f, 100f), Size(4f, 4f), 0f)
+
+    /** [handle]'s dot of this shape with its selection frame (its bounds, as the selection builds it), at density 1. */
+    private fun EndShape.dotAt(handle: SlurHandle, at: PagePlacement, minSidePx: Float, gapPx: Float) =
+        dotOn(handle, at, Density(1f), bounds.let { SelectionFrame(it.center, it.size / 2f, 0f) }, minSidePx, gapPx)
 
     private fun catchAt(tool: EditTool, x: Float, y: Float, single: Boolean = true) =
         symbolCatch(tool, frame, single, placement, Offset(x, y), Density(1f), minSidePx = 24f)
@@ -58,15 +63,15 @@ class EditCatchTest {
 
     @Test fun theDirectionDotSitsOutsideTheArchByItsRadiusAndAGapOnScreen() {
         // Half the thickness (0.55 pt) plus 6 + 2 dp: at 1 px per pt 8 pt off the apex, at 4× 2 pt.
-        val atOne = slur.dotOn(SlurHandle.Direction, placement, Density(1f))
+        val atOne = slur.dotAt(SlurHandle.Direction, placement, 24f, 0f)
         assertEquals(120f, atOne.x, 1e-3f)
         assertEquals(93.608f - 8.55f, atOne.y, 1e-2f)
-        val atFour = slur.dotOn(SlurHandle.Direction, PagePlacement(0, Size(600f, 800f), 4f, Offset.Zero), Density(1f))
+        val atFour = slur.dotAt(SlurHandle.Direction, PagePlacement(0, Size(600f, 800f), 4f, Offset.Zero), 24f, 0f)
         assertEquals(93.608f - 2.55f, atFour.y, 1e-2f)
         // Below the chord, it sits below the arch.
-        val below = SlurShape(Offset(100f, 100f), Offset(140f, 100f), -1f, 5f).dotOn(SlurHandle.Direction, placement, Density(1f))
+        val below = SlurShape(Offset(100f, 100f), Offset(140f, 100f), -1f, 5f).dotAt(SlurHandle.Direction, placement, 24f, 0f)
         assertEquals(106.392f + 8.55f, below.y, 1e-2f)
-        assertEquals(slur.start, slur.dotOn(SlurHandle.Start, placement, Density(1f)))
+        assertEquals(slur.start, slur.dotAt(SlurHandle.Start, placement, 24f, 0f))
     }
 
     @Test fun theSymbolToolCatchesASelectedSlurOnItsDotsCurveAndWholeFrame() {
@@ -158,6 +163,59 @@ class EditCatchTest {
         assertEquals(listOf(SlurHandle.Start, SlurHandle.End), hairpin.handles)
         assertEquals(Offset(100f, 100f), hairpin.dot(SlurHandle.Start))
         assertEquals(Offset(130f, 100f), hairpin.dot(SlurHandle.End, 5f), "on the centre line, whatever the gap")
+    }
+
+    // A 1-staff-space crescendo (100, 100) → (105, 100) at 5 pt per staff space, 1 px per pt: bounds x 99.6 … 105.4
+    // (centre 102.5), shown with the 24 px minimum side and the 6 px gap as 36 px wide: x 84.5 … 120.5. Its dots touch
+    // the shown frame's inner edges: x 84.5 + 6 = 90.5 and 120.5 − 6 = 114.5 (Q16).
+    private val short = HairpinShape(Offset(100f, 100f), Offset(105f, 100f), true, 5f)
+
+    private fun shortCatch(tool: EditTool, x: Float, y: Float) = symbolCatch(
+        tool, short.bounds.let { SelectionFrame(it.center, it.size / 2f, 0f) }, true,
+        placement, Offset(x, y), Density(1f), minSidePx = 24f, gapPx = 6f, ends = short,
+    )
+
+    @Test fun aShortHairpinsDotsTouchTheShownFramesInnerEdges() {
+        val start = short.dotAt(SlurHandle.Start, placement, 24f, 6f)
+        val end = short.dotAt(SlurHandle.End, placement, 24f, 6f)
+        assertEquals(90.5f, start.x, 1e-3f)
+        assertEquals(114.5f, end.x, 1e-3f)
+        assertEquals(100f, start.y)
+        assertEquals(100f, end.y)
+        // Zoomed in 4×: 24 px is 6 pt (so 6 pt wide, not 5.8) plus a 1.5 pt gap a side, x 98 … 107; the 6 px radius is
+        // 1.5 pt, so the dots are at 99.5 and 105.5, each still beyond its end.
+        val zoomed = PagePlacement(0, Size(600f, 800f), 4f, Offset.Zero)
+        assertEquals(99.5f, short.dotAt(SlurHandle.Start, zoomed, 24f, 6f).x, 1e-3f)
+        assertEquals(105.5f, short.dotAt(SlurHandle.End, zoomed, 24f, 6f).x, 1e-3f)
+    }
+
+    @Test fun aShortHairpinsDotsCatchWithinTheirFullDrawnRadius() {
+        for (tool in listOf(EditTool.Symbol, EditTool.Lasso)) {
+            assertEquals(Catch.Reshape(SlurHandle.Start), shortCatch(tool, 90.5f + 5.9f, 100f), "$tool 5.9 px right of the start dot")
+            assertEquals(Catch.Reshape(SlurHandle.Start), shortCatch(tool, 90.5f, 100f - 5.9f), "$tool 5.9 px above the start dot")
+            assertEquals(Catch.Reshape(SlurHandle.End), shortCatch(tool, 114.5f - 5.9f, 100f), "$tool 5.9 px left of the end dot")
+            assertEquals(Catch.Reshape(SlurHandle.End), shortCatch(tool, 114.5f, 105.9f), "$tool 5.9 px below the end dot")
+            assertEquals(Catch.Move, shortCatch(tool, 102.5f, 100f), "$tool the middle, 12 px from each dot")
+        }
+        assertEquals(Catch.None, shortCatch(EditTool.Symbol, 84f, 100f), "left of the shown frame")
+    }
+
+    @Test fun aLongHairpinsDotsStayAtItsEnds() {
+        // Bounds x 99.6 … 130.4, shown with the 6 px gap x 93.6 … 136.4: the dots at the ends ∓ the 0.4 pt half thickness.
+        assertEquals(99.6f, hairpin.dotAt(SlurHandle.Start, placement, 24f, 6f).x, 1e-3f)
+        assertEquals(130.4f, hairpin.dotAt(SlurHandle.End, placement, 24f, 6f).x, 1e-3f)
+        // With no gap the frame's inner edge minus the radius is inside the hairpin: the dots are at its ends.
+        assertEquals(Offset(100f, 100f), hairpin.dotAt(SlurHandle.Start, placement, 24f, 0f))
+        assertEquals(Offset(130f, 100f), hairpin.dotAt(SlurHandle.End, placement, 24f, 0f))
+    }
+
+    @Test fun aSlursEndDotsIgnoreTheFrameAndKeepTheQuarterChordCap() {
+        assertEquals(tie.start, tie.dotAt(SlurHandle.Start, placement, 24f, 6f))
+        assertEquals(tie.end, tie.dotAt(SlurHandle.End, placement, 24f, 6f))
+        val tieFrame = tie.bounds.let { SelectionFrame(it.center, it.size / 2f, 0f) }
+        fun tieCatch(x: Float) = symbolCatch(EditTool.Symbol, tieFrame, false, placement, Offset(x, 100f), Density(1f), 24f, 6f, tie)
+        assertEquals(Catch.Reshape(SlurHandle.End), tieCatch(115.5f), "4.5 px from the end: within 20 / 4")
+        assertEquals(Catch.Move, tieCatch(114.5f), "5.5 px from the end: past the quarter-chord cap")
     }
 
     @Test fun aSlurDotIsTheCornerOfItsIndex() {
