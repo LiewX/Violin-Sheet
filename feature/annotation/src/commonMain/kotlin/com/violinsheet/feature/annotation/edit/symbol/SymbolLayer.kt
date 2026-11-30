@@ -53,6 +53,7 @@ internal fun SymbolLayer(
     val layouts = remember(font, measurer, density) { HashMap<SymbolKind, TextLayoutResult>() }
     val style = remember(font, density) { TextStyle(fontFamily = font, fontSize = with(density) { REFERENCE_EM.toSp() }) }
     val slurPath = remember { Path() }
+    val hairpinPath = remember { Path() }
     Canvas(modifier) {
         for (symbol in if (placing == null) symbols else symbols + placing) {
             val kind = SymbolKind.fromStored(symbol.kind) ?: continue
@@ -60,10 +61,15 @@ internal fun SymbolLayer(
             val preview = selection?.takeIf { symbol.id in it.ids }?.preview
             // Drawn pushed inside its Page (#33): a slider-grown or legacy Symbol at the edge shows whole.
             val base = drawnOn(symbol, page.pageSize, space)
-            if (kind.shape == SymbolShape.TwoEndpoint) {
+            if (kind.shape != SymbolShape.Glyph) {
                 val reshaped = selection?.reshaped?.takeIf { it.id == symbol.id }
                 val shown = reshaped ?: if (preview == null) base else transformed(base, preview)
-                drawSlur(SlurShape.of(shown, space(symbol.pageIndex)), page, Color(symbol.colour), slurPath)
+                val symbolSpace = space(symbol.pageIndex)
+                if (kind.shape == SymbolShape.Hairpin) {
+                    drawHairpin(HairpinShape.of(shown, symbolSpace), page, Color(symbol.colour), hairpinPath)
+                } else {
+                    drawSlur(SlurShape.of(shown, symbolSpace), page, Color(symbol.colour), slurPath)
+                }
                 continue
             }
             val layout = layouts.getOrPut(kind) {
@@ -83,7 +89,7 @@ internal fun SymbolLayer(
                 }
             }
         }
-        // drawSlur draws nothing this short, so the second tap's slur still within the slop leaves the dot showing.
+        // drawSlur and drawHairpin draw nothing this short, so the second tap's slur still within the slop leaves the dot showing.
         val pending = pendingStart ?: return@Canvas
         val page = placements.firstOrNull { it.pageIndex == pending.pageIndex } ?: return@Canvas
         drawCircle(Color(pending.colour), pendingDotRadius(space(pending.pageIndex)) * page.scale, page.toScreen(pending.point))
@@ -107,4 +113,16 @@ private fun DrawScope.drawSlur(shape: SlurShape, page: PagePlacement, colour: Co
     path.close()
     drawPath(path, colour)
     drawPath(path, colour, style = Stroke(width = shape.endThickness * page.scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/**
+ * [shape] on [page] in [colour]: its two lines open top → tip → open bottom, [HairpinShape.thickness] wide with round
+ * caps and join (what its bounds allow for). Nothing for one shorter than [MIN_SLUR_LENGTH] (a placement still within
+ * the tap slop: the same 2 pt threshold as a slur's, shared on purpose).
+ */
+private fun DrawScope.drawHairpin(shape: HairpinShape, page: PagePlacement, colour: Color, path: Path) {
+    if (shape.length < MIN_SLUR_LENGTH) return
+    path.reset()
+    shape.lines.map { page.toScreen(it) }.forEachIndexed { i, p -> if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
+    drawPath(path, colour, style = Stroke(width = shape.thickness * page.scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }

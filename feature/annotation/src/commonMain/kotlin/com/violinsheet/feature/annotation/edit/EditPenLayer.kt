@@ -119,7 +119,7 @@ internal fun EditPenLayer(
                                 val selected = currentSelection?.takeIf { it.pageIndex == page.pageIndex }
                                 val hit = selected?.let {
                                     symbolCatch(
-                                        currentTool, it.frame, it.resizable, page, change.position, this, minSide, gap, it.slur?.shape,
+                                        currentTool, it.frame, it.resizable, page, change.position, this, minSide, gap, it.ends?.shape,
                                     ).asFrameHit()
                                 } ?: FrameHit.Outside
                                 penPointer = change.id
@@ -196,10 +196,10 @@ internal fun EditPenLayer(
             val page = placements.firstOrNull { it.pageIndex == selected.pageIndex } ?: return@Canvas
             drawSelectionFrame(selected.frame, selected.preview, page, frameColour, framePath, rotatable = false, handles = selected.resizable, gap = EDIT_FRAME_GAP)
             // A slur alone: its start, end and direction dots in the corner handles' look, moving with the frame (#16 Q3,
-            // Q14: the direction dot outside the arch).
-            val slur = selected.slur?.shape ?: return@Canvas
-            for (handle in SlurHandle.entries) {
-                val dot = slur.dotOn(handle, page, this).let { selected.preview?.apply(it) ?: it }
+            // Q14: the direction dot outside the arch); a hairpin alone: its two end dots on the centre line (#17).
+            val ends = selected.ends?.shape ?: return@Canvas
+            for (handle in ends.handles) {
+                val dot = ends.dotOn(handle, page, this).let { selected.preview?.apply(it) ?: it }
                 drawCircle(frameColour, HANDLE_DRAWN_RADIUS.toPx(), page.toScreen(dot))
             }
         }

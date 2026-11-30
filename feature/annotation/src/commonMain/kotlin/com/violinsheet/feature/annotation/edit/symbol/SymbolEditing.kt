@@ -97,11 +97,13 @@ internal class SymbolEditing(
         val selection = _selection.value?.takeIf { it.pageIndex == pageIndex }
         val selected = selection?.let { s -> _symbols.value.filter { it.id in s.ids } }.orEmpty()
         if (selection != null && selected.isNotEmpty()) {
-            val slurHandle = (frameHit as? FrameHit.Corner)?.takeIf { selection.slur != null }?.let { SlurHandle.entries.getOrNull(it.index) }
+            val endHandle = (frameHit as? FrameHit.Corner)?.let { hit ->
+                SlurHandle.entries.getOrNull(hit.index)?.takeIf { selection.ends?.shape?.handles?.contains(it) == true }
+            }
             when {
-                // A slur alone: its dots are its handles, corner index = SlurHandle (#16 Q3).
-                slurHandle != null -> {
-                    drag.startReshape(selected.single(), slurHandle, page, point)
+                // A slur or hairpin alone: its dots are its handles, corner index = SlurHandle (#16 Q3, #17).
+                endHandle != null -> {
+                    drag.startReshape(selected.single(), endHandle, page, point)
                     return false
                 }
                 // Several only move: their corners are no handles (the pen layer sends Inside there anyway).
@@ -138,7 +140,7 @@ internal class SymbolEditing(
 
     override fun dragTo(point: Offset) {
         if (placement.active) return placement.dragTo(point)
-        drag.reshapeAt(point)?.let { slur -> return _selection.update { it?.reshapedTo(slur, space) } }
+        drag.reshapeAt(point)?.let { shown -> return _selection.update { it?.reshapedTo(shown, space) } }
         val transform = drag.transformAt(point) ?: return
         _selection.update { it?.copy(preview = transform) }
     }
@@ -213,7 +215,7 @@ internal class SymbolEditing(
 
     private fun refreshSelection() {
         val selected = selectedSymbols().map(::drawn)
-        if (selected.isNotEmpty()) _selection.update { it?.copy(frame = frameAround(selected, space), slur = slurOf(selected, space)) }
+        if (selected.isNotEmpty()) _selection.update { it?.copy(frame = frameAround(selected, space), ends = endsOf(selected, space)) }
     }
 
     /**
@@ -276,12 +278,12 @@ internal class SymbolEditing(
     private fun select(symbol: Symbol): SymbolSelection = selectionOf(listOf(drawn(symbol)), space).also { _selection.value = it }
 
     /**
-     * The topmost (highest id) Symbol on Page [pageIndex], not in [skip], of [group] (null: any group), whose box,
-     * widened by [reach], holds [point].
+     * The topmost (highest id) Symbol on Page [pageIndex], not in [skip], of [group] (null: any group), that a tap at
+     * [point] with [reach] catches (a hairpin's wedge too, #17).
      */
     private fun symbolAt(pageIndex: Int, point: Offset, reach: Float, skip: Set<Long>, group: SymbolGroup?): Symbol? =
         _symbols.value.lastOrNull {
-            it.pageIndex == pageIndex && it.id !in skip && (group == null || groupOf(it) == group) && touches(drawn(it), point, reach, space)
+            it.pageIndex == pageIndex && it.id !in skip && (group == null || groupOf(it) == group) && tapTouches(drawn(it), point, reach, space)
         }
 
     private fun groupOf(symbol: Symbol): SymbolGroup? = SymbolKind.fromStored(symbol.kind)?.group

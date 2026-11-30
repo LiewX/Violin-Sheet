@@ -82,3 +82,6 @@ backfilled rows were assigned afterwards from the issue's content.
 | #34 | 1 | opus | gestures | 3 / 4 / 2 (several reruns) / 0 | 115 | 130 | 133 | 1.13 | v6 | session `cda32360`; fix round on the same implementer (3 nits) |
 | #33 | 1 | opus | gestures | 5 / 1 / 2 / 0 | 105 | 119 | | 1.13 | v6 | session `cda32360` |
 | #33 | 2 | opus | gestures | 2 / 2 / 3 / 0 | 112 | 96 | 123 | 0.86 | v6 | session `cda32360`; the fix round (1 should-fix, 5 nits, both parts' files) on the same implementer |
+| #17 | 1 | sonnet | refactor | 6 / 1 / 0 / 0 | 53 | 49 | | 0.92 | v6 | session `cda32360` |
+| #17 | 2 | opus | gestures | 9 / 4 / 2 / 0 | 105 | 157 | | 1.50 | v6 | check-opening merged into check-place to stay under 120k; 100 tool calls, the eraser check reworked on the tablet (dp reach covers a short wedge) |
+| #17 | 3 | opus | gestures | 8 / 2 / 4 (2 reruns of part 2's) / 0 | 115 | 126 | 140 | 1.10 | v6 | session `cda32360`; fix round on the same implementer |

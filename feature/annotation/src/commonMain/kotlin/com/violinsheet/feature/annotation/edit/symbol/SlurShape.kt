@@ -45,7 +45,7 @@ internal fun directionOf(bend: Float?): Float = if (bend != null && bend < 0f) -
  * per staff space × the Symbol's scale; it sets the thickness and, with the chord's length, the arch height
  * ([archHeight]). The curve is a cubic Bézier whose midpoint lies exactly [bend] off the chord.
  */
-internal class SlurShape(val start: Offset, val end: Offset, direction: Float, val space: Float) {
+internal class SlurShape(override val start: Offset, override val end: Offset, direction: Float, val space: Float) : EndShape {
     /** +1 above, −1 below. */
     val direction: Float = if (direction < 0f) -1f else 1f
 
@@ -93,10 +93,23 @@ internal class SlurShape(val start: Offset, val end: Offset, direction: Float, v
     fun distanceTo(point: Offset): Float = samples().zipWithNext { a, b -> segmentDistance(point, a, b) }.min()
 
     /** Whether a pen of [reach] Page points at [point] touches the drawn arch (not the space under it, #16 Q7). */
-    fun touches(point: Offset, reach: Float): Boolean = distanceTo(point) <= midThickness / 2 + reach
+    override fun touches(point: Offset, reach: Float): Boolean = distanceTo(point) <= midThickness / 2 + reach
+
+    /** Its start, end and direction dots (#16 Q3). */
+    override val handles: List<SlurHandle> get() = SlurHandle.entries
+
+    /**
+     * Where [handle]'s dot is. The direction dot sits outside the arch, away from the notes (#16 Q14): off the apex by
+     * half the middle thickness plus [outside] Page points (the drawn dot's radius and a gap, on screen).
+     */
+    override fun dot(handle: SlurHandle, outside: Float): Offset = when (handle) {
+        SlurHandle.Start -> start
+        SlurHandle.End -> end
+        SlurHandle.Direction -> apex + normal * (direction * (midThickness / 2 + outside))
+    }
 
     /** The curve's bounds widened by half the middle thickness: what its frame and move limit surround. */
-    val bounds: Rect
+    override val bounds: Rect
         get() {
             val points = samples()
             val half = midThickness / 2
@@ -114,7 +127,8 @@ internal class SlurShape(val start: Offset, val end: Offset, direction: Float, v
     }
 }
 
-private fun segmentDistance(p: Offset, a: Offset, b: Offset): Float {
+/** The distance from [p] to the segment [a]–[b] (a slur's samples, a hairpin's lines). */
+internal fun segmentDistance(p: Offset, a: Offset, b: Offset): Float {
     val d = b - a
     val lengthSquared = d.getDistanceSquared()
     if (lengthSquared == 0f) return (p - a).getDistance()

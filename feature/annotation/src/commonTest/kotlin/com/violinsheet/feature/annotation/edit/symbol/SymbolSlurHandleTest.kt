@@ -106,11 +106,11 @@ class SymbolSlurHandleTest {
     @Test fun aSlurAloneHasDotsSeveralHaveNone() = runTest {
         val vm = withSlur()
         val selected = assertNotNull(vm.symbolSelection.value)
-        assertEquals(vm.slur(), selected.slur?.symbol)
+        assertEquals(vm.slur(), selected.ends?.symbol)
         assertFalse(selected.resizable)
         val glyph = Symbol(1, 0, SymbolKind.Fingering1.stored, 10f, 10f, 1f, 0)
-        assertNull(selectionOf(listOf(vm.slur(), glyph), { 5f }).slur, "a multiple selection keeps its frame, no dots")
-        assertNull(selectionOf(listOf(glyph), { 5f }).slur)
+        assertNull(selectionOf(listOf(vm.slur(), glyph), { 5f }).ends,"a multiple selection keeps its frame, no dots")
+        assertNull(selectionOf(listOf(glyph), { 5f }).ends)
     }
 
     @Test fun theEndDotMovesOnlyTheEndsXAsOneStep() = runTest {
@@ -276,7 +276,7 @@ class SymbolSlurHandleTest {
         vm.edit.dragTo(Offset(120f, 100f))
         val selected = assertNotNull(vm.symbolSelection.value)
         near(120f, selected.reshaped?.endX)
-        near(120f, selected.slur?.symbol?.endX, "the dots follow")
+        near(120f, selected.ends?.symbol?.endX, "the dots follow")
         assertTrue(selected.frame.center.x > 70f, "the frame follows (it was centred at 60)")
         near(80f, vm.slur().endX, "not saved yet")
     }
@@ -292,7 +292,7 @@ class SymbolSlurHandleTest {
         near(slur.x + 10f, vm.slur().x)
         near(assertNotNull(slur.endX) + 10f, vm.slur().endX)
         near(slur.y, vm.slur().y)
-        assertNotNull(vm.symbolSelection.value?.slur, "still selected")
+        assertNotNull(vm.symbolSelection.value?.ends, "still selected")
     }
 
     @Test fun withFingeringChosenATapUnderTheArchPlacesANewSymbolAndLeavesTheSlur() = runTest {

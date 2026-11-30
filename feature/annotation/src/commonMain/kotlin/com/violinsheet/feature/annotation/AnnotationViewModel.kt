@@ -71,7 +71,7 @@ class AnnotationViewModel(
 
     private val lasso = LassoSelection(
         _strokes, history, tools, { remove, add -> watch(ink.replace(sheetId, remove, add)) },
-        { strokes, frame -> SwapStrokes(out = strokes, into = emptyList(), selectOnRevert = frame) },
+        { strokes, frame -> swapStrokes(out = strokes, into = emptyList(), selectOnRevert = frame) },
         newStrokeId, drawnHere,
     )
     val selection: StateFlow<Selection?> = lasso.selection
@@ -80,7 +80,7 @@ class AnnotationViewModel(
     val canPaste: StateFlow<Boolean> = lasso.canPaste
 
     private val inkErasing = InkErasing(_strokes, newStrokeId, drawnHere) { out, into, places, cancelled ->
-        val command = SwapStrokes(out, into, places)
+        val command = swapStrokes(out, into, places)
         if (cancelled) {
             command.revertOnScreen()
         } else {
@@ -225,7 +225,7 @@ class AnnotationViewModel(
         // A stroke finished (another pointer, or a lift lost) while an erase runs goes on top of the list the erase
         // started from too, so the erase's places stay right.
         inkErasing.drawn(parts)
-        history.perform(SwapStrokes(out = emptyList(), into = parts))
+        history.perform(swapStrokes(out = emptyList(), into = parts))
     }
 
     // Undo and redo wait for the pen to lift: an erase or a drag in progress is not in the history yet. Each clears the
@@ -259,42 +259,13 @@ class AnnotationViewModel(
         write.invokeOnCompletion { e -> if (e != null && e !is CancellationException) _saveFailed.value = true }
     }
 
-    /**
-     * Swaps the strokes [out] for [into] on the Ink layer: drawing a stroke swaps nothing for it, an erase swaps the
-     * strokes it touched for the pieces it left. Undo swaps back, each stroke at its place, so overlap order is kept.
-     */
-    private inner class SwapStrokes(
-        private val out: List<InkStroke>,
-        private val into: List<InkStroke>,
-        /** Where [out] were before they were taken out; given for an erase, which was applied as it happened. */
-        private var outPlaces: Places<InkStroke>? = null,
-        /** A lasso delete: undoing it selects [out] again, in this frame (which keeps the angle a rotate gave it). */
-        private val selectOnRevert: SelectionFrame? = null,
-    ) : Command {
-        private val outIds = out.mapTo(HashSet()) { it.id }
-        private val intoIds = into.mapTo(HashSet()) { it.id }
-        private var intoPlaces: Places<InkStroke>? = null
-
-        override fun apply() {
-            val (without, places) = _strokes.value.takeOut { it.id in outIds }
-            outPlaces = places
-            _strokes.value = intoPlaces?.let { without.putBack(it) } ?: (without + into)
-            save(outIds, into)
-        }
-
-        override fun revert() {
-            revertOnScreen()
-            save(intoIds, out)
-            selectOnRevert?.let { lasso.reselect(out.first().pageIndex, out.map { it.id }, it) }
-        }
-
-        /** Swaps back in memory only: for an erase cancelled before anything of it was saved. */
-        fun revertOnScreen() {
-            val (without, places) = _strokes.value.takeOut { it.id in intoIds }
-            intoPlaces = places
-            _strokes.value = without.putBack(checkNotNull(outPlaces) { "reverted before applied" })
-        }
-
-        fun save(removeIds: Set<Long>, add: List<InkStroke>) = watch(ink.replace(sheetId, removeIds.toList(), add))
-    }
+    private fun swapStrokes(
+        out: List<InkStroke>,
+        into: List<InkStroke>,
+        outPlaces: Places<InkStroke>? = null,
+        selectOnRevert: SelectionFrame? = null,
+    ): SwapStrokes = SwapStrokes(
+        _strokes, { ids, add -> watch(ink.replace(sheetId, ids.toList(), add)) }, { p, ids, f -> lasso.reselect(p, ids, f) },
+        out, into, outPlaces, selectOnRevert,
+    )
 }

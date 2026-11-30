@@ -10,10 +10,10 @@ import com.violinsheet.core.ink.resize
 import kotlin.math.abs
 
 /**
- * The drag of selected Symbols: a move, a resize from a corner of the frame (one Symbol only), or a selected slur's
- * handle dot (a reshape). It only computes the transform, or the reshaped slur, for the pen; SymbolEditing shows it as
- * the selection's preview (or reshaped) and saves it at the lift. Every drag starts from where the Symbols are drawn
- * ([drawn]: pushed inside their Page, #33), not from their stored place.
+ * The drag of selected Symbols: a move, a resize from a corner of the frame (one Symbol only), or a selected slur's or
+ * hairpin's handle dot (a reshape). It only computes the transform, or the reshaped Symbol, for the pen; SymbolEditing
+ * shows it as the selection's preview (or reshaped) and saves it at the lift. Every drag starts from where the Symbols
+ * are drawn ([drawn]: pushed inside their Page, #33), not from their stored place.
  */
 internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Symbol) -> Symbol) {
     private var drag: Drag? = null
@@ -22,14 +22,17 @@ internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Sy
     /** A drag is in progress: it is not in the history yet. */
     val active: Boolean get() = drag != null || reshape != null
 
-    /** A drag of [slur]'s [handle] dot on [page] from [start] (#16 Q3, Q17, Q20); not a transform, see [reshapeAt]. */
-    fun startReshape(slur: Symbol, handle: SlurHandle, page: Rect, start: Offset) {
+    /**
+     * A drag of [symbol]'s [handle] dot on [page] from [start]: a slur's (#16 Q3, Q17, Q20) or a hairpin's end dot
+     * (#17); not a transform, see [reshapeAt].
+     */
+    fun startReshape(symbol: Symbol, handle: SlurHandle, page: Rect, start: Offset) {
         drag = null
-        val from = drawn(slur)
-        reshape = Reshape(slur, from, handle, SlurShape.of(from, space(from.pageIndex)).dot(handle), page, start)
+        val from = drawn(symbol)
+        reshape = Reshape(symbol, from, handle, endShapeOf(from, space(from.pageIndex)).dot(handle), page, start)
     }
 
-    /** The slur as the handle drag with the pen at [point] makes it; null when there is no handle drag. */
+    /** The slur or hairpin as the handle drag with the pen at [point] makes it; null when there is no handle drag. */
     fun reshapeAt(point: Offset): Symbol? {
         val r = reshape ?: return null
         // An end dot moves by the pen's offset, so a pen down beside its middle doesn't make it jump; the direction dot
@@ -77,7 +80,7 @@ internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Sy
 
     /** The drag ends: the Symbols it held as they were at pen down, or null when there was no drag. */
     fun end(): Held? {
-        val held = drag?.let { Held(it.symbols, it.from) } ?: reshape?.let { Held(listOf(it.slur), listOf(it.from)) }
+        val held = drag?.let { Held(it.symbols, it.from) } ?: reshape?.let { Held(listOf(it.symbol), listOf(it.from)) }
         cancel()
         return held
     }
@@ -87,7 +90,7 @@ internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Sy
     /** The Symbols a drag held at pen down: as [stored] (a step's before) and as [drawn] (what the transform moves). */
     internal class Held(val stored: List<Symbol>, val drawn: List<Symbol>)
 
-    private class Reshape(val slur: Symbol, val from: Symbol, val handle: SlurHandle, val dot: Offset, val page: Rect, val start: Offset)
+    private class Reshape(val symbol: Symbol, val from: Symbol, val handle: SlurHandle, val dot: Offset, val page: Rect, val start: Offset)
 
     private class Drag(
         val symbols: List<Symbol>,

@@ -10,9 +10,8 @@ import com.violinsheet.core.ink.INSIDE_MARGIN
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
 import com.violinsheet.core.ink.hitTest
+import com.violinsheet.feature.annotation.edit.symbol.EndShape
 import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
-import com.violinsheet.feature.annotation.edit.symbol.SlurShape
-import com.violinsheet.feature.annotation.edit.symbol.dot
 
 /** Whether the pen at [now] has gone further than [slopPx] from [down] (screen px): a drag, not a tap. */
 internal fun beyondSlop(down: Offset, now: Offset, slopPx: Float): Boolean = (now - down).getDistanceSquared() > slopPx * slopPx
@@ -27,8 +26,8 @@ internal fun editToolForGesture(chosen: EditTool, eraseHeld: Boolean): EditTool 
 internal fun PagePlacement.pagePoints(px: Float): Float = px / scale
 
 /**
- * What a pen down catches on a Symbol selection: a resize [Handle] (a corner), a selected slur's handle dot
- * ([Reshape]), a [Move], or [None] (not on the selection).
+ * What a pen down catches on a Symbol selection: a resize [Handle] (a corner), a selected slur's or hairpin's handle
+ * dot ([Reshape]), a [Move], or [None] (not on the selection).
  */
 internal sealed interface Catch {
     data class Handle(val corner: Int) : Catch
@@ -41,11 +40,12 @@ internal sealed interface Catch {
  * The one catch predicate for a Symbol selection's [frame] with [tool], at [screenPoint]. The Symbol tool catches only on
  * a drawn corner dot or inside the drawn frame, so a tap right next to it places a new Symbol (#32); the Lasso keeps the
  * wider reach of Ink's lasso (24 dp corners, 8 dp inside margin). Several Symbols ([single] false) only move. A slur
- * selected alone ([slur]), both tools: 1) an end dot within the corner radius, but no more than a quarter of the chord
- * on screen, so the middle half of a short tie still moves it; 2) its drawn curve within [SLUR_CURVE_REACH] moves it
- * (so a short tie's curve beats its direction dot); 3) the direction dot within the corner radius; 4) anywhere inside
- * its frame moves it (#34), under the arch too. A slur's frame has no corner handles (no corner resize): a corner
- * counts as inside. See [symbolFrameHit] for the frame's geometry.
+ * or hairpin selected alone ([ends]), both tools: 1) an end dot within the corner radius, but no more than a quarter of
+ * the chord on screen, so the middle half of a short tie still moves it; 2) its drawn curve or lines within
+ * [SLUR_CURVE_REACH] move it (so a short tie's curve beats its direction dot); 3) a slur's direction dot within the
+ * corner radius (a hairpin has none, #17); 4) anywhere inside its frame moves it (#34), under the arch or between and
+ * beside a hairpin's lines too. Its frame has no corner handles (no corner resize): a corner counts as inside. See
+ * [symbolFrameHit] for the frame's geometry.
  */
 internal fun symbolCatch(
     tool: EditTool,
@@ -56,21 +56,24 @@ internal fun symbolCatch(
     density: Density,
     minSidePx: Float,
     gapPx: Float = 0f,
-    slur: SlurShape? = null,
+    ends: EndShape? = null,
 ): Catch = with(density) {
     val symbolTool = tool == EditTool.Symbol
     val radius = (if (symbolTool) HANDLE_DRAWN_RADIUS else HANDLE_HIT_RADIUS).toPx()
     val margin = if (symbolTool) 0f else INSIDE_MARGIN.toPx()
-    if (slur != null) {
-        fun distance(handle: SlurHandle) = (placement.toScreen(slur.dotOn(handle, placement, density)) - screenPoint).getDistance()
-        val endRadius = minOf(radius, (placement.toScreen(slur.end) - placement.toScreen(slur.start)).getDistance() / 4)
+    if (ends != null) {
+        fun distance(handle: SlurHandle) = (placement.toScreen(ends.dotOn(handle, placement, density)) - screenPoint).getDistance()
+        val endRadius = minOf(radius, (placement.toScreen(ends.end) - placement.toScreen(ends.start)).getDistance() / 4)
         val end = listOf(SlurHandle.Start, SlurHandle.End).filter { distance(it) <= endRadius }.minByOrNull { distance(it) }
         if (end != null) return Catch.Reshape(end)
-        if (slur.touches(placement.toPage(screenPoint), placement.pagePoints(SLUR_CURVE_REACH.toPx()))) return Catch.Move
-        if (distance(SlurHandle.Direction) <= radius) return Catch.Reshape(SlurHandle.Direction)
+        if (ends.touches(placement.toPage(screenPoint), placement.pagePoints(SLUR_CURVE_REACH.toPx()))) return Catch.Move
+        if (SlurHandle.Direction in ends.handles && distance(SlurHandle.Direction) <= radius) {
+            return Catch.Reshape(SlurHandle.Direction)
+        }
     }
-    // A slur's corner must never be a Handle: asFrameHit would map its index onto a SlurHandle and start a reshape.
-    when (val hit = symbolFrameHit(frame, placement, screenPoint, radius, margin, minSidePx, single && slur == null, gapPx)) {
+    // A slur's or hairpin's corner must never be a Handle: asFrameHit would map its index onto a SlurHandle and start a
+    // reshape.
+    when (val hit = symbolFrameHit(frame, placement, screenPoint, radius, margin, minSidePx, single && ends == null, gapPx)) {
         is FrameHit.Corner -> Catch.Handle(hit.index)
         FrameHit.Inside -> Catch.Move
         // No rotate handle on a Symbol frame (rotatable false).
@@ -89,10 +92,11 @@ internal val SLUR_CURVE_REACH = 3.dp
 private val DIRECTION_DOT_GAP = 2.dp
 
 /**
- * Where [handle]'s dot of this selected slur is, Page points, on [placement]: the one position both drawing and the
- * catch use. The direction dot sits just outside the arch: its drawn radius plus [DIRECTION_DOT_GAP] off the line.
+ * Where [handle]'s dot of this selected slur or hairpin is, Page points, on [placement]: the one position both drawing
+ * and the catch use. A slur's direction dot sits just outside the arch: its drawn radius plus [DIRECTION_DOT_GAP] off
+ * the line.
  */
-internal fun SlurShape.dotOn(handle: SlurHandle, placement: PagePlacement, density: Density): Offset =
+internal fun EndShape.dotOn(handle: SlurHandle, placement: PagePlacement, density: Density): Offset =
     dot(handle, placement.pagePoints(with(density) { (HANDLE_DRAWN_RADIUS + DIRECTION_DOT_GAP).toPx() }))
 
 /** [this] as the pen layer hands it to the Edit input. */

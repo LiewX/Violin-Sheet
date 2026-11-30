@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
+import com.violinsheet.feature.annotation.edit.symbol.HairpinShape
 import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
 import com.violinsheet.feature.annotation.edit.symbol.SlurShape
 import kotlin.test.Test
@@ -52,7 +53,7 @@ class EditCatchTest {
     /** At [zoom] px per Page point; [x], [y] in Page points. */
     private fun slurCatch(tool: EditTool, x: Float, y: Float, zoom: Float = 1f, shape: SlurShape = slur, single: Boolean = false) = symbolCatch(
         tool, shape.bounds.let { SelectionFrame(it.center, it.size / 2f, 0f) }, single,
-        PagePlacement(0, Size(600f, 800f), zoom, Offset.Zero), Offset(x, y) * zoom, Density(1f), minSidePx = 24f, slur = shape,
+        PagePlacement(0, Size(600f, 800f), zoom, Offset.Zero), Offset(x, y) * zoom, Density(1f), minSidePx = 24f, ends = shape,
     )
 
     @Test fun theDirectionDotSitsOutsideTheArchByItsRadiusAndAGapOnScreen() {
@@ -121,6 +122,42 @@ class EditCatchTest {
             assertEquals(Catch.Reshape(SlurHandle.Start), slurCatch(tool, 100.5f, 100f, shape = tie), "$tool on the start")
             assertEquals(Catch.Reshape(SlurHandle.End), slurCatch(tool, 121f, 101f, shape = tie), "$tool on the end")
         }
+    }
+
+    // A crescendo (100, 100) → (130, 100) at 5 pt per staff space: bounds (99.6, 97.27) … (130.4, 102.73), shown at
+    // 1 px per pt as 30.8 × 24 px: x 99.6 … 130.4, y 88 … 112.
+    private val hairpin = HairpinShape(Offset(100f, 100f), Offset(130f, 100f), true, 5f)
+
+    private fun hairpinCatch(tool: EditTool, x: Float, y: Float) = symbolCatch(
+        tool, hairpin.bounds.let { SelectionFrame(it.center, it.size / 2f, 0f) }, true,
+        placement, Offset(x, y), Density(1f), minSidePx = 24f, ends = hairpin,
+    )
+
+    @Test fun aSelectedHairpinCatchesOnItsEndDotsElseMovesFromItsFrame() {
+        assertEquals(Catch.Reshape(SlurHandle.Start), hairpinCatch(EditTool.Symbol, 100f, 100f), "the start dot, at the tip")
+        assertEquals(Catch.Reshape(SlurHandle.End), hairpinCatch(EditTool.Symbol, 130f, 100f), "the end dot, open end's middle")
+        assertEquals(Catch.Reshape(SlurHandle.End), hairpinCatch(EditTool.Symbol, 125.5f, 100f), "within min(6, 30 / 4) px")
+        assertEquals(Catch.Move, hairpinCatch(EditTool.Symbol, 123.5f, 100f), "6.5 px from the end dot: inside the wedge")
+        assertEquals(Catch.Move, hairpinCatch(EditTool.Symbol, 115f, 100f), "the middle")
+        assertEquals(Catch.Reshape(SlurHandle.End), hairpinCatch(EditTool.Symbol, 125f, 102.5f), "5.6 px from the end dot")
+        assertEquals(Catch.Move, hairpinCatch(EditTool.Symbol, 120f, 102.5f), "in the frame, outside the wedge")
+        assertEquals(Catch.Move, hairpinCatch(EditTool.Symbol, 110f, 106f), "in the shown frame, 5 px off the lines")
+        assertEquals(Catch.Reshape(SlurHandle.Start), hairpinCatch(EditTool.Symbol, 99.6f, 97.27f), "the box's corner, 2.8 px from the start dot")
+        assertEquals(Catch.Move, hairpinCatch(EditTool.Symbol, 99.6f, 88f), "the shown frame's corner: never a Handle")
+        assertEquals(Catch.Move, hairpinCatch(EditTool.Symbol, 130.4f, 112f), "the shown frame's corner: never a Handle")
+        assertEquals(Catch.None, hairpinCatch(EditTool.Symbol, 115f, 115f), "below the shown frame")
+        assertEquals(Catch.Move, hairpinCatch(EditTool.Lasso, 115f, 115f), "within the Lasso's 8 px margin")
+    }
+
+    @Test fun aSelectedHairpinHasNoDirectionDot() {
+        for (tool in listOf(EditTool.Symbol, EditTool.Lasso)) {
+            for (x in 80..150 step 2) for (y in 70..130 step 2) {
+                assertFalse(hairpinCatch(tool, x.toFloat(), y.toFloat()) == Catch.Reshape(SlurHandle.Direction), "$tool at ($x, $y)")
+            }
+        }
+        assertEquals(listOf(SlurHandle.Start, SlurHandle.End), hairpin.handles)
+        assertEquals(Offset(100f, 100f), hairpin.dot(SlurHandle.Start))
+        assertEquals(Offset(130f, 100f), hairpin.dot(SlurHandle.End, 5f), "on the centre line, whatever the gap")
     }
 
     @Test fun aSlurDotIsTheCornerOfItsIndex() {

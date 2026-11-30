@@ -77,7 +77,7 @@ val SlurIcon = ImageVector.Builder("Slur", 24.dp, 24.dp, 24f, 24f)
     .addPath(addPathNodes("M2,16C6,7 18,7 22,16C18,10.5 6,10.5 2,16Z"), fill = SolidColor(Color.Black))
     .build()
 
-/** A crescendo hairpin: two lines opening to the right. For #17 to reuse (mirrored for a diminuendo). */
+/** A crescendo hairpin: two lines opening to the right. The toolbar mirrors it for a decrescendo. */
 val HairpinIcon = ImageVector.Builder("Hairpin", 24.dp, 24.dp, 24f, 24f)
     .addPath(
         addPathNodes("M21,7L3,12L21,17"),

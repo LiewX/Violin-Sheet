@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,6 +48,7 @@ import com.violinsheet.feature.annotation.SlotFrame
 import com.violinsheet.feature.annotation.ToolPanelState
 import com.violinsheet.feature.annotation.ToolSlot
 import com.violinsheet.feature.annotation.ToolbarDivider
+import com.violinsheet.feature.annotation.edit.symbol.HairpinIcon
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGlyph
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroup
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroupIcon
@@ -137,7 +139,13 @@ private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: To
             Choice(tools.kind == kind, kind.label, { onTools(tools.copy(kind = kind)) }) {
                 when (kind.shape) {
                     SymbolShape.Glyph -> SymbolGlyph(kind.codepoint, toolbarBox(kind), font)
-                    SymbolShape.TwoEndpoint -> Icon(SlurIcon, contentDescription = null)
+                    SymbolShape.Slur -> Icon(SlurIcon, contentDescription = null)
+                    // The group's icon is a crescendo; a decrescendo is its mirror image.
+                    SymbolShape.Hairpin -> Icon(
+                        HairpinIcon,
+                        contentDescription = null,
+                        modifier = if (kind == SymbolKind.HairpinDecrescendo) Modifier.scale(scaleX = -1f, scaleY = 1f) else Modifier,
+                    )
                 }
             }
         }
@@ -153,7 +161,7 @@ private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: To
 
 /**
  * The group panel's content: the six groups as their printed representatives, the current one filled. A group with no
- * kinds yet (Hairpin until #17) is greyed out. Choosing a group shows its Symbols and closes the panel.
+ * kinds yet is greyed out. Choosing a group shows its Symbols and closes the panel.
  */
 @Composable
 internal fun SymbolGroupPanel(tools: EditTools, onTools: (EditTools) -> Unit, panel: ToolPanelState) {

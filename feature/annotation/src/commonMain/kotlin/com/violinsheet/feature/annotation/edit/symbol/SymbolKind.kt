@@ -10,10 +10,11 @@ import androidx.compose.ui.geometry.Rect
 const val STANDARD_STAFF_SPACE = 5f
 
 /**
- * How a kind is placed and drawn: one glyph at a point, or a curve between two endpoints (a slur or tie: x, y the start,
- * endX, endY the end, the sign of bend its direction; the arch height is computed from the length). Hairpins (#17) reuse TwoEndpoint.
+ * How a kind is placed and drawn: one glyph at a point; a [Slur] (or tie), a curve between two endpoints (x, y the start,
+ * endX, endY the end, the sign of bend its direction; the arch height is computed from the length); or a [Hairpin], two
+ * straight lines between two endpoints at one height (endY = y, bend null; the opening is computed from the length).
  */
-enum class SymbolShape { Glyph, TwoEndpoint }
+enum class SymbolShape { Glyph, Slur, Hairpin }
 
 /**
  * A Symbol that can be placed: its [stored] name (Symbol.kind), its [group], its SMuFL [codepoint] in Bravura and its
@@ -56,7 +57,11 @@ enum class SymbolKind(
     DynamicFP("dynamic.fp", "fp", SymbolGroup.Dynamic, 0xE534, Rect(-0.564f, -1.776f, 2.476f, 0.608f)),
 
     // A tie is drawn the same way, shorter and flatter (#16 Q1). No glyph: drawn and sized by SlurShape.
-    Slur("slur","Slur", SymbolGroup.Slur, SymbolShape.TwoEndpoint),
+    Slur("slur","Slur", SymbolGroup.Slur, SymbolShape.Slur),
+
+    // No glyph: drawn and sized by HairpinShape; the kind is the direction (#17).
+    HairpinCrescendo("hairpin.crescendo", "Crescendo", SymbolGroup.Hairpin, SymbolShape.Hairpin),
+    HairpinDecrescendo("hairpin.decrescendo", "Decrescendo", SymbolGroup.Hairpin, SymbolShape.Hairpin),
     ;
 
     /** A kind with no glyph ([codepoint] and [box] unused). */

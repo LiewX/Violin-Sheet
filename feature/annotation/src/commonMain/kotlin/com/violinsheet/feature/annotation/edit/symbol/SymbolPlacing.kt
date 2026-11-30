@@ -13,15 +13,15 @@ import kotlin.math.max
 private const val ABOVE = 1f
 
 /**
- * A slur's first tap (#16): its start [point] on Page [pageIndex], shown as a dot in [colour] until the next pen down
- * on that Page ends the slur. Not saved, not in the history.
+ * A slur's or hairpin's first tap (#16, #17): its start [point] on Page [pageIndex], shown as a dot in [colour] until
+ * the next pen down on that Page ends it. Not saved, not in the history.
  */
 internal data class PendingStart(val pageIndex: Int, val point: Offset, val kind: SymbolKind, val colour: Int)
 
 /**
  * A Symbol being placed (pen down on empty Page with the Symbol tool): the chosen kind shows under the pen, follows it,
  * and at the lift [place] is called with it. Not in SymbolEditing's list, not saved, not in the history until then.
- * A slur is placed by a drag, or by two taps: the first leaves a [pending] start, the second places it.
+ * A slur or hairpin is placed by a drag, or by two taps: the first leaves a [pending] start, the second places it.
  */
 internal class SymbolPlacing(private val space: SymbolSpace, private val place: (Symbol) -> Unit) {
     private val _symbol = MutableStateFlow<Symbol?>(null)
@@ -31,7 +31,7 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
 
     private val _pending = MutableStateFlow<PendingStart?>(null)
 
-    /** A slur's start after its first tap, waiting for the second (#16 Q9: only a dot shows, no hover preview). */
+    /** A slur's or hairpin's start after its first tap, waiting for the second (#16 Q9: only a dot shows, no hover preview). */
     val pending: StateFlow<PendingStart?> = _pending.asStateFlow()
 
     private var at: Placement? = null
@@ -41,15 +41,15 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
 
     /**
      * Pen down on empty Page [pageIndex] (bounds [page]): [symbol], of [kind], shows at [point] at once (#27). [reach]
-     * (Page points) is the tap slop: a slur's end that close to its start is a tap.
+     * (Page points) is the tap slop: a slur's or hairpin's end that close to its start is a tap.
      */
     fun start(symbol: Symbol, kind: SymbolKind, pageIndex: Int, page: Rect, point: Offset, reach: Float) {
         begin(Placement(kind, page, pageIndex, reach, ending = false, origin = point), symbol, point)
     }
 
     /**
-     * Pen down at [point] on the pending start's Page (bounds [page]), whatever is under it (#16 Q4): the slur, with the
-     * id [id], in [colour] (current at this second tap, Q11), shows from the start to the pen and is placed at the lift.
+     * Pen down at [point] on the pending start's Page (bounds [page]), whatever is under it (#16 Q4): the slur or
+     * hairpin, with the id [id], in [colour] (current at this second tap, Q11), shows from the start to the pen and is placed at the lift.
      */
     fun startEnd(id: Long, colour: Int, page: Rect, point: Offset, reach: Float) {
         val pending = _pending.value ?: return
@@ -69,19 +69,23 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
     }
 
     /**
-     * A glyph centred on [point]; a slur from its start (the down point, or the pending start) to [point]'s x clamped
-     * to the start Page, at the start's height (always horizontal, #16 Q17), arching above. Either is then pushed so its
-     * whole box, a slur's arch included, is inside its start Page (design 7a.3: it never moves to another Page; #33).
-     * A slur is built from its [Placement.origin] each time, so the push never drifts across pen moves.
+     * A glyph centred on [point]; a slur or hairpin from its start (the down point, or the pending start) to [point]'s x
+     * clamped to the start Page, at the start's height (always horizontal, #16 Q17); a slur arching above, a hairpin at
+     * least [MIN_HAIRPIN_LENGTH] long once beyond the tap slop ([hairpinEnd]). Each is then pushed so its whole box, a
+     * slur's arch or a hairpin's opening included, is inside its start Page (design 7a.3: it never moves to another Page;
+     * #33). A slur or hairpin is built from its [Placement.origin] each time, so the push never drifts across pen moves.
      */
     private fun show(placement: Placement, point: Offset) {
         val shown = _symbol.value ?: return
         val page = placement.page
+        val o = placement.origin
+        val penX = point.x.coerceIn(page.left, page.right)
         val unpushed = when (placement.kind.shape) {
             SymbolShape.Glyph -> shown.copy(x = point.x, y = point.y)
-            SymbolShape.TwoEndpoint -> {
-                val o = placement.origin
-                shown.copy(x = o.x, y = o.y, endX = point.x.coerceIn(page.left, page.right), endY = o.y, bend = ABOVE)
+            SymbolShape.Slur -> shown.copy(x = o.x, y = o.y, endX = penX, endY = o.y, bend = ABOVE)
+            SymbolShape.Hairpin -> {
+                val endX = hairpinEnd(o.x, penX, placement.reach, space(placement.pageIndex))
+                shown.copy(x = o.x, y = o.y, endX = endX, endY = o.y, bend = null)
             }
         }
         _symbol.value = pushedInside(unpushed, page, space(placement.pageIndex))
@@ -116,7 +120,8 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
         when (placement.kind.shape) {
             // One glyph: placed where it was shown, after a tap or a drag (a lost lift too: the last shown position).
             SymbolShape.Glyph -> place(symbol)
-            SymbolShape.TwoEndpoint -> {
+            // A slur or hairpin: by a drag, or by two taps.
+            SymbolShape.Slur, SymbolShape.Hairpin -> {
                 // Along x: the end is at the start's height (Q17), so the pen's y never makes a length.
                 val length = abs((symbol.endX ?: symbol.x) - symbol.x)
                 val sameSpot = length <= max(placement.reach, MIN_SLUR_LENGTH)
@@ -139,7 +144,7 @@ internal class SymbolPlacing(private val space: SymbolSpace, private val place: 
 
     /**
      * A placement in progress: the [kind] chosen at pen down, on the start Page [pageIndex] with bounds [page], [reach]
-     * the tap slop in Page points; [ending] for a slur's second tap; [origin] a slur's start (the down point, or the
+     * the tap slop in Page points; [ending] for a two-tap kind's second tap; [origin] its start (the down point, or the
      * pending start) before any push.
      */
     private class Placement(

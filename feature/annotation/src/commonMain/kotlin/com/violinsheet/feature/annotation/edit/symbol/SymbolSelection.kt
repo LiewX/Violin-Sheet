@@ -18,27 +18,30 @@ data class SymbolSelection(
     val preview: StrokeTransform?,
     /** It can be resized from a corner, and corner handles are drawn: one glyph Symbol (a slur has none, #16 Q5). */
     val resizable: Boolean = ids.size == 1,
-    /** One slur selected alone, as shown: its three handle dots and its curve catch the pen (#16 Q2, Q3). */
-    val slur: SelectedSlur? = null,
-    /** During a handle drag: the slur as it will be after the lift, drawn in place of the stored one. */
+    /**
+     * One slur or hairpin selected alone, as shown: its handle dots (a slur's three, a hairpin's two ends) and its line
+     * catch the pen (#16 Q2, Q3; #17).
+     */
+    val ends: SelectedEnds? = null,
+    /** During a handle drag: the slur or hairpin as it will be after the lift, drawn in place of the stored one. */
     val reshaped: Symbol? = null,
 ) {
     val single: Boolean get() = ids.size == 1
 }
 
-/** A slur selected alone, at its Page's Symbol scale [space] (Page points per staff space). */
-data class SelectedSlur(val symbol: Symbol, val space: Float) {
-    internal val shape: SlurShape get() = SlurShape.of(symbol, space)
+/** A slur or hairpin selected alone, at its Page's Symbol scale [space] (Page points per staff space). */
+data class SelectedEnds(val symbol: Symbol, val space: Float) {
+    internal val shape: EndShape get() = endShapeOf(symbol, space)
 }
 
-/** The one slur of [symbols] when it is all they are, else null. */
-internal fun slurOf(symbols: List<Symbol>, space: SymbolSpace): SelectedSlur? =
-    symbols.singleOrNull()?.takeIf { SymbolKind.fromStored(it.kind)?.shape == SymbolShape.TwoEndpoint }
-        ?.let { SelectedSlur(it, space(it.pageIndex)) }
+/** The one slur or hairpin of [symbols] when it is all they are, else null. */
+internal fun endsOf(symbols: List<Symbol>, space: SymbolSpace): SelectedEnds? =
+    symbols.singleOrNull()?.takeIf { SymbolKind.fromStored(it.kind).let { kind -> kind != null && kind.shape != SymbolShape.Glyph } }
+        ?.let { SelectedEnds(it, space(it.pageIndex)) }
 
-/** This selection during a handle drag, with its slur shown as [slur]: the frame and dots follow it. */
-internal fun SymbolSelection.reshapedTo(slur: Symbol, space: SymbolSpace): SymbolSelection =
-    copy(frame = frameAround(listOf(slur), space), slur = SelectedSlur(slur, space(slur.pageIndex)), reshaped = slur)
+/** This selection during a handle drag, with its slur or hairpin shown as [shown]: the frame and dots follow it. */
+internal fun SymbolSelection.reshapedTo(shown: Symbol, space: SymbolSpace): SymbolSelection =
+    copy(frame = frameAround(listOf(shown), space), ends = SelectedEnds(shown, space(shown.pageIndex)), reshaped = shown)
 
 /** The union of the boxes of [symbols], which must not be empty. */
 internal fun boxAround(symbols: List<Symbol>, space: SymbolSpace): Rect = symbols.map { boxOf(it, space) }.reduce { a, b ->
@@ -56,7 +59,7 @@ internal fun selectionOf(symbols: List<Symbol>, space: SymbolSpace): SymbolSelec
     SymbolSelection(
         symbols.first().pageIndex, symbols.mapTo(LinkedHashSet()) { it.id }, frameAround(symbols, space), null,
         resizable = symbols.size == 1 && SymbolKind.fromStored(symbols.first().kind)?.shape == SymbolShape.Glyph,
-        slur = slurOf(symbols, space),
+        ends = endsOf(symbols, space),
     )
 
 /** The Symbols of [symbols] on Page [pageIndex] that are wholly inside [loop] (Page points). */

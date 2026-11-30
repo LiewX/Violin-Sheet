@@ -33,10 +33,18 @@ class SymbolKindTest {
         assertEquals("Fingering 3", SymbolKind.Fingering3.label)
     }
 
-    @Test fun theSlurGroupHasOneTwoEndpointKindStoredAsSlur() {
+    @Test fun theSlurGroupHasOneSlurKindStoredAsSlur() {
         assertEquals(listOf(SymbolKind.Slur), SymbolGroup.Slur.kinds)
         assertEquals(SymbolKind.Slur, SymbolKind.fromStored("slur"))
-        assertEquals(SymbolShape.TwoEndpoint, SymbolKind.Slur.shape)
+        assertEquals(SymbolShape.Slur, SymbolKind.Slur.shape)
+    }
+
+    @Test fun theHairpinGroupHasCrescendoThenDecrescendo() {
+        assertEquals(listOf(SymbolKind.HairpinCrescendo, SymbolKind.HairpinDecrescendo), SymbolGroup.Hairpin.kinds)
+        assertEquals(SymbolKind.HairpinCrescendo, SymbolKind.fromStored("hairpin.crescendo"))
+        assertEquals(SymbolKind.HairpinDecrescendo, SymbolKind.fromStored("hairpin.decrescendo"))
+        assertEquals(SymbolShape.Hairpin, SymbolKind.HairpinCrescendo.shape)
+        assertEquals(SymbolShape.Hairpin, SymbolKind.HairpinDecrescendo.shape)
     }
 
     @Test fun groupRepresentativesMatchTheirKinds() {

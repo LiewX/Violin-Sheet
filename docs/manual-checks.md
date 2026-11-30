@@ -238,3 +238,13 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Place a slur with its start right at the top edge of a Page: its arch is fully visible, and the slur sits just below the edge.
 - [ ] Drag a slur's end dot towards the edge while its arch touches the top: the end stops, and doesn't jump or jitter.
 - [ ] Flip a slur that sits near the bottom of a Page (zoomed in, or in portrait): it moves up so its arch stays on the Page, and one Undo puts it back above.
+
+## Hairpins (#17)
+
+- [ ] #17: Crescendo and Decrescendo buttons in the Hairpin group: the Decrescendo icon is the Crescendo icon mirrored and reads as a diminuendo.
+- [ ] #17: A placed crescendo and decrescendo look printed: thin straight lines with round tips, opening as wide as you'd expect for their length; a short one (about 2 staff spaces) is still readable.
+- [ ] #17: Placing a hairpin by a drag shows it growing under the pen. A very short drag beyond the tap slop jumps to 1 staff space long rather than a sliver.
+- [ ] #17: The Symbol scale slider at 200 % makes a hairpin's opening and line thickness grow, while its ends stay where they were placed.
+- [ ] Hairpins: select a hairpin on a real staff and drag its end dot past the start with the S Pen. It flips (crescendo ↔ decrescendo), the open end stays under the dot you hold, it jumps over the 1-staff-space zone, and one Undo restores both the end and the kind.
+- [ ] Hairpins: a selected hairpin shows only two dots on its centre line (no direction dot, no corner handles), and a drag from anywhere inside its frame moves it.
+- [ ] #17 (review Spec 1, Q16): drag an end dot of a 1-staff-space hairpin at fit: is it easy enough to grab, or should hairpin end dots always catch within the full 6 dp?
