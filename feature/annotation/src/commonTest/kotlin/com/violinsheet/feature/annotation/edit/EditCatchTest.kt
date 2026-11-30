@@ -50,8 +50,8 @@ class EditCatchTest {
     private val slur = SlurShape(Offset(100f, 100f), Offset(140f, 100f), 1f, 5f)
 
     /** At [zoom] px per Page point; [x], [y] in Page points. */
-    private fun slurCatch(tool: EditTool, x: Float, y: Float, zoom: Float = 1f, shape: SlurShape = slur) = symbolCatch(
-        tool, shape.bounds.let { SelectionFrame(it.center, it.size / 2f, 0f) }, false,
+    private fun slurCatch(tool: EditTool, x: Float, y: Float, zoom: Float = 1f, shape: SlurShape = slur, single: Boolean = false) = symbolCatch(
+        tool, shape.bounds.let { SelectionFrame(it.center, it.size / 2f, 0f) }, single,
         PagePlacement(0, Size(600f, 800f), zoom, Offset.Zero), Offset(x, y) * zoom, Density(1f), minSidePx = 24f, slur = shape,
     )
 
@@ -68,20 +68,40 @@ class EditCatchTest {
         assertEquals(slur.start, slur.dotOn(SlurHandle.Start, placement, Density(1f)))
     }
 
-    @Test fun theSymbolToolCatchesASelectedSlurOnItsDotsAndCurveOnly() {
+    @Test fun theSymbolToolCatchesASelectedSlurOnItsDotsCurveAndWholeFrame() {
         assertEquals(Catch.Reshape(SlurHandle.Start), slurCatch(EditTool.Symbol, 102f, 101f))
         assertEquals(Catch.Reshape(SlurHandle.End), slurCatch(EditTool.Symbol, 140f, 100f))
         assertEquals(Catch.Reshape(SlurHandle.Direction), slurCatch(EditTool.Symbol, 120f, 86f), "the dot at (120, 85.06)")
         assertEquals(Catch.Move, slurCatch(EditTool.Symbol, 109f, 95.5f), "on the curve, 10 px from the start dot")
-        assertEquals(Catch.None, slurCatch(EditTool.Symbol, 120f, 98f), "right under the apex: the dot is outside the arch")
-        assertEquals(Catch.None, slurCatch(EditTool.Symbol, 120f, 96.8f, zoom = 4f), "under the apex, midway to the chord")
+        assertEquals(Catch.Move, slurCatch(EditTool.Symbol, 120f, 98f), "right under the apex, off the curve: inside the frame (#34)")
+        assertEquals(Catch.Move, slurCatch(EditTool.Symbol, 120f, 96.8f, zoom = 4f), "under the apex, midway to the chord")
         assertEquals(Catch.None, slurCatch(EditTool.Symbol, 120f, 70f), "outside")
     }
 
-    @Test fun aSelectedSlursCurveCatchesWithinItsOwnSmallReach() {
+    @Test fun eitherToolMovesASelectedSlurFromInsideItsFrameAndNeverResizesItByACorner() {
+        // Zoomed in 4×: (112, 99) is under the arch, far from every dot and off the curve. The frame is the slur's
+        // bounds; its top corners are over 24 px from every dot. (94, 97) is 24 px left of the frame, past every reach.
+        val bounds = slur.bounds
+        for (tool in listOf(EditTool.Symbol, EditTool.Lasso)) {
+            assertEquals(Catch.Move, slurCatch(tool, 112f, 99f, zoom = 4f), "$tool under the arch")
+            for (single in listOf(true, false)) {
+                assertEquals(Catch.Move, slurCatch(tool, bounds.left, bounds.top, zoom = 4f, single = single), "$tool top-left corner")
+                assertEquals(Catch.Move, slurCatch(tool, bounds.right, bounds.top, zoom = 4f, single = single), "$tool top-right corner")
+            }
+            assertEquals(Catch.None, slurCatch(tool, 94f, 97f, zoom = 4f), "$tool just outside the frame")
+            assertEquals(Catch.Reshape(SlurHandle.Start), slurCatch(tool, 100f, 100f, zoom = 4f), "$tool on the start dot")
+            assertEquals(Catch.Reshape(SlurHandle.End), slurCatch(tool, 140f, 100f, zoom = 4f), "$tool on the end dot")
+            assertEquals(Catch.Reshape(SlurHandle.Direction), slurCatch(tool, 120f, 91.06f, zoom = 4f), "$tool on the direction dot")
+        }
+    }
+
+    @Test fun aSelectedSlursCurveCatchesWithinItsOwnSmallReachBeforeTheDirectionDot() {
         // Zoomed in 4× at density 1: SLUR_CURVE_REACH (3 dp) is 0.75 pt, plus the 0.55 pt half thickness.
         assertEquals(Catch.Move, slurCatch(EditTool.Symbol, 109f, 96.2f, zoom = 4f), "about 1 pt off the centre line")
-        assertEquals(Catch.None, slurCatch(EditTool.Symbol, 109f, 97.1f, zoom = 4f), "about 1.9 pt off: beyond 3 dp, within the 8 dp tap reach")
+        // Just above the apex, 8.6 px from the direction dot (within the Lasso's 24 px): the curve is tried first.
+        assertEquals(Catch.Move, slurCatch(EditTool.Lasso, 120f, 93.2f, zoom = 4f), "on the curve, near the direction dot")
+        // 1.6 pt above the centre line: beyond 3 dp + half the thickness (1.3 pt), 3.8 px from the direction dot.
+        assertEquals(Catch.Reshape(SlurHandle.Direction), slurCatch(EditTool.Lasso, 120f, 92f, zoom = 4f), "past the curve's reach")
     }
 
     @Test fun theLassoKeepsItsCatchOnASelectedSlurPlusItsWiderDots() {

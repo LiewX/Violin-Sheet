@@ -79,3 +79,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #16 | 6 | opus | gestures | 9 / 4 / 9 (8 rerun) / 0 | 120 | 177 | | 1.48 | v4 | drivers from its plan (files) and report (scripts); 116 Bash calls, mostly check scripts |
 | helpers | 1 | sonnet | logic/storage | | | 61 | 26 | | v4 | no Size line (outside an issue); fix round fresh (session `1a7612be`) |
 | guard | 1 | sonnet | logic/storage | 3 / 0 / 0 / 0 | | | 47 | | v5 | no Size line; one figure with the fix round (session `1a7612be`) |
+| #34 | 1 | opus | gestures | 3 / 4 / 2 (several reruns) / 0 | 115 | 130 | 133 | 1.13 | v6 | session `cda32360`; fix round on the same implementer (3 nits) |

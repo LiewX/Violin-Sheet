@@ -223,12 +223,25 @@ class SymbolSlurHandleTest {
         near(80f, vm.slur().endX, "not saved yet")
     }
 
-    @Test fun withTheSymbolToolAMissUnderTheArchPlacesANewSymbolAndLeavesTheSlur() = runTest {
+    @Test fun withTheSymbolToolADragUnderTheArchMovesTheSelectedSlur() = runTest {
+        val vm = withSlur()
+        val slur = vm.slur()
+        // Under the arch, inside the frame: the pen layer's catch is Move there (EditCatchTest, #34).
+        vm.edit.penDown(0, Offset(60f, 98f), pageSize, reach, FrameHit.Inside)
+        vm.edit.dragTo(Offset(70f, 98f))
+        vm.edit.penUp(Offset(70f, 98f), moved = true, cancelled = false)
+        assertEquals(1, vm.symbols.value.size)
+        near(slur.x + 10f, vm.slur().x)
+        near(assertNotNull(slur.endX) + 10f, vm.slur().endX)
+        near(slur.y, vm.slur().y)
+        assertNotNull(vm.symbolSelection.value?.slur, "still selected")
+    }
+
+    @Test fun withFingeringChosenATapUnderTheArchPlacesANewSymbolAndLeavesTheSlur() = runTest {
         val vm = withSlur()
         val slur = vm.slur()
         vm.setEditTools(vm.editTools.value.copy(group = SymbolGroup.Fingering, kind = SymbolKind.Fingering1))
-        assertNotNull(vm.symbolSelection.value?.slur, "a kind change keeps the selection")
-        // Under the arch, inside the frame: the pen layer's catch is None there (EditCatchTest).
+        assertNull(vm.symbolSelection.value, "another group clears the slur's selection (#34)")
         vm.edit.penDown(0, Offset(60f, 98f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(60f, 98f), moved = false, cancelled = false)
         assertEquals(2, vm.symbols.value.size)

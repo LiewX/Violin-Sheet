@@ -223,3 +223,10 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] A slur placed along the Page's top edge may arch past the edge, and its direction dot may sit off the Page so it can't be flipped there (accepted; move it down to flip it). Does that come up in practice?
 - [ ] Resting the palm while dragging a dot changes nothing.
 - [ ] An old slur placed before the last change (tilted, or with a stored height) still shows along its chord, with the new arch height.
+
+## Symbol tool groups and slur frame move (#34)
+
+- [ ] #34 Symbol tool, Fingering chosen: a tap on an existing slur or dynamic places a 1 there; a tap on a fingering selects it.
+- [ ] #34 Slur chosen: a tap on a fingering starts a slur there; choosing another group clears a selected fingering's frame.
+- [ ] #34 A selected slur moves when dragged from anywhere inside its frame (under the arch too); its end dots still move an end and its direction dot still flips it; its frame corners never resize it.
+- [ ] #34 Pen near a selected slur's frame with a palm on the screen: the move and end drags still behave as above (palm rejection unchanged).

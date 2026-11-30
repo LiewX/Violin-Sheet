@@ -227,13 +227,25 @@ class SymbolSlurTapTest {
         assertEquals(slur.id, vm.symbolSelection.value?.ids?.single())
     }
 
-    @Test fun aFirstTapOnASymbolSelectsItAndStartsNoSlur() = runTest {
+    @Test fun aFirstTapOnAnotherGroupsSymbolSetsTheStartThere() = runTest {
         val vm = editing()
         vm.setEditTools(vm.editTools.value.copy(group = SymbolGroup.Fingering, kind = SymbolKind.Fingering1))
         vm.tap(Offset(40f, 100f))
         slur(vm)
-        vm.edit.clearSelection()
+        assertNull(vm.symbolSelection.value, "the fingering is no Slur: choosing Slur clears it (#34)")
         vm.tap(Offset(40f, 100f))
+        assertEquals(Offset(40f, 100f), vm.start())
+        assertNull(vm.symbolSelection.value)
+        vm.tap(Offset(90f, 100f))
+        val (fingering, slur) = vm.symbols.value
+        assertEquals(Offset(40f, 100f), Offset(fingering.x, fingering.y), "the fingering stays put")
+        assertEquals(Offset(40f, 100f), Offset(slur.x, slur.y))
+    }
+
+    @Test fun aFirstTapOnASlurSelectsItAndStartsNoSlur() = runTest {
+        val vm = editing()
+        vm.longSlur()
+        vm.tap(Offset(100f, 91.33f))
         assertNull(vm.slurStart.value)
         assertEquals(vm.symbols.value.single().id, vm.symbolSelection.value?.ids?.single())
     }

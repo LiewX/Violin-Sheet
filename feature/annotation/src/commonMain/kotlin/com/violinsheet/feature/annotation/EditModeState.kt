@@ -143,8 +143,10 @@ internal class EditModeState(
     /** Edit mode's toolbar now shows [tools]; another tool ends the Symbol selection. */
     fun setEditTools(tools: EditTools) {
         if (tools.chosen != _editTools.value.chosen) symbolEditing.clearSelection()
-        if (tools.group != _editTools.value.group || tools.kind != _editTools.value.kind) symbolEditing.kindChanged()
+        val kindChanged = tools.group != _editTools.value.group || tools.kind != _editTools.value.kind
         _editTools.value = tools
+        // After the write: kindChanged reads the new tool.
+        if (kindChanged) symbolEditing.kindChanged(tools.group)
     }
 
     /** The Pages on screen are [pages] (sizes in points): a Page shown for the first time gets its staff space detected. */

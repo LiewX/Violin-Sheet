@@ -560,6 +560,97 @@ class SymbolEditingTest {
         assertTrue(vm.saveFailed.value)
     }
 
+    // The Symbol tool's group filter (#34)
+
+    private fun AnnotationViewModel.group(group: SymbolGroup, kind: SymbolKind = group.kinds.first()) =
+        setEditTools(editTools.value.copy(group = group, kind = kind))
+
+    private fun Symbol.at() = Offset(x, y)
+
+    /**
+     * A fingering 1 at (50, 60), a slur from (40, 150) to (160, 150) (24 spaces, apex (100, 141.33) on its curve) and a
+     * pp at (100, 250), placed in that order; the pp is left selected with the Dynamic group chosen.
+     */
+    private fun AnnotationViewModel.threeGroups(): Triple<Symbol, Symbol, Symbol> {
+        tap(Offset(50f, 60f))
+        group(SymbolGroup.Slur)
+        drag(Offset(40f, 150f), Offset(160f, 150f))
+        group(SymbolGroup.Dynamic)
+        tap(Offset(100f, 250f))
+        val (fingering, slur, dynamic) = symbols.value
+        assertEquals(SymbolKind.Slur.stored, slur.kind)
+        assertEquals(SymbolKind.DynamicPP.stored, dynamic.kind)
+        return Triple(fingering, slur, dynamic)
+    }
+
+    @Test fun withFingeringChosenOnlyAFingeringIsSelectedAndAnotherGroupsSymbolIsEmptyPage() = runTest {
+        val vm = editing()
+        val (fingering, slur, dynamic) = vm.threeGroups()
+        vm.group(SymbolGroup.Fingering, SymbolKind.Fingering1)
+        vm.edit.clearSelection()
+        vm.tap(Offset(50f, 60f))
+        assertEquals(fingering.id, vm.selectedId(), "a fingering is selected")
+        assertEquals(3, vm.symbols.value.size)
+        vm.tap(Offset(100f, 141.33f))
+        val onSlur = vm.symbols.value.last()
+        assertEquals(SymbolKind.Fingering1.stored, onSlur.kind, "a 1 placed on the slur's curve")
+        assertEquals(Offset(100f, 141.33f), onSlur.at())
+        vm.tap(Offset(100f, 250f))
+        val onDynamic = vm.symbols.value.last()
+        assertEquals(SymbolKind.Fingering1.stored, onDynamic.kind, "a 1 placed on the pp")
+        assertEquals(Offset(100f, 250f), onDynamic.at())
+        assertEquals(5, vm.symbols.value.size)
+        assertEquals(listOf(slur, dynamic), vm.symbols.value.filter { it.id == slur.id || it.id == dynamic.id }, "both unchanged")
+    }
+
+    @Test fun theLassoSelectsAnyGroupsSymbol() = runTest {
+        val vm = editing()
+        val (fingering, slur, dynamic) = vm.threeGroups()
+        vm.tool(EditTool.Lasso)
+        vm.tap(Offset(50f, 60f))
+        assertEquals(fingering.id, vm.selectedId())
+        vm.tap(Offset(100f, 141.33f))
+        assertEquals(slur.id, vm.selectedId())
+        vm.tap(Offset(100f, 250f))
+        assertEquals(dynamic.id, vm.selectedId())
+        assertEquals(3, vm.symbols.value.size)
+    }
+
+    @Test fun anotherGroupClearsANonMatchingSelectionAndAnotherKindKeepsIt() = runTest {
+        val vm = editing()
+        vm.tap(Offset(50f, 60f))
+        val fingering = vm.only().id
+        vm.group(SymbolGroup.Fingering, SymbolKind.Fingering3)
+        assertEquals(fingering, vm.selectedId(), "another fingering kind")
+        vm.group(SymbolGroup.Slur)
+        assertNull(vm.symbolSelection.value, "the Slur group")
+        vm.drag(Offset(40f, 150f), Offset(160f, 150f))
+        val slur = vm.symbols.value.last().id
+        assertEquals(slur, vm.selectedId())
+        vm.group(SymbolGroup.Slur)
+        assertEquals(slur, vm.selectedId(), "the Slur group again")
+    }
+
+    @Test fun undoReselectsOnlySymbolsOfTheChosenGroup() = runTest {
+        val vm = editing()
+        vm.group(SymbolGroup.Slur)
+        vm.drag(Offset(40f, 150f), Offset(160f, 150f))
+        val slur = vm.only().id
+        // Moved by the Lasso (pen down on its curve selects and moves it): the step's Symbols are the slur.
+        vm.tool(EditTool.Lasso)
+        vm.drag(Offset(100f, 141.33f), Offset(100f, 181.33f))
+        assertEquals(slur, vm.selectedId())
+        vm.tool(EditTool.Symbol)
+        vm.group(SymbolGroup.Fingering)
+        vm.undo()
+        assertNull(vm.symbolSelection.value, "Fingering chosen: no selection")
+        near(150f, vm.only().y)
+        vm.redo()
+        vm.group(SymbolGroup.Slur)
+        vm.undo()
+        assertEquals(slur, vm.selectedId(), "Slur chosen: selected")
+    }
+
     @Test fun fromStoredKnowsTheFiveFingerings() {
         assertEquals(SymbolKind.Fingering3, SymbolKind.fromStored("fingering.3"))
         assertNull(SymbolKind.fromStored("fingering.5"))

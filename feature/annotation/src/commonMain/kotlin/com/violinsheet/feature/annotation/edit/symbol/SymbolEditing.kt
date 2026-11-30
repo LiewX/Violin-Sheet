@@ -117,8 +117,13 @@ internal class SymbolEditing(
                 else -> Unit
             }
         }
-        // With the Symbol tool the selected ones catch only on their frame (#32): next to it, a new Symbol is placed.
-        val hit = symbolAt(pageIndex, point, reach, skip = if (missSkipsSelected(tool)) selection?.ids.orEmpty() else emptySet())
+        // With the Symbol tool the selected ones catch only on their frame (#32): next to it, a new Symbol is placed;
+        // only the chosen group's Symbols are found, another group's is empty Page (#34).
+        val hit = symbolAt(
+            pageIndex, point, reach,
+            skip = if (missSkipsSelected(tool)) selection?.ids.orEmpty() else emptySet(),
+            group = if (tool == EditTool.Symbol) editTools.value.group else null,
+        )
         // Decision 4: one gesture selects it and moves it; a still lift only selects.
         if (hit != null) drag.start(listOf(hit), select(hit).frame, page, point, null)
         // Decision 3: empty Page places even while a Symbol is selected; the new one shows at once (#27).
@@ -221,8 +226,14 @@ internal class SymbolEditing(
         _selection.value = null
     }
 
-    /** The Symbol tool's group or kind changed: a slur's pending start goes (the selection stays). */
-    fun kindChanged() = placement.dropPending()
+    /**
+     * The Symbol tool's group or kind changed, to [group]: a slur's pending start goes. The selection stays unless it
+     * holds a Symbol not of [group] (#34: only the chosen group's Symbols can be selected with the Symbol tool).
+     */
+    fun kindChanged(group: SymbolGroup) {
+        placement.dropPending()
+        if (editTools.value.chosen == EditTool.Symbol && !allOf(group, selectedSymbols())) clearSelection()
+    }
 
     /** Takes [out] out of the list and adds [into], keeping it sorted by id, and saves the change. */
     fun swap(out: List<Symbol>, into: List<Symbol>) {
@@ -233,11 +244,13 @@ internal class SymbolEditing(
 
     /**
      * After an undo step: [symbols] are selected again (none clears the selection) only while the Symbol or Lasso
-     * tool is chosen in Edit mode and they are all on one Page on screen (Decision 5, the lasso's rule; 7a.5).
+     * tool is chosen in Edit mode and they are all on one Page on screen (Decision 5, the lasso's rule; 7a.5). With
+     * the Symbol tool they must also all be of the chosen group (#34).
      */
     fun reselect(symbols: List<Symbol>) {
-        val tool = editTools.value.chosen
-        val shows = mode.value == Mode.Edit && (tool == EditTool.Symbol || tool == EditTool.Lasso)
+        val tools = editTools.value
+        val shows = mode.value == Mode.Edit &&
+            (tools.chosen == EditTool.Lasso || (tools.chosen == EditTool.Symbol && allOf(tools.group, symbols)))
         val page = symbols.firstOrNull()?.pageIndex
         val onePage = page != null && page in visiblePages && symbols.all { it.pageIndex == page }
         _selection.value = if (shows && onePage) selectionOf(symbols, space) else null
@@ -257,7 +270,16 @@ internal class SymbolEditing(
 
     private fun select(symbol: Symbol): SymbolSelection = selectionOf(listOf(symbol), space).also { _selection.value = it }
 
-    /** The topmost (highest id) Symbol on Page [pageIndex], not in [skip], whose box, widened by [reach], holds [point]. */
-    private fun symbolAt(pageIndex: Int, point: Offset, reach: Float, skip: Set<Long>): Symbol? =
-        _symbols.value.lastOrNull { it.pageIndex == pageIndex && it.id !in skip && touches(it, point, reach, space) }
+    /**
+     * The topmost (highest id) Symbol on Page [pageIndex], not in [skip], of [group] (null: any group), whose box,
+     * widened by [reach], holds [point].
+     */
+    private fun symbolAt(pageIndex: Int, point: Offset, reach: Float, skip: Set<Long>, group: SymbolGroup?): Symbol? =
+        _symbols.value.lastOrNull {
+            it.pageIndex == pageIndex && it.id !in skip && (group == null || groupOf(it) == group) && touches(it, point, reach, space)
+        }
+
+    private fun groupOf(symbol: Symbol): SymbolGroup? = SymbolKind.fromStored(symbol.kind)?.group
+
+    private fun allOf(group: SymbolGroup, symbols: List<Symbol>): Boolean = symbols.all { groupOf(it) == group }
 }

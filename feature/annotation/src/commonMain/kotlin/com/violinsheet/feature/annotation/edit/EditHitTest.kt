@@ -42,10 +42,10 @@ internal sealed interface Catch {
  * a drawn corner dot or inside the drawn frame, so a tap right next to it places a new Symbol (#32); the Lasso keeps the
  * wider reach of Ink's lasso (24 dp corners, 8 dp inside margin). Several Symbols ([single] false) only move. A slur
  * selected alone ([slur]), both tools: 1) an end dot within the corner radius, but no more than a quarter of the chord
- * on screen, so the middle half of a short tie still moves it; 2) its drawn curve within [SLUR_CURVE_REACH] moves it;
- * 3) the direction dot within the corner radius; 4) the Symbol tool catches nothing else, so inside its frame under
- * the arch is free for a new Symbol (#16 Q2, Q13), and the Lasso moves it anywhere inside the frame. See
- * [symbolFrameHit] for the frame's geometry.
+ * on screen, so the middle half of a short tie still moves it; 2) its drawn curve within [SLUR_CURVE_REACH] moves it
+ * (so a short tie's curve beats its direction dot); 3) the direction dot within the corner radius; 4) anywhere inside
+ * its frame moves it (#34), under the arch too. A slur's frame has no corner handles (no corner resize): a corner
+ * counts as inside. See [symbolFrameHit] for the frame's geometry.
  */
 internal fun symbolCatch(
     tool: EditTool,
@@ -68,9 +68,9 @@ internal fun symbolCatch(
         if (end != null) return Catch.Reshape(end)
         if (slur.touches(placement.toPage(screenPoint), placement.pagePoints(SLUR_CURVE_REACH.toPx()))) return Catch.Move
         if (distance(SlurHandle.Direction) <= radius) return Catch.Reshape(SlurHandle.Direction)
-        if (symbolTool) return Catch.None
     }
-    when (val hit = symbolFrameHit(frame, placement, screenPoint, radius, margin, minSidePx, single, gapPx)) {
+    // A slur's corner must never be a Handle: asFrameHit would map its index onto a SlurHandle and start a reshape.
+    when (val hit = symbolFrameHit(frame, placement, screenPoint, radius, margin, minSidePx, single && slur == null, gapPx)) {
         is FrameHit.Corner -> Catch.Handle(hit.index)
         FrameHit.Inside -> Catch.Move
         // No rotate handle on a Symbol frame (rotatable false).
@@ -79,8 +79,9 @@ internal fun symbolCatch(
 }
 
 /**
- * How far from its drawn curve a selected slur catches the Symbol tool's pen (SPECS, Edit mode → Placing; #16 Q13):
- * smaller than the 8 dp tap reach, which would cover a default arch's whole inside. An unselected slur keeps the tap reach.
+ * How far from its drawn curve a selected slur's curve catches the pen as a move, before its direction dot is tried:
+ * small, so a short tie's curve moves it rather than flipping it, and the dot stays reachable just outside the arch
+ * (#16, #34). The rest of the frame moves it too. An unselected slur keeps the 8 dp tap reach.
  */
 internal val SLUR_CURVE_REACH = 3.dp
 
