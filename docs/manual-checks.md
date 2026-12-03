@@ -275,3 +275,4 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Edit Lasso: start a loop on a Cover and circle it together with a fingering; both are selected. Start on a Cover and circle only the fingering beside it; only the fingering is selected.
 - [ ] On a cream or grey scan, draw a Cover over a marking; it blends with the paper. Close and reopen the Sheet and draw another; it doesn't flash white.
 - [ ] Draw a Cover on a cream or grey scan (one of your Sheets): it blends with the paper; then undo it.
+- [ ] With a Cover selected (Cover tool or Lasso), tap a fingering lying on it: the Lasso selects the fingering, the Cover tool clears the selection; dragging from the fingering moves the Cover.

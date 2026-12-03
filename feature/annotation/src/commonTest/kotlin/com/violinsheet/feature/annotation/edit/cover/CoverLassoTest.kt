@@ -127,6 +127,86 @@ class CoverLassoTest {
 
     private fun saved() = symbolDao.coverRows.map { Cover(it.id, it.pageIndex, it.left, it.top, it.right, it.bottom, it.colour) }
 
+    private fun TestScope.fingeringOnASelectedCover(tool: EditTool = EditTool.Lasso): AnnotationViewModel {
+        symbolDao.coverRows += coverRow(1, 40f, 40f, 100f, 100f)
+        symbolDao.rows += fingering(3, 70f, 80f)
+        val vm = lasso()
+        vm.setEditTools(vm.editTools.value.copy(chosen = tool))
+        if (tool == EditTool.Lasso) {
+            vm.edit.loopTapped(0, Offset(45f, 45f), reach)
+        } else {
+            vm.edit.penDown(0, Offset(45f, 45f), pageSize, reach, FrameHit.Outside)
+            vm.edit.penUp(Offset(45f, 45f), moved = false, cancelled = false)
+        }
+        assertEquals(setOf(1L), vm.editSelection.value?.coverIds)
+        return vm
+    }
+
+    @Test fun aLassoTapOnASymbolOverTheSelectedCoverSelectsTheSymbol() = runTest {
+        for (hit in listOf(FrameHit.Inside, FrameHit.Corner(0))) {
+            symbolDao.coverRows.clear()
+            symbolDao.rows.clear()
+            val vm = fingeringOnASelectedCover()
+            vm.edit.penDown(0, Offset(70f, 80f), pageSize, reach, hit)
+            vm.edit.penUp(Offset(70f, 80f), moved = false, cancelled = false)
+            assertEquals(setOf(3L), vm.editSelection.value?.ids, "$hit")
+            assertEquals(emptySet(), vm.editSelection.value?.coverIds, "$hit")
+            assertFalse(vm.canUndo.value, "a tap is no step")
+        }
+    }
+
+    @Test fun aCoverToolTapOnASymbolOverTheSelectedCoverClearsTheSelection() = runTest {
+        val vm = fingeringOnASelectedCover(EditTool.Cover)
+        vm.edit.penDown(0, Offset(70f, 80f), pageSize, reach, FrameHit.Inside)
+        vm.edit.penUp(Offset(70f, 80f), moved = false, cancelled = false)
+        assertNull(vm.editSelection.value)
+        assertEquals(1, vm.covers.value.size)
+    }
+
+    @Test fun aDragFromASymbolOverTheSelectedCoverMovesTheCoverAlone() = runTest {
+        val vm = fingeringOnASelectedCover()
+        vm.edit.penDown(0, Offset(70f, 80f), pageSize, reach, FrameHit.Inside)
+        vm.edit.dragTo(Offset(90f, 80f))
+        vm.edit.penUp(Offset(90f, 80f), moved = true, cancelled = false)
+        settle()
+        assertEquals(60f, vm.coverById(1).left)
+        assertEquals(70f, vm.symbols.value.single().x)
+        assertEquals(setOf(1L), vm.editSelection.value?.coverIds)
+    }
+
+    @Test fun onlyAStillLiftOnASymbolTakesTheTapFromTheSelectedCover() = runTest {
+        val vm = fingeringOnASelectedCover()
+        vm.edit.penDown(0, Offset(70f, 80f), pageSize, reach, FrameHit.Inside)
+        vm.edit.penUp(Offset(70f, 80f), moved = false, cancelled = true)
+        assertEquals(setOf(1L), vm.editSelection.value?.coverIds, "a palm")
+        vm.edit.penDown(0, Offset(70f, 80f), pageSize, reach, FrameHit.Inside)
+        vm.edit.penUp(Offset(70f, 80f), moved = true, cancelled = false)
+        assertEquals(setOf(1L), vm.editSelection.value?.coverIds, "a lost lift")
+        vm.edit.penDown(0, Offset(45f, 45f), pageSize, reach, FrameHit.Inside)
+        vm.edit.penUp(Offset(45f, 45f), moved = false, cancelled = false)
+        assertEquals(setOf(1L), vm.editSelection.value?.coverIds, "a tap beside the Symbol")
+    }
+
+    @Test fun aCornerDragFromASymbolOverTheSelectedCoverResizesTheCoverAlone() = runTest {
+        val vm = fingeringOnASelectedCover()
+        val before = vm.coverById(1).rect
+        vm.edit.penDown(0, Offset(70f, 80f), pageSize, reach, FrameHit.Corner(0))
+        vm.edit.dragTo(Offset(80f, 90f))
+        vm.edit.penUp(Offset(80f, 90f), moved = true, cancelled = false)
+        settle()
+        assertTrue(vm.coverById(1).rect.size != before.size, "resized")
+        assertEquals(70f, vm.symbols.value.single().x)
+        assertEquals(setOf(1L), vm.editSelection.value?.coverIds)
+    }
+
+    @Test fun aSelectionClearedDuringThePressSelectsNothingAtTheLift() = runTest {
+        val vm = fingeringOnASelectedCover()
+        vm.edit.penDown(0, Offset(70f, 80f), pageSize, reach, FrameHit.Inside)
+        vm.edit.clearSelection()
+        vm.edit.penUp(Offset(70f, 80f), moved = false, cancelled = false)
+        assertNull(vm.editSelection.value)
+    }
+
     @Test fun aLoopSelectsTheSymbolsAndCoversWhollyInside() = runTest {
         val vm = seeded()
         vm.loopAround(loop)

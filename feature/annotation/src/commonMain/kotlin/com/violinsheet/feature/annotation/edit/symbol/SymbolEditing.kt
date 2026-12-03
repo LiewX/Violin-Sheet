@@ -66,6 +66,7 @@ internal class SymbolEditing(
     val pendingStart: StateFlow<PendingStart?> = placement.pending
 
     private val drag = SymbolDrag(space, ::drawn)
+    private var symbolOverCover: Symbol? = null
     private val erasing = SymbolErasing(
         _symbols, history, { remove, add -> save(remove, add, emptyList(), emptyList()) },
         { taken -> ReplaceSymbols(taken, emptyList(), this) }, space, ::drawn, { coverEditing.waitingSymbols },
@@ -97,6 +98,7 @@ internal class SymbolEditing(
     override fun penDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit, frameMinSide: Float, frameGap: Float): Boolean {
         drag.cancel()
         placement.drop()
+        symbolOverCover = null
         val tool = editTools.value.chosen
         if (mode.value == Mode.Edit && tool == EditTool.Cover) {
             coverPenDown(pageIndex, point, pageSize, reach, frameHit)
@@ -116,7 +118,7 @@ internal class SymbolEditing(
         }
         val selection = _selection.value?.takeIf { it.pageIndex == pageIndex }
         if (selection != null && selection.coverIds.isNotEmpty() && frameHit != FrameHit.Outside) {
-            moveOrResizeCovers(selection, point, pageSize, frameHit)
+            moveOrResizeCovers(selection, point, pageSize, reach, frameHit)
             return false
         }
         val selected = selection?.let { s -> _symbols.value.filter { it.id in s.ids } }.orEmpty()
@@ -173,6 +175,12 @@ internal class SymbolEditing(
     }
 
     override fun penUp(upPoint: Offset, moved: Boolean, cancelled: Boolean) {
+        val tapped = symbolOverCover?.takeIf { !moved && !cancelled }
+        if (tapped != null) {
+            clearSelection()
+            if (editTools.value.chosen == EditTool.Lasso) selecting.select(tapped)
+            return
+        }
         if (coverEditing.active) return coverEditing.penUp(upPoint, moved, cancelled)
         drag.end()?.let { held ->
             val transform = _selection.value?.preview
@@ -203,11 +211,12 @@ internal class SymbolEditing(
     private fun coverPenDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit) {
         val selection = _selection.value?.takeIf { it.pageIndex == pageIndex && it.coverIds.isNotEmpty() }
         if (selection == null || frameHit == FrameHit.Outside) return coverEditing.penDown(pageIndex, point, pageSize, reach)
-        moveOrResizeCovers(selection, point, pageSize, frameHit)
+        moveOrResizeCovers(selection, point, pageSize, reach, frameHit)
     }
 
-    private fun moveOrResizeCovers(selection: EditSelection, point: Offset, pageSize: Size, frameHit: FrameHit) {
+    private fun moveOrResizeCovers(selection: EditSelection, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit) {
         if (coverEditing.sampleRunning) return
+        if (selection.resizable) symbolOverCover = selecting.symbolAt(selection.pageIndex, point, reach, skip = emptySet(), group = null)
         val covers = coverEditing.covers.value.filter { it.id in selection.coverIds }
         if (frameHit is FrameHit.Corner && selection.resizable) {
             return coverEditing.startResize(covers.single(), frameHit.index, pageSize, point)
@@ -253,6 +262,7 @@ internal class SymbolEditing(
     override fun clearSelection() {
         coverEditing.drop()
         drag.cancel()
+        symbolOverCover = null
         placement.drop()
         placement.dropPending()
         _selection.value = null
