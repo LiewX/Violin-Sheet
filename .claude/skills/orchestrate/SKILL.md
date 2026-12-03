@@ -39,7 +39,7 @@ The main session is the **orchestrator**: it plans, delegates, reviews and commi
 - **Session length:** at each commit step, `python -I scripts/agent-tokens.py` prints the main session's context. At ≥ ~400k, write `handoffs/<N>-resume.md` for the next issue and stop after that commit, rather than at the usage limit. If the script fails or prints no main-session figure, say so to the user and go on.
 - **Usage limit** (workflow ideas 86, 127): the orchestrator can't see the user's usage.
   - At the start of a run of more than one issue, or of an issue with 3 or more parts, the orchestrator's first message asks the user for their usage %, once (for a single issue whose plan comes out at 3 or more parts, when that plan is written). Without an answer (an unattended run), the run goes on; later figures come from the user.
-  - When the user reports usage at 75% or more: write `handoffs/<N>-resume.md` at once. Finish only an issue already at its commit step, and start no new issue or part.
+  - When the user reports usage at 90% or more: write `handoffs/<N>-resume.md` at once. Finish only an issue already at its commit step, and start no new issue or part.
   - Whatever the usage, write the resume file before spawning the implementer of an issue's last part, so a sudden limit never loses the commit steps.
 - Unattended runs rely on **auto mode**, which the user turns on; there is no permission allowlist.
 - Any agent may query the knowledge graph (`graphify-out/`). Only the orchestrator updates it, after each commit that changes code, with `/graphify update` (or `graphify update .` in a terminal if the skill is unavailable).
