@@ -57,7 +57,7 @@ An app-wide default that a new Sheet starts from, declared by the feature it bel
 _Avoid_: Preference, config, option
 
 **Palette**:
-A tool's app-wide list of colours shown in the toolbar (the Symbol tool's in its panel): its factory colours plus colours added with + Add colour. Colours are added and edited (Cancel/Save) from the Sheet or the Settings page; deleted and reordered on the Settings page.
+A tool's app-wide list of colours shown in the toolbar (the Symbol tool's in its panel; the Text tool and the Lasso use the Symbol palette): its factory colours plus colours added with + Add colour. Colours are added and edited (Cancel/Save) from the Sheet or the Settings page; deleted and reordered on the Settings page.
 _Avoid_: Presets (for colours), swatches (for the list)
 
 **Size preset**:
@@ -66,11 +66,18 @@ One of a tool's three app-wide sizes in the toolbar, editable from the Sheet (ta
 ### Modes
 
 **Ink mode**:
-The mode for drawing, erasing and lasso-selecting Ink.
+The mode the Pen and Highlighter set, for drawing Ink.
 
 **Edit mode**:
-The mode for placing, changing and removing Symbols and Covers.
+The mode the Symbol and Cover tools set, for placing and changing Symbols and Covers.
 _Avoid_: Conversion mode, annotation mode
 
 **Text mode**:
-The mode for placing and changing Text boxes and Links.
+The mode the Text tool sets, for placing and changing Text boxes and Links.
+
+**Target**:
+What the Eraser and the Lasso act on: Ink, Symbols or All. For the Lasso only, Symbols includes Covers, and All also Text boxes. They share one target and belong to no mode.
+_Avoid_: Scope, filter
+
+**Layer**:
+One of the three groups Annotations are stacked and hidden in: Ink, Edit (Symbols and Covers) or Text. Each can be hidden without deleting anything.
