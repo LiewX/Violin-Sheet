@@ -45,7 +45,7 @@ Cross-platform violin sheet music app. V1.0 ships on **Samsung Galaxy Tab S9+ (A
 
 ## Architecture
 
-- **Modules:** see [Directory layout](#directory-layout). Platform code (ink canvas, PDF rendering, file picker, pen hardware mapping) goes in `androidMain`/`iosMain`; everything else in `commonMain`.
+- **Modules:** listed in `settings.gradle.kts`. Platform code (ink canvas, PDF rendering, file picker, pen hardware mapping) goes in `androidMain`/`iosMain`; everything else in `commonMain`.
 - **State:** MVVM with Kotlin `StateFlow`.
 - **Settings:** each feature module declares its own Settings; the settings page is generated from those declarations. Never hard-code a feature's Setting in the page.
 - **Undo/redo:** command-pattern undo stack from day one, covering Ink (including lasso actions), Symbols, Covers and Text boxes. Annotation editing without solid undo is unusable, and adding it later is costly.
@@ -55,43 +55,18 @@ Cross-platform violin sheet music app. V1.0 ships on **Samsung Galaxy Tab S9+ (A
 
 ## Directory layout
 
-```
-CLAUDE.md, GLOSSARY.md, PROGRESS.md   Root docs (skills expect GLOSSARY.md at the root)
-docs/
-  SPECS.md                            What to build
-  adr/                                Decisions, numbered NNNN-title.md
-  agents/                             Config for the agent skills (issue tracker, labels, domain docs)
-  workflow-ideas.md                   Workflow problems and fixes, reviewed at each cleanup
-.claude/                             Project settings (skills turned off), agents/ (implementer, reviewer), skills/ (orchestrate, device-check)
-gradle/libs.versions.toml             Every dependency and plugin version, nowhere else
-buildSrc/                             Convention plugins (violinsheet.kmp-library: shared KMP + Android setup)
-androidApp/                           Android shell: Application, MainActivity, manifest, wiring. No feature logic
-iosApp/                               (after V1.0) Xcode project
-core/data/                            Room database, entities, DAOs, repositories, imported-file storage
-  schemas/                            Exported Room schemas, kept in git for migrations
-core/pdf/                             PDF Page rendering (Android PdfRenderer, iOS PDFKit)
-core/ink/                             Shared stroke format; native ink canvas per platform
-feature/viewer/                       Home screen (Sheet list) and Page viewer: layout, page turns, zoom
-feature/annotation/                   Modes, toolbar, Symbols, Covers, Text boxes, layers, undo stack
-feature/settings/                     The Settings page, generated from each feature's declared Settings; its controls (colour picker, step slider) are shared with the toolbars
-feature/metronome/                    Stub (Post-V1.0)
-scripts/                              Dev helpers: device.sh (tablet) with check_db.py, agent-tokens.py (subagent token review)
-graphify-out/                         Generated knowledge graph, git-ignored
-handoffs/                             Orchestrator ↔ implementer plan and report files, git-ignored, deleted after each push
-```
-
+- `androidApp/` is the Android shell (Application, MainActivity, manifest, wiring) and holds no feature logic.
+- `iosApp/` will be the Xcode project (after V1.0).
+- `feature/settings/` controls (colour picker, step slider) are shared with the toolbars.
+- `handoffs/` holds the orchestrator ↔ implementer plan and report files; it is git-ignored and deleted after each push.
 - Inside a module: `src/{commonMain,androidMain,iosMain,commonTest}/kotlin/com/violinsheet/<module>/`, where the package matches the Gradle path (`:core:data` → `com.violinsheet.core.data`).
 - One main class per file, named after it. A platform file that is the counterpart of a common file of the same name takes a `.android.kt`/`.ios.kt` suffix (`AppDatabase.android.kt` builds the `AppDatabase` from `AppDatabase.kt`).
 - Keep packages flat until a module has around ten files, then split by feature area (`viewer/home`, `viewer/page`), not by layer.
-- A new shared module needs an entry in `settings.gradle.kts`, a row in this tree and the `violinsheet.kmp-library` plugin.
+- A new shared module needs an entry in `settings.gradle.kts` and the `violinsheet.kmp-library` plugin.
 
 ## UI/UX
 
-- **Toolbar:** a slim palette that stays at the bottom edge, within thumb and pen reach. It keeps one width and position whatever the mode or tool (sized for Edit mode's, the widest): the mode switch, Undo/Redo and Layers stay put, and the tool-specific controls sit in a slot as wide as the widest tool's, scrolling sideways where the screen is too narrow (portrait), so no button moves under the pen. Layout: `docs/SPECS.md` → Modes. No modal dialogs for switching tools or picking colours.
-- **Input split:** the pen draws and edits; fingers only navigate (turn pages, zoom, open Links), except that a finger tap clears the selection. Rely on the platform's palm rejection for pen input; finger navigation adds the palm rules in `docs/SPECS.md` (pen-near window, tap and flick timing, pinch threshold). Verify that finger touches during pen input do not create strokes.
-- **Symbol placement:** select Symbol → pen down on the Page → it shows under the tip, follows the drag and is placed and selected at the lift (no confirm step; undo removes it).
-- **Page transitions:** pre-render at least the next Page so page turns are instant and silent. Automatic page flipping (Feature 3) needs zero blank-flash latency.
-- **Surround:** neutral dark grey (not pure black) around the Sheet to reduce eye strain. Never invert the Sheet itself.
+UI/UX rules live in [`feature/annotation/CLAUDE.md`](feature/annotation/CLAUDE.md) (toolbar, input split, Symbol placement) and [`feature/viewer/CLAUDE.md`](feature/viewer/CLAUDE.md) (input split, page transitions, surround). Read both before planning, writing or reviewing UI or input work, in any module. The input split is in both files on purpose; change both together.
 
 ## graphify
 
