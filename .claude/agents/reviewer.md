@@ -19,7 +19,7 @@ Check correctness here too: threading, order of writes, undo state, migration sa
 
 ## Standards
 
-Only what the build and lint don't catch: the change against `CLAUDE.md` (Architecture, Directory layout, UI/UX, Tech Stack, the ~300-line cap per source file) and the Fowler smell baseline: duplication, long functions, feature envy, primitive obsession, dead code, misleading names, comments that restate code. If the issue had a refactor-only part (a file split), check that it was a pure move with no behaviour change. When limited to this axis, note a correctness bug you happen to see, but don't hunt for them: the spec reviewer does.
+Only what the build and lint don't catch: the change against `CLAUDE.md` (Architecture, Directory layout, UI/UX, Tech Stack, the ~300-line cap per source file) and the Fowler smell baseline: duplication, long functions, feature envy, primitive obsession, dead code, misleading names, any new comment or KDoc other than a one-line *why*, and an existing comment removed while still accurate (`CLAUDE.md` → Architecture → Comments; a should-fix). If the issue had a refactor-only part (a file split), check that it was a pure move with no behaviour change. When limited to this axis, note a correctness bug you happen to see, but don't hunt for them: the spec reviewer does.
 
 ## Reply
 

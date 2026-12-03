@@ -51,6 +51,7 @@ Cross-platform violin sheet music app. V1.0 ships on **Samsung Galaxy Tab S9+ (A
 - **Undo/redo:** command-pattern undo stack from day one, covering Ink (including lasso actions), Symbols, Covers and Text boxes. Annotation editing without solid undo is unusable, and adding it later is costly.
 - **Layers:** Ink, Edit mode content (Covers under Symbols) and Text boxes live on three separate layers, each with its own visibility toggle.
 - **Coordinates:** Annotations and stroke sizes are stored in Page coordinates, never screen pixels, so they stay put across zoom, rotation and layout.
+- **Comments:** the user doesn't read code comments, so new and changed source code gets none: no KDoc, no comment saying what code does. The one exception is a one-line *why* where the code would otherwise look wrong and be undone (e.g. why a derived state can't use `stateIn`). Existing comments stay; remove one only when you rewrite the code it describes or it goes stale. Plans, reports, reviews, commit messages and docs are not code and are unaffected.
 
 ## Directory layout
 

@@ -89,7 +89,7 @@ Issues run one at a time: there is one tablet, and the issues block each other.
 **When an implementer dies midway** (a usage limit, a crash): compare `git status` and `git diff` with the plan, then resume the same implementer with SendMessage, or spawn a new one told to continue from the current tree with the plan and any report. This is not one of the two retries. If the session itself must stop mid-issue, write `handoffs/<N>-resume.md` (what's done, what's left, the commit steps) first.
 
 **Small fixes outside an issue** (a docs edit, a one-file bug fix, fixes from the user's manual check): if under about 30 lines in one or two files, do them yourself; update the knowledge graph after a code change. Anything bigger becomes a plan and an implementer. Issues keep the reviews in step 3. Every change outside an issue (small or planned) is reviewed by risk, not size (workflow idea 64):
-   - **Wording only:** docs, spec phrasing, comments, typos, including in workflow files, as long as no rule or behaviour changes. No reviewer; the orchestrator reads the diff.
+   - **Wording only:** docs, spec phrasing, fixing a stale code comment, typos, including in workflow files, as long as no rule or behaviour changes. No reviewer; the orchestrator reads the diff.
    - **Small and low-risk:** UI text, a test, a pure refactor. One `reviewer` on sonnet, both axes.
    - **The user's data, input, or a rule:** storage, migrations, scripts that write to the tablet, pen or finger input, or a changed workflow rule (`.claude/`, `docs/agents/`, `CLAUDE.md`). One `reviewer` on Opus, however small.
 
