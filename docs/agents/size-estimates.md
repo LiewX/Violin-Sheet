@@ -14,8 +14,9 @@ check scripts (expected reruns) / unknowns (items that must find something).
 includes a fix round leaves Ratio blank and says so in the note.
 
 **Proposals (grilled before written):** a ratio is only comparable between rule versions that multiply the same way
-(v5 and v6 do; earlier ones don't). Once a class has 5 or more rows with a Ratio under such versions, the token review
-proposes that class's median ratio as a correction to the multiplying factor (×1.5 × median for that class); the
+as the class's current one: v7 on for gestures, v5 on for the others. Once a class has 5 or more rows with a Ratio under
+such versions, the token review proposes that class's median ratio as a correction to the multiplying factor (the class's
+current factor × the median: 1.8 for gestures, 1.5 for the others); the
 additive items (+10k per `## For later parts`, +20k per unknown) stay as they are. Once about
 15 rows have drivers, it checks whether a formula on the drivers predicts Final better than the class ratios.
 
@@ -29,6 +30,7 @@ additive items (+10k per `## For later parts`, +20k per unknown) stay as they ar
 | v4 | 2026-11-29 | +30% for a part with 3 or more tablet check scripts (on the base, so +70% with both) | idea 113 |
 | v5 | 2026-11-29 | Base ×1.5 before the margins; split at 120k (was 150k); a bundle of 4+ unrelated fixes in 2 parts | ideas 125, 127 |
 | v6 | 2026-11-29 | Each part gets a class and its drivers in this table; +20k per unknown on top of the factor | idea 138 |
+| v7 | 2026-12-03 | Base ×1.8 for the gestures class (11 rows under v6, median ratio 1.18), ×1.5 for the others; 3 or more earlier `## For later parts` sections are quoted in the plan (no +10k), and a part over 120k is split whatever took it over | ideas 154, 159, 160 |
 
 ## Parts
 
