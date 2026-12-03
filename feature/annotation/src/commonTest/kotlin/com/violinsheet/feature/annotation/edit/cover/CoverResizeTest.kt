@@ -20,10 +20,11 @@ import com.violinsheet.core.data.symbol.SymbolRow
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
+import com.violinsheet.feature.annotation.TapCycle
+import com.violinsheet.feature.annotation.Tool
 import com.violinsheet.feature.annotation.edit.EditSelecting
 import com.violinsheet.feature.annotation.edit.EditTool
 import com.violinsheet.feature.annotation.edit.EditTools
-import com.violinsheet.feature.annotation.edit.Mode
 import com.violinsheet.feature.annotation.edit.symbol.FakeSymbolDao
 import com.violinsheet.feature.annotation.edit.symbol.NO_STAFF
 import com.violinsheet.feature.annotation.edit.symbol.noScales
@@ -113,8 +114,8 @@ class CoverResizeTest {
         val vm = viewModel(ViewModelStore())
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Cover))
+        vm.pickTool(Tool.Symbol)
+        vm.pickTool(Tool.Cover)
         vm.edit.penDown(0, Offset(40f, 40f), pageSize, reach, FrameHit.Outside)
         vm.edit.dragTo(Offset(60f, 70f))
         vm.edit.penUp(Offset(60f, 70f), moved = true, cancelled = false)
@@ -264,7 +265,7 @@ class CoverResizeTest {
     }
 
     @Test fun oneCoverAloneHasHandlesButSeveralOrMixedHaveNone() {
-        val selecting = EditSelecting(MutableStateFlow(emptyList()), MutableStateFlow(Mode.Edit), MutableStateFlow(EditTools()), { 1f }, { emptyList() })
+        val selecting = EditSelecting(MutableStateFlow(emptyList()), { Tool.Cover }, { EditTool.Cover }, MutableStateFlow(EditTools()), { 1f }, TapCycle(), { emptySet() }, { emptyList() })
         val other = c.copy(id = 2, left = 80f, right = 90f)
         val fingering = Symbol(3, 0, "fingering.1", 100f, 60f, 1f, black)
         assertTrue(selecting.selectionWith(emptyList(), listOf(c)).resizable)

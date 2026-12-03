@@ -30,10 +30,6 @@ fun DrawScope.drawLasso(page: PagePlacement, points: List<Offset>, path: Path, d
     drawPath(path, Color.DarkGray, style = Outline(width = 1.5.dp.toPx(), pathEffect = dash))
 }
 
-/** The selection's frame and handles on [page], where the drag in progress puts them, padded as hitTest pads them. */
-fun DrawScope.drawSelectionFrame(selected: Selection, page: PagePlacement, colour: Color, path: Path) =
-    drawSelectionFrame(selected.frame, selected.preview, page, colour, path)
-
 /**
  * [frame] with [preview] applied, on [page], padded as hitTest pads it. With [rotatable] false (a Symbol) there is no
  * rotate handle; with [handles] false (several Symbols, which only move) no corner handles either.

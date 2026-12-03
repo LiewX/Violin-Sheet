@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.violinsheet.core.ink.PagePlacement
+import com.violinsheet.core.ink.beyondSlop
 
 /**
  * The Edit Lasso's loop in screen pixels, held in Page points of the Page it started on (kept within it), and sent to

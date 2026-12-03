@@ -83,6 +83,8 @@ internal fun Modifier.penInput(state: InkLayerState, hostView: View): Modifier =
                             // A drag is kept as done so far; a half-drawn lasso is dropped, like a stroke.
                             if (lasso.dragPage != null) lasso.endDrag(cancelled = false)
                             lasso.endLasso(cancelled = true)
+                            // A parent took this pen down on the Initial pass: it moves a selection that isn't Ink.
+                            if (change.isConsumed) continue
                             // Decided once, at pen down: pressing or releasing the side button mid-gesture changes
                             // nothing until the pen lifts.
                             val chosen = toolForGesture(state.tool, state.eraser, event.isEraseHeld())
@@ -137,7 +139,7 @@ internal fun Modifier.penInput(state: InkLayerState, hostView: View): Modifier =
                         }
                         lasso.dragPage != null && change.id == penPointer -> {
                             // Palm rejection or a system gesture took the pen: the selection stays where it was.
-                            lasso.endDrag(cancelled = event.isSystemCancel())
+                            if (event.isSystemCancel()) lasso.endDrag(cancelled = true) else lasso.liftDrag(change.position)
                             change.consume()
                         }
                         lasso.lassoing && change.id == penPointer && change.pressed -> {

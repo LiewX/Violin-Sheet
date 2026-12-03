@@ -19,9 +19,6 @@ import androidx.compose.ui.layout.positionInRoot
 
 /** What the panel above the toolbar holds (SPECS: Ink mode, The panel). */
 sealed interface Panel {
-    /** The lasso's selection rule: opened by tapping the Lasso tool again. */
-    data object Lasso : Panel
-
     /** The colour picker for a new Palette colour. */
     data object AddColour : Panel
 
@@ -45,10 +42,10 @@ sealed interface Panel {
  * What Save in the colour panel [panel] does with [colour]: the panel opened from the selected swatch edits that
  * Palette colour (replacing it app-wide, never adding one); the one from + Add colour adds it.
  */
-fun InkTools.withColourSaved(panel: Panel, colour: Int): InkTools = when (panel) {
-    is Panel.EditColour -> withColourReplaced(panel.argb, colour)
-    Panel.AddColour -> withColourAdded(colour)
-    Panel.Lasso, is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale -> this
+fun InkTools.withColourSaved(tool: Tool, panel: Panel, colour: Int): InkTools = when (panel) {
+    is Panel.EditColour -> withColourReplaced(tool, panel.argb, colour)
+    Panel.AddColour -> withColourAdded(tool, colour)
+    is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale -> this
 }
 
 /**

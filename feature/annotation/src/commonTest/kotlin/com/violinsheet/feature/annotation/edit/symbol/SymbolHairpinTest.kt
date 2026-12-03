@@ -17,8 +17,7 @@ import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
-import com.violinsheet.feature.annotation.edit.EditTool
-import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.Tool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -83,7 +82,7 @@ class SymbolHairpinTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         vm.choose(kind)
         return vm
     }
@@ -209,11 +208,11 @@ class SymbolHairpinTest {
         assertEquals(id, vm.selectedId(), "Hairpin group")
         assertEquals(1, vm.symbols.value.size)
         vm.edit.clearSelection()
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Lasso))
+        vm.pickTool(Tool.Lasso)
         vm.tap(Offset(125f, 100f))
         assertEquals(id, vm.selectedId(), "Lasso")
         vm.edit.clearSelection()
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Symbol))
+        vm.pickTool(Tool.Symbol)
         vm.choose(SymbolKind.Fingering1)
         vm.tap(Offset(125f, 100f))
         settle()

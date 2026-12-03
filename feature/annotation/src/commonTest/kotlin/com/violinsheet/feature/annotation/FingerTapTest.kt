@@ -22,7 +22,6 @@ import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.core.ink.InkPoint
 import com.violinsheet.core.ink.InkStroke
 import com.violinsheet.core.ink.StrokeTool
-import com.violinsheet.feature.annotation.edit.Mode
 import com.violinsheet.feature.annotation.edit.symbol.FakeSymbolDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -92,7 +91,7 @@ class FingerTapTest {
     private fun TestScope.inkSelected(): AnnotationViewModel {
         val vm = viewModel()
         vm.addStrokes(listOf(InkStroke(2000, 0, 0xFF000000.toInt(), 1f, List(101) { InkPoint(it.toFloat(), 50f, 0.5f, it.toLong()) }, StrokeTool.Pen)))
-        vm.setTools(vm.tools.value.copy(chosen = ToolChoice.Lasso))
+        vm.pickTool(Tool.Lasso)
         settle()
         vm.select(0, listOf(2000L))
         assertEquals(listOf(2000L), vm.selection.value?.ids)
@@ -102,7 +101,7 @@ class FingerTapTest {
     /** Edit mode, Symbol tool, one fingering placed at (50, 60) and selected. */
     private fun TestScope.symbolSelected(): AnnotationViewModel {
         val vm = viewModel()
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         vm.edit.penDown(0, Offset(50f, 60f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(50f, 60f), moved = false, cancelled = false)
         settle()
@@ -135,7 +134,7 @@ class FingerTapTest {
     @Test fun aTurnThatKeepsTheSelectionsPageOnScreenKeepsTheSelection() = runTest {
         val vm = viewModel()
         vm.onVisiblePages(mapOf(0 to pageSize, 1 to pageSize)) // a landscape spread
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         vm.edit.penDown(1, Offset(50f, 60f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(50f, 60f), moved = false, cancelled = false)
         settle()
@@ -183,7 +182,7 @@ class FingerTapTest {
 
     @Test fun aTapDuringAPlacementKeepsIt() = runTest {
         val vm = viewModel()
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         vm.edit.penDown(0, Offset(50f, 60f), pageSize, reach, FrameHit.Outside)
         vm.edit.dragTo(Offset(70f, 80f))
         vm.onFingerTap()

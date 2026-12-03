@@ -18,7 +18,6 @@ import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
-import com.violinsheet.feature.annotation.edit.Mode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -38,6 +37,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.violinsheet.feature.annotation.Tool
 
 /** A selected slur's handle dots (#16 part 4): end and apex drags, their limits, one undo step each, the catch. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,7 +83,7 @@ class SymbolSlurHandleTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         vm.setEditTools(vm.editTools.value.copy(group = SymbolGroup.Slur, kind = SymbolKind.Slur))
         vm.drag(from, to)
         settle()

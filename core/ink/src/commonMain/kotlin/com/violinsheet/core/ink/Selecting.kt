@@ -2,12 +2,17 @@ package com.violinsheet.core.ink
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.ceil
 
 // The lasso: which strokes it or a tap catches (Page points), and what a pen touch on the selection's frame hits
 // (screen px).
 // The frame and its actions are in SelectionFrame.kt.
+
+// A pen-down that stays within this of where it started is a tap; the Lasso picks a stroke whose ink is this near.
+val TAP_SLOP = 8.dp
+val INK_TAP_REACH = 4.dp
 
 /** Each segment is measured in pieces no longer than this, so a lasso edge crossing a long segment counts its part. */
 private const val LASSO_PIECE = 1f
@@ -73,12 +78,11 @@ private inline fun caughtBy(count: Int, pointAt: (Int) -> Offset, lasso: List<Of
     return !includePartlyEnclosed || inside > total / 2
 }
 
-/**
- * The stroke on Page [pageIndex] a pen tap at [at] picks: one whose ink is within [slop] of it (as the eraser reaches
- * a stroke), the topmost (last in [strokes]) if several are. Null on empty space.
- */
-fun strokeAt(strokes: List<InkStroke>, pageIndex: Int, at: Offset, slop: Float): Long? =
-    strokes.lastOrNull { it.pageIndex == pageIndex && mayReach(it.pointBounds(), it.size, at, slop) && it.touchedBy(at, slop) }?.id
+fun strokesAt(strokes: List<InkStroke>, pageIndex: Int, at: Offset, slop: Float): List<Long> =
+    strokes.filter { it.pageIndex == pageIndex && mayReach(it.pointBounds(), it.size, at, slop) && it.touchedBy(at, slop) }
+        .map { it.id }.asReversed()
+
+fun beyondSlop(down: Offset, now: Offset, slopPx: Float): Boolean = (now - down).getDistanceSquared() > slopPx * slopPx
 
 /** How many times [polygon] (closed from its last point to its first) winds around [p]; 0 means outside. */
 private fun windingNumber(p: Offset, polygon: List<Offset>): Int {

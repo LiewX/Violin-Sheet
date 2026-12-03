@@ -17,8 +17,7 @@ import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EditSettings
 import com.violinsheet.feature.annotation.EraserMemory
-import com.violinsheet.feature.annotation.edit.EditTool
-import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.Tool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -82,7 +81,7 @@ class SymbolSlurTapTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize, 1 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         slur(vm)
         return vm
     }
@@ -309,11 +308,11 @@ class SymbolSlurTapTest {
         assertNull(vm.slurStart.value, "kind change")
         slur(vm)
         vm.tap(Offset(40f, 100f))
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Lasso))
+        vm.pickTool(Tool.Lasso)
         assertNull(vm.slurStart.value, "tool change")
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Symbol))
+        vm.pickTool(Tool.Symbol)
         vm.tap(Offset(40f, 100f))
-        vm.setMode(Mode.Ink)
+        vm.pickTool(Tool.Pen)
         assertNull(vm.slurStart.value, "mode change")
     }
 
@@ -342,7 +341,7 @@ class SymbolSlurTapTest {
     @Test fun aTapUnderTheArchMissesTheSlurAndOnTheCurveSelectsIt() = runTest {
         val vm = editing()
         vm.longSlur()
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Lasso))
+        vm.pickTool(Tool.Lasso)
         assertTrue(vm.edit.penDown(0, Offset(100f, 97f), pageSize, reach, FrameHit.Outside), "under the arch: a loop starts")
         assertNull(vm.editSelection.value)
         assertFalse(vm.edit.penDown(0, Offset(100f, 90f), pageSize, reach, FrameHit.Outside))

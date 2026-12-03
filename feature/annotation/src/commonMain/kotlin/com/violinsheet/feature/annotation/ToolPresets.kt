@@ -29,9 +29,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.violinsheet.core.data.settings.SizePresetsSetting
 import com.violinsheet.core.ink.DrawTool
@@ -45,21 +47,22 @@ internal val CHOICE_SIZE = 40.dp
 internal val SWATCH_GAP = 4.dp
 private const val VISIBLE_SWATCHES = 5
 
-/** Fixed, so the toolbar keeps one width however many colours the Palette holds (ToolSlot). */
-internal val PALETTE_WIDTH = CHOICE_SIZE * VISIBLE_SWATCHES + SWATCH_GAP * (VISIBLE_SWATCHES - 1)
+internal fun Density.paletteWidthPx(swatches: Int = VISIBLE_SWATCHES): Int =
+    CHOICE_SIZE.roundToPx() * swatches + SWATCH_GAP.roundToPx() * (swatches - 1)
+
 private val EDGE_FADE = 20.dp
 
-internal fun factoryColours(chosen: ToolChoice) = if (chosen == ToolChoice.Highlighter) HIGHLIGHTER_COLOURS else PEN_COLOURS
+internal fun factoryColours(tool: Tool) = if (tool == Tool.Highlighter) HIGHLIGHTER_COLOURS else PEN_COLOURS
 
 /** The factory name of [argb] ("Red"), or its hex code ("#6D4C41") for a colour the user made. */
 internal fun colourName(argb: Int, factory: List<NamedColour>): String =
     factory.firstOrNull { it.argb == argb }?.name ?: hexName(argb)
 
-internal fun sizesSetting(chosen: ToolChoice): SizePresetsSetting? = when (chosen) {
-    ToolChoice.Pen -> InkSettings.penSizes
-    ToolChoice.Highlighter -> InkSettings.highlighterSizes
-    ToolChoice.Eraser -> InkSettings.eraserSizes
-    ToolChoice.Lasso -> null
+internal fun sizesSetting(tool: Tool): SizePresetsSetting? = when (tool) {
+    Tool.Pen -> InkSettings.penSizes
+    Tool.Highlighter -> InkSettings.highlighterSizes
+    Tool.Eraser -> InkSettings.eraserSizes
+    Tool.Lasso, Tool.Symbol, Tool.Cover, Tool.Text -> null
 }
 
 /**
@@ -100,10 +103,10 @@ internal fun ColourDot(argb: Int) {
     Box(Modifier.size(24.dp).clip(CircleShape).background(Color(argb)))
 }
 
-/** A row of swatches [PALETTE_WIDTH] wide that scrolls sideways past about five, its edges fading. */
 @Composable
-internal fun PaletteScroller(scroll: ScrollState, content: @Composable RowScope.() -> Unit) {
-    Box(Modifier.width(PALETTE_WIDTH).fadedEdges(scroll)) {
+internal fun PaletteScroller(scroll: ScrollState, visible: Int = VISIBLE_SWATCHES, content: @Composable RowScope.() -> Unit) {
+    val width = with(LocalDensity.current) { paletteWidthPx(visible).toDp() }
+    Box(Modifier.width(width).fadedEdges(scroll)) {
         Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP), content = content)
     }
 }
@@ -118,7 +121,7 @@ private val PRESET_DOTS = listOf(8.dp, 14.dp, 22.dp)
 @Composable
 internal fun DrawPresets(
     tool: DrawTool,
-    chosen: ToolChoice,
+    chosen: Tool,
     palette: List<Int>,
     sizes: List<Float>,
     scroll: ScrollState,
@@ -135,9 +138,17 @@ internal fun DrawPresets(
 }
 
 @Composable
-internal fun EraserPresets(eraser: Eraser, sizes: List<Float>, panel: ToolPanelState, onEraser: (Eraser) -> Unit) {
+internal fun EraserPresets(
+    eraser: Eraser,
+    sizes: List<Float>,
+    panel: ToolPanelState,
+    enabled: Boolean,
+    onEraser: (Eraser) -> Unit,
+) {
     val ring = MaterialTheme.colorScheme.onSurface
-    SizeChoices("Eraser", sizes, eraser.size, panel, { onEraser(eraser.copy(size = it)) }) { Modifier.border(1.5.dp, ring, CircleShape) }
+    SizeChoices("Eraser", sizes, eraser.size, panel, { onEraser(eraser.copy(size = it)) }, enabled) {
+        Modifier.border(1.5.dp, ring, CircleShape)
+    }
     ToolbarDivider()
     EraseMode.entries.forEach { mode ->
         val selected = eraser.mode == mode
@@ -145,8 +156,9 @@ internal fun EraserPresets(eraser: Eraser, sizes: List<Float>, panel: ToolPanelS
             Modifier.height(32.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = { onEraser(eraser.copy(mode = mode)) })
+                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = { onEraser(eraser.copy(mode = mode)) })
                 .clearAndSetSemantics { contentDescription = "${mode.name} eraser" }
+                .graphicsLayer { alpha = if (enabled) 1f else DISABLED_ALPHA }
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) { Text(mode.name, style = MaterialTheme.typography.labelLarge) }
@@ -155,7 +167,15 @@ internal fun EraserPresets(eraser: Eraser, sizes: List<Float>, panel: ToolPanelS
 
 /** The three Size presets as dots of [dot]'s look; tapping the selected one opens its slider. */
 @Composable
-private fun SizeChoices(title: String, sizes: List<Float>, size: Float, panel: ToolPanelState, onSize: (Float) -> Unit, dot: () -> Modifier) {
+private fun SizeChoices(
+    title: String,
+    sizes: List<Float>,
+    size: Float,
+    panel: ToolPanelState,
+    onSize: (Float) -> Unit,
+    enabled: Boolean = true,
+    dot: () -> Modifier,
+) {
     sizes.forEachIndexed { i, preset ->
         val selected = size == preset
         val onClick = if (selected) {
@@ -163,7 +183,7 @@ private fun SizeChoices(title: String, sizes: List<Float>, size: Float, panel: T
         } else {
             { onSize(preset) }
         }
-        Choice(selected, "$title size ${formatPoints(preset)} pt", onClick) {
+        Choice(selected, "$title size ${formatPoints(preset)} pt", onClick, enabled) {
             Box(Modifier.size(PRESET_DOTS[i]).clip(CircleShape).then(dot()))
         }
     }

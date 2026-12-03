@@ -6,7 +6,10 @@ import androidx.compose.ui.geometry.Size
 import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.ink.SelectionFrame
-import com.violinsheet.feature.annotation.edit.cover.coverAt
+import com.violinsheet.feature.annotation.TapCycle
+import com.violinsheet.feature.annotation.TapItem
+import com.violinsheet.feature.annotation.Tool
+import com.violinsheet.feature.annotation.edit.cover.coversAt
 import com.violinsheet.feature.annotation.edit.cover.coversInLoop
 import com.violinsheet.feature.annotation.edit.cover.rect
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroup
@@ -25,10 +28,13 @@ import kotlinx.coroutines.flow.update
 
 internal class EditSelecting(
     private val symbols: StateFlow<List<Symbol>>,
-    private val mode: StateFlow<Mode>,
+    private val tool: () -> Tool,
+    private val editTool: () -> EditTool?,
     private val editTools: StateFlow<EditTools>,
     /** Each Page's Symbol scale (read at each use, so a change shows at the next box). */
     private val space: SymbolSpace,
+    private val cycle: TapCycle,
+    private val waitingSymbols: () -> Set<Long>,
     private val covers: () -> List<Cover>,
 ) {
     val selection = MutableStateFlow<EditSelection?>(null)
@@ -36,16 +42,33 @@ internal class EditSelecting(
     var visiblePages = emptyMap<Int, Size>()
 
     fun loopDone(pageIndex: Int, loop: List<Offset>) {
-        if (mode.value != Mode.Edit) return
+        if (editTool() == null) return
+        cycle.reset()
         val caught = symbolsInLoop(symbols.value.map(::drawn), pageIndex, loop, space)
         val caughtCovers = coversInLoop(covers(), pageIndex, loop)
         selection.value = if (caught.isEmpty() && caughtCovers.isEmpty()) null else selectionWith(caught, caughtCovers)
     }
 
     fun loopTapped(pageIndex: Int, point: Offset, reach: Float) {
-        if (mode.value != Mode.Edit) return
-        val hit = coverAt(covers(), pageIndex, point, reach) ?: return
-        selection.value = selectionWith(emptyList(), listOf(hit))
+        if (editTool() == null) return
+        tapped(pageIndex, point, reach)
+    }
+
+    fun tapped(pageIndex: Int, point: Offset, reach: Float) {
+        val now = selection.value
+        if (now != null && now.ids.size + now.coverIds.size > 1) return
+        val waiting = waitingSymbols()
+        val caught = symbols.value
+            .filter { it.pageIndex == pageIndex && it.id !in waiting && tapTouches(drawn(it), point, reach, space) }
+            .sortedByDescending { it.id }
+        val caughtCovers = coversAt(covers(), pageIndex, point, reach)
+        val stack = caught.map { TapItem(TapItem.Kind.Symbol, it.id) } + caughtCovers.map { TapItem(TapItem.Kind.Cover, it.id) }
+        val pick = cycle.next(pageIndex, point, reach, stack) ?: return
+        val symbol = caught.firstOrNull { pick == TapItem(TapItem.Kind.Symbol, it.id) }
+        val cover = caughtCovers.firstOrNull { pick == TapItem(TapItem.Kind.Cover, it.id) }
+        if (symbol != null && now?.ids?.singleOrNull() == symbol.id) return
+        if (cover != null && now?.coverIds?.singleOrNull() == cover.id) return
+        selection.value = selectionWith(listOfNotNull(symbol), listOfNotNull(cover))
     }
 
     fun refreshSelection() {
@@ -56,18 +79,13 @@ internal class EditSelecting(
         if (selected.isNotEmpty()) selection.update { it?.copy(frame = frameAround(selected, space), ends = endsOf(selected, space)) }
     }
 
-    /**
-     * After an undo step: [symbols] are selected again (none clears the selection) only in Edit mode, when they are all
-     * on one Page on screen (Decision 5, the lasso's rule; 7a.5). With the Symbol tool they must also all be of the
-     * chosen group (#34).
-     */
     fun reselect(symbols: List<Symbol>, covers: List<Cover> = emptyList()) {
-        val tools = editTools.value
-        val shows = mode.value == Mode.Edit && when (tools.chosen) {
-            EditTool.Lasso -> true
-            EditTool.Symbol -> covers.isEmpty() && allOf(tools.group, symbols)
-            EditTool.Cover -> symbols.isEmpty()
-            EditTool.Eraser -> false
+        cycle.reset()
+        val shows = when (tool()) {
+            Tool.Lasso -> true
+            Tool.Symbol -> covers.isEmpty() && allOf(editTools.value.group, symbols)
+            Tool.Cover -> symbols.isEmpty()
+            Tool.Pen, Tool.Highlighter, Tool.Text, Tool.Eraser -> false
         }
         val pages = symbols.map { it.pageIndex } + covers.map { it.pageIndex }
         val page = pages.firstOrNull()
@@ -108,7 +126,7 @@ internal class EditSelecting(
         }
 
     fun keepsAfterKindChange(group: SymbolGroup): Boolean =
-        !(editTools.value.chosen == EditTool.Symbol && !allOf(group, selectedSymbols()))
+        !(editTool() == EditTool.Symbol && !allOf(group, selectedSymbols()))
 
     private fun groupOf(symbol: Symbol): SymbolGroup? = SymbolKind.fromStored(symbol.kind)?.group
 

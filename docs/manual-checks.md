@@ -269,10 +269,32 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Cover tool: select one Cover; drag each of its four corner handles: the rectangle follows the pen with free aspect, the opposite corner stays put, and the frame follows during the drag.
 - [ ] After a resize, the Cover's fill matches the paper around its new edges (re-sampled), and one Undo restores both its size and its colour.
 - [ ] A selection of two Covers (or a Cover and a Symbol, after part 8) shows no corner handles.
-- [ ] Edit Lasso: a still pen tap on a Cover selects it (handles shown); the swatches grey out; a tap on a fingering lying on a Cover selects the fingering, not the Cover.
+- [ ] Edit Lasso: a still pen tap on a Cover selects it (handles shown); the swatches grey out; the first tap on a fingering lying on a Cover selects the fingering, a second one there the Cover (#36).
 - [ ] Landscape spread: select a Cover touching Page 1's right edge; dragging its right-hand handle, which shows over Page 2, resizes it and draws nothing on Page 2.
 - [ ] A side-button swipe over a Cover with a fingering on it erases the fingering only.
 - [ ] Edit Lasso: start a loop on a Cover and circle it together with a fingering; both are selected. Start on a Cover and circle only the fingering beside it; only the fingering is selected.
 - [ ] On a cream or grey scan, draw a Cover over a marking; it blends with the paper. Close and reopen the Sheet and draw another; it doesn't flash white.
 - [ ] Draw a Cover on a cream or grey scan (one of your Sheets): it blends with the paper; then undo it.
-- [ ] With a Cover selected (Cover tool or Lasso), tap a fingering lying on it: the Lasso selects the fingering, the Cover tool clears the selection; dragging from the fingering moves the Cover.
+- [ ] With a Cover selected (Cover tool or Lasso), tap a fingering lying on it: the Lasso steps between the fingering and the Cover (#36), the Cover tool clears the selection; dragging from the fingering moves the Cover.
+
+## Tool row and target (#36)
+
+"Misfit": the Lasso's selection when it doesn't fit the target, e.g. Ink selected by Undo while the target is Symbols. It can only be moved and deleted.
+
+- [ ] Pick Symbol, then Pen, and each time hold the S Pen side button over a Symbol crossed by Ink: only the Symbols (after Symbol) or only the Ink (after Pen) are erased.
+- [ ] The target badges on the Eraser and Lasso are readable at arm's length, with the button selected and not.
+- [ ] In portrait, the slot still feels usable when it scrolls (about 220 dp visible).
+- [ ] Tap the same spot several times with a normal, slightly shaky hand: it goes fingering, Cover, fingering and doesn't start over or move anything.
+- [ ] Two small fingerings close together: cycling and picking the one you want feels right (the 24 dp handles cover the whole frame of a small one).
+- [ ] Lasso on Ink: tap with normal hand jitter on a selected stroke: it never moves, and the next stroke under it is selected.
+- [ ] Lasso on Ink: a small nudge (under about 8 dp) needs the pen to go out and back; is that workable?
+- [ ] Lasso on Ink: rest the palm between two taps on overlapping strokes: the second tap still picks the next one.
+- [ ] Lasso on Ink: pinch between two taps on overlapping strokes: the second tap still picks the next one.
+- [ ] Lasso on Ink: resize and rotate handles start after about 8 dp and follow the pen without feeling late.
+- [ ] Misfit (Lasso on Symbols, Undo of an Ink move): a palm resting while the pen drags it doesn't move the Page.
+- [ ] A second pen down after a lost lift during a misfit drag: the first drag stays as done, nothing hangs.
+- [ ] S Pen side button held over a misfit: the misfit is cleared and the target's items are erased, not the misfit.
+- [ ] Changing the target with the control in the slot feels right (size, reach, with pen and finger).
+- [ ] Changing the target by tapping the selected Eraser or Lasso again feels right, and doesn't happen by accident.
+- [ ] TalkBack says "Selected, Target: Ink" on the selected Eraser or Lasso and "Target: Ink" on the other.
+- [ ] Misfit (Lasso on Symbols, Undo of an Ink move): a pen down just above it, where the rotate handle would be, or near a corner ends it instead of moving it.

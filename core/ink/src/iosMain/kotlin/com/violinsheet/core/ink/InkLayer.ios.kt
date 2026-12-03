@@ -18,5 +18,6 @@ actual fun InkLayer(
     selectionColour: Color,
     onPenDown: (pageIndex: Int) -> Unit,
     penEnabled: Boolean,
+    frameHandles: Boolean,
     modifier: Modifier,
 ) = Unit

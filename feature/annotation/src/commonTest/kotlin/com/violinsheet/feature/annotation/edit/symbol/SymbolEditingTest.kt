@@ -21,9 +21,10 @@ import com.violinsheet.core.ink.InkStroke
 import com.violinsheet.core.ink.StrokeTool
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
-import com.violinsheet.feature.annotation.ToolChoice
+import com.violinsheet.feature.annotation.Target
+import com.violinsheet.feature.annotation.Tool
+import com.violinsheet.feature.annotation.ToolState
 import com.violinsheet.feature.annotation.edit.EditTool
-import com.violinsheet.feature.annotation.edit.Mode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -104,7 +105,7 @@ class SymbolEditingTest {
         val vm = viewModel()
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         return vm
     }
 
@@ -123,7 +124,7 @@ class SymbolEditingTest {
 
     private fun AnnotationViewModel.selectedId() = editSelection.value?.ids?.single()
 
-    private fun AnnotationViewModel.tool(tool: EditTool) = setEditTools(editTools.value.copy(chosen = tool))
+    private fun AnnotationViewModel.tool(tool: EditTool) = pickTool(Tool.valueOf(tool.name))
 
     private fun near(expected: Float, actual: Float) = assertTrue(abs(expected - actual) < 1e-3f, "expected $expected, got $actual")
 
@@ -443,10 +444,10 @@ class SymbolEditingTest {
         val vm = editing()
         vm.tap(Offset(50f, 60f))
         vm.drag(Offset(50f, 60f), Offset(70f, 60f), FrameHit.Inside)
-        vm.setMode(Mode.Ink)
+        vm.pickTool(Tool.Pen)
         vm.undo()
         assertNull(vm.selectedId())
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         vm.onVisiblePages(mapOf(1 to pageSize))
         vm.redo()
         assertNull(vm.selectedId())
@@ -499,7 +500,7 @@ class SymbolEditingTest {
         val vm = viewModel()
         runCurrent()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         vm.tap(Offset(50f, 60f))
         settle()
         assertEquals(listOf(5L, 100L), vm.symbols.value.map { it.id })
@@ -519,22 +520,22 @@ class SymbolEditingTest {
         assertEquals(listOf(5L), symbolDao.rows.map { it.id })
     }
 
-    @Test fun setModeClearsBothSelectionsAndASheetOpensInInkMode() = runTest {
+    @Test fun pickToolClearsBothSelectionsAndASheetOpensWithThePenOnInk() = runTest {
         val vm = viewModel()
         settle()
-        assertEquals(Mode.Ink, vm.mode.value)
+        assertEquals(ToolState(Tool.Pen, Target.Ink), vm.toolState.value)
         vm.onVisiblePages(mapOf(0 to pageSize))
         vm.addStrokes(listOf(stroke(1)))
-        vm.setTools(vm.tools.value.copy(chosen = ToolChoice.Lasso))
+        vm.pickTool(Tool.Lasso)
         vm.select(0, listOf(1L))
         assertEquals(listOf(1L), vm.selection.value?.ids)
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         assertNull(vm.selection.value)
         vm.tap(Offset(50f, 60f))
         assertEquals(vm.only().id, vm.selectedId())
-        vm.setMode(Mode.Ink)
+        vm.pickTool(Tool.Pen)
         assertNull(vm.selectedId())
-        assertEquals(Mode.Ink, viewModel().mode.value)
+        assertEquals(ToolState(Tool.Pen, Target.Ink), viewModel().toolState.value)
     }
 
     @Test fun inInkModeThePenPlacesNoSymbol() = runTest {

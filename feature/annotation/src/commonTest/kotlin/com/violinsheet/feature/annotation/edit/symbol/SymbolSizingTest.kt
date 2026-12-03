@@ -17,7 +17,6 @@ import com.violinsheet.core.data.symbol.SymbolScaleRepository
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
-import com.violinsheet.feature.annotation.edit.Mode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.violinsheet.feature.annotation.Tool
 
 /**
  * Symbol sizes follow each Page's Symbol scale (its staff space × the Sheet's factor): drawing boxes, the selection
@@ -86,7 +86,7 @@ class SymbolSizingTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize, 1 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         return vm
     }
 

@@ -19,8 +19,7 @@ import com.violinsheet.core.data.symbol.SymbolRow
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
-import com.violinsheet.feature.annotation.edit.EditTool
-import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.Tool
 import com.violinsheet.feature.annotation.edit.symbol.FakeSymbolDao
 import com.violinsheet.feature.annotation.edit.symbol.NO_STAFF
 import com.violinsheet.feature.annotation.edit.symbol.STANDARD_STAFF_SPACE
@@ -107,8 +106,8 @@ class CoverEraseTest {
         val vm = viewModel(store, repository)
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize, 1 to pageSize))
-        vm.setMode(Mode.Edit)
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Cover))
+        vm.pickTool(Tool.Symbol)
+        vm.pickTool(Tool.Cover)
         return vm
     }
 
@@ -230,7 +229,7 @@ class CoverEraseTest {
         vm.edit.penDown(0, Offset(40f, 40f), pageSize, reach, FrameHit.Outside)
         vm.edit.dragTo(Offset(55f, 65f))
         assertEquals(setOf(1L), vm.fadedSymbols.value)
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Lasso))
+        vm.pickTool(Tool.Lasso)
         assertEquals(emptySet(), vm.fadedSymbols.value)
         vm.edit.penUp(Offset(55f, 65f), moved = true, cancelled = false)
         settle()
@@ -254,7 +253,7 @@ class CoverEraseTest {
         val vm = covering()
         vm.drag(Offset(20f, 20f), Offset(80f, 80f))
         settle()
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Symbol))
+        vm.pickTool(Tool.Symbol)
         vm.edit.penDown(0, Offset(50f, 50f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(50f, 50f), moved = false, cancelled = false)
         settle()

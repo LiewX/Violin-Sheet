@@ -120,7 +120,10 @@ private fun goesAroundItsStart(rect: Rect, loop: List<Offset>): Boolean {
 }
 
 internal fun coverAt(covers: List<Cover>, pageIndex: Int, point: Offset, reach: Float): Cover? =
+    coversAt(covers, pageIndex, point, reach).firstOrNull()
+
+internal fun coversAt(covers: List<Cover>, pageIndex: Int, point: Offset, reach: Float): List<Cover> =
     covers.filter { cover ->
         val r = cover.rect.inflate(reach)
         cover.pageIndex == pageIndex && point.x in r.left..r.right && point.y in r.top..r.bottom
-    }.maxByOrNull { it.id }
+    }.sortedByDescending { it.id }

@@ -43,17 +43,25 @@ class SelectingTest {
         assertEquals(emptyList(), lassoSelects(listOf(stroke(1, xs)), 0, rect(-10f, 0f, 46f, 100f), includePartlyEnclosed = true))
     }
 
-    @Test fun aTapPicksTheTopmostStrokeWithinReach() {
-        val lower = line(1, y = 50f)
-        val upper = line(2, y = 52f)
-        val other = line(3, y = 50f, page = 1)
-        // Both within reach (half the 1 pt size plus 2 pt): the later one, drawn on top, wins.
-        assertEquals(2L, strokeAt(listOf(lower, upper, other), 0, Offset(30f, 51f), slop = 2f))
-        // Only the lower one within reach.
-        assertEquals(1L, strokeAt(listOf(lower, upper, other), 0, Offset(30f, 48f), slop = 2f))
-        // Empty space, and a stroke on another Page.
-        assertEquals(null, strokeAt(listOf(lower, upper), 0, Offset(30f, 80f), slop = 2f))
-        assertEquals(null, strokeAt(listOf(other), 0, Offset(30f, 50f), slop = 2f))
+    @Test fun aTapCatchesTheStrokesWithinReachLastDrawnFirst() {
+        val strokes = listOf(line(9, y = 50f), line(2, y = 52f), line(5, y = 51f), line(3, y = 50f, page = 1))
+        assertEquals(listOf(5L, 2L, 9L), strokesAt(strokes, 0, Offset(30f, 51f), slop = 2f))
+        assertEquals(listOf(9L), strokesAt(strokes, 0, Offset(30f, 48f), slop = 2f))
+        assertEquals(listOf(3L), strokesAt(strokes, 1, Offset(30f, 50f), slop = 2f))
+        assertEquals(emptyList(), strokesAt(strokes, 0, Offset(30f, 80f), slop = 2f))
+        assertEquals(emptyList(), strokesAt(emptyList(), 0, Offset(30f, 50f), slop = 2f))
+    }
+
+    @Test fun aDragStartsJustOverEightDpAtAnyZoom() {
+        val density = 340f / 160f
+        val slopPx = 8f * density
+        for (zoom in listOf(1.5f, 6f)) {
+            val page = PagePlacement(0, Size(600f, 800f), scale = zoom, offset = Offset(10f, 20f))
+            val down = page.toScreen(Offset(100f, 100f))
+            fun at(dp: Float) = page.toScreen(Offset(100f, 100f) + Offset(0.6f, 0.8f) * (dp * density / zoom))
+            assertFalse(beyondSlop(down, at(7.9f), slopPx), "zoom $zoom")
+            assertTrue(beyondSlop(down, at(8.1f), slopPx), "zoom $zoom")
+        }
     }
 
     @Test fun dotInsideIsSelected() {

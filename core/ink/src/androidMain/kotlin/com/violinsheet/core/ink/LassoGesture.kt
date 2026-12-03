@@ -2,17 +2,12 @@ package com.violinsheet.core.ink
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
-
-// A Lasso pen-down that stays within this of where it started is a tap; it picks a stroke whose ink is this near.
-private val TAP_SLOP = 8.dp
-private val TAP_REACH = 4.dp
 
 /** The pen's gestures with the Lasso tool: drawing a lasso, tapping a stroke, dragging the selection. */
 internal class LassoGesture(private val state: InkLayerState, density: Density) {
     private val lassoStepSquared = with(density) { LASSO_STEP.toPx() }.let { it * it }
-    private val tapSlopSquared = with(density) { TAP_SLOP.toPx() }.let { it * it }
-    private val tapReach = with(density) { TAP_REACH.toPx() }
+    private val tapSlop = with(density) { TAP_SLOP.toPx() }
+    private val tapReach = with(density) { INK_TAP_REACH.toPx() }
     private val handleHitRadius = with(density) { HANDLE_HIT_RADIUS.toPx() }
     private val rotateHandleDistance = with(density) { ROTATE_HANDLE_DISTANCE.toPx() }
     private val insideMargin = with(density) { INSIDE_MARGIN.toPx() }
@@ -23,15 +18,24 @@ internal class LassoGesture(private val state: InkLayerState, density: Density) 
     var dragPage: Int? = null
         private set
 
-    // Where the lasso's pen went down (screen), and whether it has stayed near there: a tap, not a lasso.
-    private var lassoStart = Offset.Zero
-    private var lassoIsTap = false
+    private var down = Offset.Zero
+    private var downOnPage = Offset.Zero
+    private var moved = false
 
     val lassoing get() = state.lassoPage != null
 
     fun dragTo(position: Offset) {
+        val page = dragPage ?: return
+        if (!moved) moved = beyondSlop(down, position, tapSlop)
         // Only where the pen is now matters, so the historical positions are skipped.
-        state.placementOf(dragPage ?: return)?.let { state.lasso.dragTo(it.toPage(position)) }
+        if (moved) state.placementOf(page)?.let { state.lasso.dragTo(it.toPage(position)) }
+    }
+
+    fun liftDrag(position: Offset) {
+        dragTo(position)
+        val page = dragPage?.let(state::placementOf)
+        endDrag(cancelled = !moved)
+        if (!moved && page != null) tap(page, downOnPage)
     }
 
     fun endDrag(cancelled: Boolean) {
@@ -39,9 +43,12 @@ internal class LassoGesture(private val state: InkLayerState, density: Density) 
         state.lasso.endDrag(cancelled)
     }
 
+    private fun tap(page: PagePlacement, at: Offset) =
+        state.lasso.tapAt(page.pageIndex, at, slop = tapReach / page.scale, near = tapSlop / page.scale)
+
     fun lassoTo(position: Offset) {
         val page = state.lassoPage?.let(state::placementOf) ?: return
-        if ((position - lassoStart).getDistanceSquared() > tapSlopSquared) lassoIsTap = false
+        if (!moved) moved = beyondSlop(down, position, tapSlop)
         val last = state.lassoPoints.lastOrNull()
         if (last != null && (page.toScreen(last) - position).getDistanceSquared() < lassoStepSquared) return
         state.lassoPoints.add(page.toPageWithin(position))
@@ -54,9 +61,7 @@ internal class LassoGesture(private val state: InkLayerState, density: Density) 
         state.lassoPoints.clear()
         if (cancelled) return
         val page = state.placementOf(pageIndex)
-        // A pen that barely moved drew no lasso: it picks the stroke under it, or clears the selection.
-        if (lassoIsTap && page != null) state.lasso.tapAt(pageIndex, points.first(), tapReach / page.scale)
-        else state.lasso.lassoDone(pageIndex, points)
+        if (!moved && page != null) tap(page, points.first()) else state.lasso.lassoDone(pageIndex, points)
     }
 
     /**
@@ -64,6 +69,8 @@ internal class LassoGesture(private val state: InkLayerState, density: Density) 
      * under the pen (none between Pages).
      */
     fun begin(position: Offset) {
+        down = position
+        moved = false
         val selected = state.selection
         val onPage = selected?.let { state.placementOf(it.pageIndex) }
         val hit = if (selected != null && onPage != null) {
@@ -79,14 +86,13 @@ internal class LassoGesture(private val state: InkLayerState, density: Density) 
         }
         if (kind != null && onPage != null) {
             dragPage = onPage.pageIndex
-            state.lasso.beginDrag(kind, onPage.toPage(position), onPage.pageSize)
+            downOnPage = onPage.toPage(position)
+            state.lasso.beginDrag(kind, downOnPage, onPage.pageSize)
             return
         }
-        state.lasso.clearSelection()
+        state.lasso.penDownOutside()
         val page = state.pageAt(position) ?: return
         state.lassoPage = page.pageIndex
-        lassoStart = position
-        lassoIsTap = true
         state.lassoPoints.add(page.toPageWithin(position))
     }
 }

@@ -16,8 +16,8 @@ import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
+import com.violinsheet.feature.annotation.Tool
 import com.violinsheet.feature.annotation.edit.EditTool
-import com.violinsheet.feature.annotation.edit.Mode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -84,7 +84,7 @@ class SymbolSideButtonTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         return vm
     }
 
@@ -95,7 +95,7 @@ class SymbolSideButtonTest {
         edit.penUp(at, moved = false, cancelled = false)
     }
 
-    private fun AnnotationViewModel.tool(tool: EditTool) = setEditTools(editTools.value.copy(chosen = tool))
+    private fun AnnotationViewModel.tool(tool: EditTool) = pickTool(Tool.valueOf(tool.name))
 
     /** A side-button swipe along y = 60 from x [fromX] to [toX], as the pen layer sends it. */
     private fun AnnotationViewModel.buttonSwipe(fromX: Float, toX: Float) {
@@ -119,7 +119,7 @@ class SymbolSideButtonTest {
         settle()
         assertEquals(listOf(Offset(150f, 150f)), vm.symbols.value.map { Offset(it.x, it.y) })
         assertEquals(1, symbolDao.rows.size)
-        assertEquals(EditTool.Symbol, vm.editTools.value.chosen, "releasing returns to the tool")
+        assertEquals(Tool.Symbol, vm.toolState.value.tool,"releasing returns to the tool")
         vm.undo()
         settle()
         assertEquals(3, vm.symbols.value.size, "one undo step brings both back")
@@ -177,7 +177,7 @@ class SymbolSideButtonTest {
     @Test fun aModeSwitchMidPlacementDropsIt() = runTest {
         val vm = editing()
         vm.down(Offset(50f, 60f))
-        vm.setMode(Mode.Ink)
+        vm.pickTool(Tool.Pen)
         assertNull(vm.symbolPlacing.value)
         vm.edit.penUp(Offset(50f, 60f), moved = true, cancelled = false) // the layer's abandon on leaving Edit mode
         settle()

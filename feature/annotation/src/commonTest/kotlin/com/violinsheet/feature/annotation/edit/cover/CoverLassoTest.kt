@@ -20,8 +20,8 @@ import com.violinsheet.core.data.symbol.SymbolRow
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
+import com.violinsheet.feature.annotation.Tool
 import com.violinsheet.feature.annotation.edit.EditTool
-import com.violinsheet.feature.annotation.edit.Mode
 import com.violinsheet.feature.annotation.edit.symbol.FakeSymbolDao
 import com.violinsheet.feature.annotation.edit.symbol.NO_STAFF
 import com.violinsheet.feature.annotation.edit.symbol.noScales
@@ -106,8 +106,8 @@ class CoverLassoTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Lasso))
+        vm.pickTool(Tool.Symbol)
+        vm.pickTool(Tool.Lasso)
         return vm
     }
 
@@ -131,7 +131,7 @@ class CoverLassoTest {
         symbolDao.coverRows += coverRow(1, 40f, 40f, 100f, 100f)
         symbolDao.rows += fingering(3, 70f, 80f)
         val vm = lasso()
-        vm.setEditTools(vm.editTools.value.copy(chosen = tool))
+        vm.pickTool(Tool.valueOf(tool.name))
         if (tool == EditTool.Lasso) {
             vm.edit.loopTapped(0, Offset(45f, 45f), reach)
         } else {
@@ -362,7 +362,7 @@ class CoverLassoTest {
         symbolDao.coverRows += coverRow(1, 40f, 40f, 60f, 70f)
         symbolDao.rows += fingering(3, 50f, 55f)
         val vm = lasso()
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Eraser))
+        vm.pickTool(Tool.Eraser)
         vm.edit.beginErase()
         vm.edit.eraseAt(0, Offset(42f, 55f), reach)
         vm.edit.eraseAt(0, Offset(58f, 55f), reach)
@@ -486,7 +486,7 @@ class CoverLassoTest {
 
     @Test fun aCoverDrawnOverTheMovedSymbolBeforeTheSampleArrivesIsNotStarted() = runTest {
         val vm = mixedMoveWithTheSampleRunning()
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Cover))
+        vm.pickTool(Tool.Cover)
         vm.edit.penDown(0, Offset(80f, 130f), pageSize, reach, FrameHit.Outside)
         vm.edit.dragTo(Offset(130f, 190f))
         vm.edit.penUp(Offset(130f, 190f), moved = true, cancelled = false)

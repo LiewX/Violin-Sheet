@@ -15,14 +15,13 @@ import kotlinx.coroutines.launch
 
 /**
  * The toolbar's choices on one open Sheet. Pen and highlighter start on their Palette's first colour and middle Size preset, and a change of tool,
- * colour or size lasts only while this Sheet is open (SPECS: Settings). The Palettes, Size presets and the lasso's rule
+ * colour or size lasts only while this Sheet is open (SPECS: Settings). The Palettes and Size presets
  * are app-wide: a change to them is saved as its Setting. The eraser has no Setting: its mode and size carry over to
  * the next Sheet while the app runs ([eraserMemory]).
  */
 internal class InkToolsState(private val settings: SettingsStore, private val eraserMemory: EraserMemory, scope: CoroutineScope) {
     private val _tools = MutableStateFlow(
         InkTools(
-            ToolChoice.Pen,
             DrawTool(StrokeTool.Pen, PEN_COLOURS.first().argb, PEN_SIZES[SizePresetsSetting.MEDIUM]),
             DrawTool(StrokeTool.Highlighter, HIGHLIGHTER_COLOURS.first().argb, HIGHLIGHTER_SIZES[SizePresetsSetting.MEDIUM]),
             eraserMemory.eraser,
@@ -37,7 +36,6 @@ internal class InkToolsState(private val settings: SettingsStore, private val er
     private var penChosen = false
     private var highlighterChosen = false
     private var eraserChosen = false
-    private var partlyChosen = false
     private var palettesChosen = false
     private var sizesChosen = false
 
@@ -56,7 +54,6 @@ internal class InkToolsState(private val settings: SettingsStore, private val er
             val eraser = eraserMemory.eraser.let { if (it.size in sizes.eraser) it else it.copy(size = sizes.eraser[SizePresetsSetting.MEDIUM]) }
             val partly = settings.observe(InkSettings.includePartlyEnclosed).first()
             saved = saved.copy(
-                includePartlyEnclosed = if (partlyChosen) saved.includePartlyEnclosed else partly,
                 palettes = if (palettesChosen) saved.palettes else palettes,
                 sizes = if (sizesChosen) saved.sizes else sizes,
             )
@@ -65,7 +62,7 @@ internal class InkToolsState(private val settings: SettingsStore, private val er
                     pen = if (penChosen) it.pen else pen,
                     highlighter = if (highlighterChosen) it.highlighter else highlighter,
                     eraser = if (eraserChosen) it.eraser else eraser,
-                    includePartlyEnclosed = if (partlyChosen) it.includePartlyEnclosed else partly,
+                    includePartlyEnclosed = partly,
                     palettes = if (palettesChosen) it.palettes else palettes,
                     sizes = if (sizesChosen) it.sizes else sizes,
                 )
@@ -82,7 +79,6 @@ internal class InkToolsState(private val settings: SettingsStore, private val er
         if (tools.pen != before.pen) penChosen = true
         if (tools.highlighter != before.highlighter) highlighterChosen = true
         if (tools.eraser != before.eraser) eraserChosen = true
-        if (tools.includePartlyEnclosed != before.includePartlyEnclosed) partlyChosen = true
         if (tools.palettes != before.palettes) palettesChosen = true
         if (tools.sizes != before.sizes) sizesChosen = true
         eraserMemory.eraser = tools.eraser
@@ -95,7 +91,6 @@ internal class InkToolsState(private val settings: SettingsStore, private val er
         fun <T> write(setting: Setting<T>, value: (InkTools) -> T) {
             if (value(tools) != value(old)) settings.set(setting, value(tools))
         }
-        write(InkSettings.includePartlyEnclosed) { it.includePartlyEnclosed }
         write(InkSettings.penPalette) { it.palettes.pen }
         write(InkSettings.highlighterPalette) { it.palettes.highlighter }
         write(InkSettings.penSizes) { it.sizes.pen }

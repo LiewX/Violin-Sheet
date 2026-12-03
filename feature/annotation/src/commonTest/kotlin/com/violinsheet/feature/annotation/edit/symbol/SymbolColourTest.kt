@@ -18,7 +18,6 @@ import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EditSettings
 import com.violinsheet.feature.annotation.EraserMemory
 import com.violinsheet.feature.annotation.Panel
-import com.violinsheet.feature.annotation.edit.Mode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -33,6 +32,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.violinsheet.feature.annotation.Tool
 
 /** The Symbol palette (SymbolPalette) and the colour Symbols are placed in and recoloured to (#14 part 1). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -123,7 +123,7 @@ class SymbolColourTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         if (loaded) settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         return vm
     }
 

@@ -19,8 +19,10 @@ internal class InkModeState(
     private val ink: InkRepository,
     private val history: UndoStack,
     tools: StateFlow<InkTools>,
+    reselects: () -> Boolean,
     newStrokeId: () -> Long,
     private val watch: (Deferred<Unit>) -> Unit,
+    tapCycle: TapCycle,
 ) {
     private val _strokes = MutableStateFlow(emptyList<InkStroke>())
     val strokes: StateFlow<List<InkStroke>> = _strokes.asStateFlow()
@@ -29,9 +31,9 @@ internal class InkModeState(
     private val drawnHere = HashSet<Long>()
 
     val lasso = LassoSelection(
-        _strokes, history, tools, { remove, add -> watch(ink.replace(sheetId, remove, add)) },
-        { strokes, frame -> swapStrokes(out = strokes, into = emptyList(), selectOnRevert = frame) },
-        newStrokeId, drawnHere,
+        _strokes, history, tools, reselects, { remove, add -> watch(ink.replace(sheetId, remove, add)) },
+        { strokes, frame -> swapStrokes(out = strokes, into = emptyList(), frameOnRevert = frame) },
+        newStrokeId, drawnHere, tapCycle,
     )
     val selection: StateFlow<Selection?> = lasso.selection
 
@@ -82,9 +84,9 @@ internal class InkModeState(
         out: List<InkStroke>,
         into: List<InkStroke>,
         outPlaces: Places<InkStroke>? = null,
-        selectOnRevert: SelectionFrame? = null,
+        frameOnRevert: SelectionFrame? = null,
     ): SwapStrokes = SwapStrokes(
         _strokes, { ids, add -> watch(ink.replace(sheetId, ids.toList(), add)) }, { p, ids, f -> lasso.reselect(p, ids, f) },
-        out, into, outPlaces, selectOnRevert,
+        out, into, outPlaces, frameOnRevert,
     )
 }

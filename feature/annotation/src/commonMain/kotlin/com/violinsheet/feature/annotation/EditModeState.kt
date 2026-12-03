@@ -1,5 +1,6 @@
 package com.violinsheet.feature.annotation
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import com.violinsheet.core.data.settings.SettingsStore
@@ -9,7 +10,6 @@ import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.data.symbol.SymbolScaleRepository
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTools
-import com.violinsheet.feature.annotation.edit.Mode
 import com.violinsheet.feature.annotation.edit.cover.CoverDraft
 import com.violinsheet.feature.annotation.edit.cover.CoverSampling
 import com.violinsheet.feature.annotation.edit.symbol.PendingStart
@@ -35,7 +35,7 @@ internal class EditModeState(
     private val symbolRepository: SymbolRepository,
     settings: SettingsStore,
     history: UndoStack,
-    mode: StateFlow<Mode>,
+    toolState: StateFlow<ToolState>,
     newStrokeId: () -> Long,
     private val scope: CoroutineScope,
     private val watch: (Deferred<Unit>) -> Unit,
@@ -43,6 +43,7 @@ internal class EditModeState(
     scaleRepository: SymbolScaleRepository,
     detectStaffSpace: suspend (pageIndex: Int, pageSize: Size) -> Float?,
     samplePaper: suspend (pageIndex: Int, pageSize: Size, rect: Rect) -> Int,
+    tapCycle: TapCycle,
 ) {
     private val _editTools = MutableStateFlow(EditTools())
 
@@ -68,10 +69,10 @@ internal class EditModeState(
     fun symbolSpace(pageIndex: Int): Float = symbolSpace(_pageSpaces.value, _sheetScale.value, pageIndex)
 
     private val symbolEditing = SymbolEditing(
-        history, mode, editTools,
+        history, { toolState.value.tool }, { toolState.value.editTool }, editTools,
         { remove, add, removeCovers, addCovers -> watch(symbolRepository.replace(sheetId, remove, add, removeCovers, addCovers)) },
         newStrokeId, { symbolColours.state.value.current }, ::symbolSpace,
-        CoverSampling(scope, samplePaper) { symbolRepository.holdReads(sheetId) },
+        CoverSampling(scope, samplePaper) { symbolRepository.holdReads(sheetId) }, tapCycle,
     )
 
     private val coverEditing = symbolEditing.coverEditing
@@ -158,9 +159,7 @@ internal class EditModeState(
         scales.start()
     }
 
-    /** Edit mode's toolbar now shows [tools]; another tool ends the Symbol selection. */
     fun setEditTools(tools: EditTools) {
-        if (tools.chosen != _editTools.value.chosen) symbolEditing.clearSelection()
         val kindChanged = tools.group != _editTools.value.group || tools.kind != _editTools.value.kind
         _editTools.value = tools
         // After the write: kindChanged reads the new tool.
@@ -176,6 +175,12 @@ internal class EditModeState(
     fun deleteSelection() = symbolEditing.deleteSelection()
 
     fun clearSelection() = symbolEditing.clearSelection()
+
+    fun clearKeepingCycle() = symbolEditing.clearKeepingCycle()
+
+    val dragging: Boolean get() = symbolEditing.dragging
+
+    fun moveSelection(pageIndex: Int, point: Offset, pageSize: Size): Boolean = symbolEditing.moveSelection(pageIndex, point, pageSize)
 
     /** The Edit selection's Symbols take the colour [argb], as one undo step (none if they all have it). #14 adds the swatches. */
     fun recolourSymbols(argb: Int) = symbolEditing.recolourSelection(argb)

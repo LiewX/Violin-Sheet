@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.Density
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.SelectionFrame
+import com.violinsheet.core.ink.beyondSlop
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

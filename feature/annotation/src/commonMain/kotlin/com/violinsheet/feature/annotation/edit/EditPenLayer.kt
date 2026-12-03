@@ -22,6 +22,8 @@ import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.core.ink.LASSO_STEP
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.ROTATE_HANDLE_DISTANCE
+import com.violinsheet.core.ink.TAP_SLOP
+import com.violinsheet.core.ink.beyondSlop
 import com.violinsheet.core.ink.drawLasso
 import com.violinsheet.core.ink.drawSelectionFrame
 import com.violinsheet.core.ink.isEraseHeld
@@ -30,7 +32,6 @@ import com.violinsheet.core.ink.HANDLE_DRAWN_RADIUS
 import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
 
 // Screen distances, whatever the zoom. A pen that stays within TAP_SLOP of where it went down tapped.
-private val TAP_SLOP = 8.dp
 private val TAP_REACH = 8.dp
 private val ERASE_REACH = 4.dp
 
@@ -57,8 +58,10 @@ internal fun EditPenLayer(
     tool: EditTool,
     selection: EditSelection?,
     frameColour: Color,
+    onPenDown: (pageIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val currentOnPenDown by rememberUpdatedState(onPenDown)
     val currentPlacements by rememberUpdatedState(placements)
     val currentTool by rememberUpdatedState(tool)
     val currentSelection by rememberUpdatedState(selection)
@@ -104,6 +107,9 @@ internal fun EditPenLayer(
                         when {
                             change.pressed && !change.previousPressed -> {
                                 abandon()
+                                // misfitPen took this pen down: it moves a selection of the other target.
+                                if (change.isConsumed) continue
+                                pageAt(change.position)?.let { currentOnPenDown(it.pageIndex) }
                                 // Decided once, at pen down: pressing or releasing the side button mid-gesture
                                 // changes nothing until the pen lifts.
                                 if (editToolForGesture(currentTool, event.isEraseHeld()) == EditTool.Eraser) {

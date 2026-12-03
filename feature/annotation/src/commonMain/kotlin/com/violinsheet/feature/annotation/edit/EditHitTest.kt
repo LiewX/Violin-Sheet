@@ -14,9 +14,6 @@ import com.violinsheet.feature.annotation.edit.symbol.EndShape
 import com.violinsheet.feature.annotation.edit.symbol.HairpinShape
 import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
 
-/** Whether the pen at [now] has gone further than [slopPx] from [down] (screen px): a drag, not a tap. */
-internal fun beyondSlop(down: Offset, now: Offset, slopPx: Float): Boolean = (now - down).getDistanceSquared() > slopPx * slopPx
-
 /**
  * The tool a pen gesture uses, decided once at pen down: the Eraser while the side button is held ([eraseHeld]), with
  * any tool, else the [chosen] one.

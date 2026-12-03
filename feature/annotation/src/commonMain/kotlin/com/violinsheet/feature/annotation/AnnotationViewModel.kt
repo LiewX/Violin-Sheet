@@ -20,7 +20,6 @@ import com.violinsheet.core.ink.Selection
 import com.violinsheet.core.ink.strokeIds
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTools
-import com.violinsheet.feature.annotation.edit.Mode
 import com.violinsheet.feature.annotation.edit.cover.CoverDraft
 import com.violinsheet.feature.annotation.edit.symbol.PendingStart
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
@@ -66,7 +65,12 @@ class AnnotationViewModel(
     /** A change couldn't be saved: the screen shows it, but reopening the Sheet wouldn't. */
     val saveFailed: StateFlow<Boolean> = _saveFailed.asStateFlow()
 
-    private val inkState = InkModeState(sheetId, ink, history, tools, newStrokeId, ::watch)
+    private val _toolState = MutableStateFlow(ToolState())
+    val toolState: StateFlow<ToolState> = _toolState.asStateFlow()
+
+    private val tapCycle = TapCycle()
+
+    private val inkState = InkModeState(sheetId, ink, history, tools, { toolState.value.tool == Tool.Lasso }, newStrokeId, ::watch, tapCycle)
     private val lasso = inkState.lasso
     val strokes: StateFlow<List<InkStroke>> = inkState.strokes
     val selection: StateFlow<Selection?> = inkState.selection
@@ -74,15 +78,12 @@ class AnnotationViewModel(
     /** Something has been copied, so Paste has something to do. */
     val canPaste: StateFlow<Boolean> = inkState.canPaste
 
-    private val _mode = MutableStateFlow(Mode.Ink)
-
-    /** What the pen does; a Sheet always opens in Ink mode (Decision 7). */
-    val mode: StateFlow<Mode> = _mode.asStateFlow()
-
     private val editState = EditModeState(
-        sheetId, symbolRepository, settings, history, mode, newStrokeId, viewModelScope, ::watch, scaleRepository,
-        detectStaffSpace, samplePaper,
+        sheetId, symbolRepository, settings, history, toolState, newStrokeId, viewModelScope, ::watch, scaleRepository,
+        detectStaffSpace, samplePaper, tapCycle,
     )
+
+    internal val misfit = MisfitEditing(toolState, lasso, editState)
 
     /** Edit mode's toolbar choices, kept only while this Sheet is open. */
     val editTools: StateFlow<EditTools> = editState.editTools
@@ -91,7 +92,9 @@ class AnnotationViewModel(
     val symbolColour: StateFlow<SymbolPalette> = editState.symbolColour
 
     /** The Symbol tool's swatch picked [argb]: new Symbols are placed in it, and a selected Symbol takes it (one undo step). */
-    fun pickSymbolColour(argb: Int) = editState.pickSymbolColour(argb)
+    fun pickSymbolColour(argb: Int) {
+        if (misfit.current == null) editState.pickSymbolColour(argb)
+    }
 
     /** Save in the Symbol colour panel [panel]: adds or replaces a palette colour; an added colour also recolours a selected Symbol. */
     fun saveSymbolColour(panel: Panel, argb: Int) = editState.saveSymbolColour(panel, argb)
@@ -113,7 +116,17 @@ class AnnotationViewModel(
     val fadedSymbols: StateFlow<Set<Long>> = editState.fadedSymbols
 
     /** Edit mode's pen input: see [EditModeState.edit]. */
-    val edit: EditInput = editState.edit
+    val edit: EditInput = object : EditInput by editState.edit {
+        override fun loopDone(pageIndex: Int, loop: List<Offset>) {
+            misfit.clear()
+            editState.edit.loopDone(pageIndex, loop)
+        }
+
+        override fun loopTapped(pageIndex: Int, point: Offset, reach: Float) {
+            misfit.clear()
+            editState.edit.loopTapped(pageIndex, point, reach)
+        }
+    }
 
     /** For the overlay's Symbol sizes: see [EditModeState.pageSpaces] and [EditModeState.sheetScale]. */
     internal val pageSpaces: StateFlow<Map<Int, Float>> = editState.pageSpaces
@@ -130,23 +143,28 @@ class AnnotationViewModel(
         editState.load()
     }
 
-    /** Ink, Edit or Text mode: either mode's selection ends. */
-    fun setMode(mode: Mode) {
-        clearSelection()
-        _mode.value = mode
+    fun pickTool(tool: Tool) = change(toolState.value.picked(tool))
+
+    fun tapTool(tool: Tool) = change(toolState.value.tapped(tool))
+
+    fun setTarget(target: Target) {
+        val now = toolState.value
+        if (now.tool == Tool.Eraser || now.tool == Tool.Lasso) change(now.copy(target = target))
     }
 
-    /** Edit mode's toolbar now shows [tools]; another tool ends the Symbol selection. */
+    private fun change(state: ToolState) {
+        if (state == toolState.value) return
+        clearSelection()
+        _toolState.value = state
+    }
+
     fun setEditTools(tools: EditTools) = editState.setEditTools(tools)
 
     /** A pen gesture is in progress that is not in the history yet: undo, redo and paste wait for the lift. */
     private val gestureRunning: Boolean get() = inkState.busy || editState.busy
 
     /** The toolbar now shows [tools]; with [save] off (a preset slider mid-drag) its app-wide changes wait for the release. */
-    fun setTools(tools: InkTools, save: Boolean = true) {
-        if (tools.chosen != this.tools.value.chosen) clearSelection()
-        toolsState.set(tools, save)
-    }
+    fun setTools(tools: InkTools, save: Boolean = true) = toolsState.set(tools, save)
 
     /** The Pages on screen are now [pages], each with its size in Page points (a page turn): a selection on a Page no longer shown ends. */
     fun onVisiblePages(pages: Map<Int, Size>) {
@@ -157,17 +175,28 @@ class AnnotationViewModel(
     /** The pen went down on Page [pageIndex], with any tool: Paste goes there. */
     fun onPenDown(pageIndex: Int) = lasso.onPenDown(pageIndex)
 
-    fun copySelection() = lasso.copySelection()
+    fun copySelection() {
+        if (misfit.current == null) lasso.copySelection()
+    }
 
     fun paste() {
         // Like undo: a paste waits for the pen to lift, as an erase or a drag in progress is not in the history yet.
         if (gestureRunning) return
+        if (canPaste.value) editState.clearSelection()
         lasso.paste()
     }
 
-    override fun lassoDone(pageIndex: Int, pagePoints: List<Offset>) = lasso.lassoDone(pageIndex, pagePoints)
+    override fun lassoDone(pageIndex: Int, pagePoints: List<Offset>) {
+        misfit.clear()
+        lasso.lassoDone(pageIndex, pagePoints)
+    }
 
-    override fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float) = lasso.tapAt(pageIndex, pagePoint, slop)
+    override fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float, near: Float) = lasso.tapAt(pageIndex, pagePoint, slop, near)
+
+    override fun penDownOutside() {
+        editState.clearKeepingCycle()
+        lasso.penDownOutside()
+    }
 
     /** Selects the strokes [ids] on Page [pageIndex], framed by their ink box; clears the selection if none is there. */
     fun select(pageIndex: Int, ids: Collection<Long>) = lasso.select(pageIndex, ids)
@@ -178,14 +207,15 @@ class AnnotationViewModel(
 
     override fun endDrag(cancelled: Boolean) = lasso.endDrag(cancelled)
 
-    // Each mode has its own selection, and setMode clears both, so at most one of them is there.
     override fun deleteSelection() {
         lasso.deleteSelection()
         editState.deleteSelection()
     }
 
     /** The Edit selection's Symbols take the colour [argb], as one undo step (none if they all have it). */
-    fun recolourSymbols(argb: Int) = editState.recolourSymbols(argb)
+    fun recolourSymbols(argb: Int) {
+        if (misfit.current == null) editState.recolourSymbols(argb)
+    }
 
     override fun clearSelection() {
         lasso.clearSelection()
@@ -206,8 +236,7 @@ class AnnotationViewModel(
     /** One drawn stroke, as [parts]: one per Page it ran over (InkStroke.splitAtPages). One undo step takes them all. */
     fun addStrokes(parts: List<InkStroke>) = inkState.addStrokes(parts)
 
-    // Undo and redo wait for the pen to lift: an erase or a drag in progress is not in the history yet. Each clears the
-    // selection; a lasso action's command selects its strokes again (reselect).
+    // Undo and redo wait for the pen to lift: an erase or a drag in progress is not in the history yet.
     fun undo() {
         if (gestureRunning) return
         // After a slur's or hairpin's first tap, Undo only cancels that tap (clearSelection drops it).

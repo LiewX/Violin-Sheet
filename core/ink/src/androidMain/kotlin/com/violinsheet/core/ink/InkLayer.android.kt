@@ -56,6 +56,7 @@ actual fun InkLayer(
     selectionColour: Color,
     onPenDown: (pageIndex: Int) -> Unit,
     penEnabled: Boolean,
+    frameHandles: Boolean,
     modifier: Modifier,
 ) {
     val painter = remember { StrokePainter() }
@@ -104,7 +105,7 @@ actual fun InkLayer(
         Canvas(Modifier.fillMaxSize()) {
             val selected = selection ?: return@Canvas
             val page = placements.firstOrNull { it.pageIndex == selected.pageIndex } ?: return@Canvas
-            drawSelectionFrame(selected, page, selectionColour, framePath)
+            drawSelectionFrame(selected.frame, selected.preview, page, selectionColour, framePath, handles = frameHandles)
         }
         // Renders wet strokes only. It handles no touches, so every pointer reaches the Compose handlers.
         AndroidView(

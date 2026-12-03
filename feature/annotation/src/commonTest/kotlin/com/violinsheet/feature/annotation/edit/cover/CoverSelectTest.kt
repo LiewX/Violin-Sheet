@@ -19,8 +19,8 @@ import com.violinsheet.core.data.symbol.SymbolRow
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
+import com.violinsheet.feature.annotation.Tool
 import com.violinsheet.feature.annotation.edit.EditTool
-import com.violinsheet.feature.annotation.edit.Mode
 import com.violinsheet.feature.annotation.edit.symbol.FakeSymbolDao
 import com.violinsheet.feature.annotation.edit.symbol.NO_STAFF
 import com.violinsheet.feature.annotation.edit.symbol.noScales
@@ -103,7 +103,7 @@ class CoverSelectTest {
         val vm = viewModel(store)
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         vm.tool(EditTool.Cover)
         vm.edit.penDown(0, Offset(40f, 40f), pageSize, reach, FrameHit.Outside)
         vm.edit.dragTo(Offset(60f, 70f))
@@ -113,7 +113,7 @@ class CoverSelectTest {
         return vm
     }
 
-    private fun AnnotationViewModel.tool(tool: EditTool) = setEditTools(editTools.value.copy(chosen = tool))
+    private fun AnnotationViewModel.tool(tool: EditTool) = pickTool(Tool.valueOf(tool.name))
 
     private fun AnnotationViewModel.press(from: Offset, to: Offset, hit: FrameHit, moved: Boolean = true) {
         edit.penDown(0, from, pageSize, reach, hit)

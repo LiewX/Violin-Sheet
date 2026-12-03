@@ -16,8 +16,7 @@ import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
-import com.violinsheet.feature.annotation.edit.EditTool
-import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.Tool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -87,7 +86,7 @@ class SymbolPlacingTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         return vm
     }
 
@@ -231,7 +230,7 @@ class SymbolPlacingTest {
     @Test fun theLassoToolStillCatchesTheSelectedSymbolWithinReach() = runTest {
         val vm = editing()
         vm.tap(Offset(50f, 60f))
-        vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Lasso))
+        vm.pickTool(Tool.Lasso)
         val near = Offset(50f + halfWidth + 1f, 60f)
         assertFalse(vm.down(near), "no loop: it selects the Symbol")
         vm.edit.penUp(near, moved = false, cancelled = false)

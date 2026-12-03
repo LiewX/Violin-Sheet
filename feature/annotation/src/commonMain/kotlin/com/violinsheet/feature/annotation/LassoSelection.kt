@@ -15,7 +15,7 @@ import com.violinsheet.core.ink.move
 import com.violinsheet.core.ink.pastePlacement
 import com.violinsheet.core.ink.resize
 import com.violinsheet.core.ink.rotate
-import com.violinsheet.core.ink.strokeAt
+import com.violinsheet.core.ink.strokesAt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +29,7 @@ internal class LassoSelection(
     private val strokes: MutableStateFlow<List<InkStroke>>,
     private val history: UndoStack,
     private val tools: StateFlow<InkTools>,
+    private val reselects: () -> Boolean,
     /** Saves [add] in place of the strokes with the ids [removeIds]. */
     private val save: (removeIds: List<Long>, add: List<InkStroke>) -> Unit,
     /** The command that deletes [strokes] and, undone, selects them again in [frame] (reselect). */
@@ -37,11 +38,14 @@ internal class LassoSelection(
     private val newStrokeId: () -> Long,
     /** Ids of strokes made here, which memory wins for over a database load in flight. */
     private val drawnHere: MutableSet<Long>,
+    private val cycle: TapCycle,
 ) : LassoInput {
     private val _selection = MutableStateFlow<Selection?>(null)
     val selection: StateFlow<Selection?> = _selection.asStateFlow()
 
     private var drag: Drag? = null
+
+    private var tapPending = false
 
     /** A drag on the selection is in progress: it is not in the history yet. */
     val dragging: Boolean get() = drag != null
@@ -93,11 +97,25 @@ internal class LassoSelection(
         history.perform(PasteStrokes(pasted, copy.frame.transformed(transform), copy.takeIf { onSource }))
     }
 
-    override fun lassoDone(pageIndex: Int, pagePoints: List<Offset>) =
+    override fun lassoDone(pageIndex: Int, pagePoints: List<Offset>) {
+        cycle.reset()
         select(pageIndex, lassoSelects(strokes.value, pageIndex, pagePoints, tools.value.includePartlyEnclosed))
+    }
 
-    override fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float) =
-        select(pageIndex, listOfNotNull(strokeAt(strokes.value, pageIndex, pagePoint, slop)))
+    override fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float, near: Float) {
+        if (!tapPending) return
+        tapPending = false
+        val selected = _selection.value?.ids.orEmpty()
+        if (selected.size > 1) return
+        val stack = strokesAt(strokes.value, pageIndex, pagePoint, slop).map { TapItem(TapItem.Kind.Ink, it) }
+        val pick = cycle.next(pageIndex, pagePoint, near, stack) ?: return
+        if (selected.singleOrNull() != pick.id) select(pageIndex, listOf(pick.id))
+    }
+
+    override fun penDownOutside() {
+        clearKeepingCycle()
+        tapPending = true
+    }
 
     /** Selects the strokes [ids] on Page [pageIndex], framed by their ink box; clears the selection if none is there. */
     fun select(pageIndex: Int, ids: Collection<Long>) {
@@ -113,6 +131,7 @@ internal class LassoSelection(
         val picked = strokes.value.filter { it.id in ids }
         if (picked.isEmpty()) return
         drag = Drag(kind, pagePoint, Rect(Offset.Zero, pageSize), picked, inkBounds(picked), selection.frame)
+        tapPending = true
     }
 
     override fun dragTo(pagePoint: Offset) {
@@ -132,7 +151,9 @@ internal class LassoSelection(
         this.drag = null
         val transform = _selection.value?.preview
         _selection.update { it?.copy(preview = null) }
-        if (cancelled || transform == null || transform.isIdentity) return
+        if (cancelled || transform == null) return
+        cycle.reset()
+        if (transform.isIdentity) return
         history.perform(TransformStrokes(drag.strokes, drag.strokes.map(transform::apply), drag.frame, drag.frame.transformed(transform)))
     }
 
@@ -145,7 +166,13 @@ internal class LassoSelection(
     }
 
     override fun clearSelection() {
+        cycle.reset()
+        clearKeepingCycle()
+    }
+
+    fun clearKeepingCycle() {
         drag = null
+        tapPending = false
         _selection.value = null
     }
 
@@ -154,7 +181,8 @@ internal class LassoSelection(
      * only on a Page on screen: one out of sight would be deleted by the next Delete unseen.
      */
     fun reselect(pageIndex: Int, ids: List<Long>, frame: SelectionFrame) {
-        if (tools.value.chosen != ToolChoice.Lasso || pageIndex !in visiblePages) return
+        cycle.reset()
+        if (!reselects() || pageIndex !in visiblePages) return
         _selection.value = Selection(pageIndex, ids, frame, null)
     }
 

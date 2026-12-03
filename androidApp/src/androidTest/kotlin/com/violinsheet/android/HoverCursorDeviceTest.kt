@@ -113,7 +113,7 @@ class HoverCursorDeviceTest {
             val lassoErase = measure("4b lasso + button", baseLasso, shot("4b-lasso-button"), tipX, y)
             hover(x, y, exit = true)
 
-            device.findObject(By.desc("Edit mode")).click()
+            device.findObject(By.desc("Symbol")).click()
             device.waitForIdle()
             val baseEdit = shot("base-edit")
             hover(x, y)
@@ -129,8 +129,6 @@ class HoverCursorDeviceTest {
             assertEquals("edit mode shows a circle", 0, edit.second)
         } finally {
             // Leave the tablet in Ink mode with the Pen, as it was.
-            device.findObject(By.desc("Ink mode"))?.click()
-            device.waitForIdle()
             device.findObject(By.desc("Pen"))?.click()
             device.waitForIdle()
             File(out, "results.txt").writeText(results.toString())

@@ -30,6 +30,7 @@ expect fun InkLayer(
     selectionColour: Color,
     onPenDown: (pageIndex: Int) -> Unit,
     penEnabled: Boolean = true,
+    frameHandles: Boolean = true,
     modifier: Modifier = Modifier,
 )
 
@@ -73,8 +74,9 @@ interface LassoInput {
     /** A lasso drawn through [pagePoints] on Page [pageIndex]: selects what it caught, or clears the selection. */
     fun lassoDone(pageIndex: Int, pagePoints: List<Offset>)
 
-    /** A pen tap at [pagePoint] on Page [pageIndex]: selects the stroke within [slop] (Page points) of it alone, or clears. */
-    fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float)
+    fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float, near: Float)
+
+    fun penDownOutside()
 
     /** Pen down on the selection at [pagePoint]; its Page is [pageSize] (Page points), the edge the drag stops at. */
     fun beginDrag(kind: DragKind, pagePoint: Offset, pageSize: Size)

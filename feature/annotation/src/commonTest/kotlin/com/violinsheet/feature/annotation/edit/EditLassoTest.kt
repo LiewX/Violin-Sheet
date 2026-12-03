@@ -13,6 +13,7 @@ import com.violinsheet.core.data.settings.SettingDao
 import com.violinsheet.core.data.settings.SettingValue
 import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.core.data.symbol.SymbolRepository
+import com.violinsheet.feature.annotation.Tool
 import com.violinsheet.feature.annotation.edit.symbol.NO_STAFF
 import com.violinsheet.feature.annotation.edit.symbol.noScales
 import com.violinsheet.core.ink.FrameHit
@@ -93,7 +94,7 @@ class EditLassoTest {
         val vm = ViewModelProvider.create(ViewModelStore(), factory)[AnnotationViewModel::class]
         settle()
         vm.onVisiblePages(mapOf(0 to pageSize, 1 to pageSize))
-        vm.setMode(Mode.Edit)
+        vm.pickTool(Tool.Symbol)
         return vm
     }
 
@@ -114,7 +115,7 @@ class EditLassoTest {
         edit.penUp(from + delta, moved = true, cancelled = false)
     }
 
-    private fun AnnotationViewModel.tool(tool: EditTool) = setEditTools(editTools.value.copy(chosen = tool))
+    private fun AnnotationViewModel.tool(tool: EditTool) = pickTool(Tool.valueOf(tool.name))
 
     private fun AnnotationViewModel.selectedIds() = editSelection.value?.ids
 
@@ -412,7 +413,7 @@ class EditLassoTest {
             assertFalse(vm.down(Offset(150f, 150f)), "$tool")
         }
         vm.tool(EditTool.Lasso)
-        vm.setMode(Mode.Ink)
+        vm.pickTool(Tool.Pen)
         assertFalse(vm.down(Offset(150f, 150f)), "not in Ink mode")
     }
 }

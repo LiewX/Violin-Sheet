@@ -47,7 +47,7 @@ class EditSideButtonDeviceTest {
         )
         device.wait(Until.findObject(By.text(sheet)), 5_000)?.click() ?: error("Sheet \"$sheet\" not in the list")
         assertNotNull(device.wait(Until.findObject(By.descStartsWith("Page 1 of")), 5_000))
-        tapDesc("Edit mode")
+        tapDesc("Symbol")
         val from = arg("fromX") to arg("fromY")
         val to = arg("toX") to arg("toY")
         when (val gesture = args.getString("gesture")) {

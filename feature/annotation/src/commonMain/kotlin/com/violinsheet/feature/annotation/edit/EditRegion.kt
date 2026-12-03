@@ -5,11 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,7 +16,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -28,32 +25,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.violinsheet.feature.annotation.CHOICE_SIZE
 import com.violinsheet.feature.annotation.Choice
-import com.violinsheet.feature.annotation.CoverIcon
 import com.violinsheet.feature.annotation.CaretIcon
 import com.violinsheet.feature.annotation.DISABLED_ALPHA
 import com.violinsheet.feature.annotation.DeleteIcon
-import com.violinsheet.feature.annotation.EraserIcon
-import com.violinsheet.feature.annotation.LassoIcon
 import com.violinsheet.feature.annotation.ColourDot
 import com.violinsheet.feature.annotation.Panel
-import com.violinsheet.feature.annotation.PaletteScroller
-import com.violinsheet.feature.annotation.SYMBOL_COLOURS
-import com.violinsheet.feature.annotation.colourName
 import com.violinsheet.feature.annotation.SWATCH_GAP
-import com.violinsheet.feature.annotation.SlotFrame
 import com.violinsheet.feature.annotation.ToolPanelState
-import com.violinsheet.feature.annotation.ToolSlot
 import com.violinsheet.feature.annotation.ToolbarDivider
 import com.violinsheet.feature.annotation.edit.symbol.HairpinIcon
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGlyph
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroup
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroupIcon
 import com.violinsheet.feature.annotation.edit.symbol.SymbolKind
-import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
 import com.violinsheet.feature.annotation.edit.symbol.SymbolShape
 import com.violinsheet.feature.annotation.edit.symbol.SlurIcon
 import com.violinsheet.feature.annotation.edit.symbol.rememberSymbolFont
@@ -64,71 +51,18 @@ private const val MOST_SYMBOLS = 8
 private val SYMBOLS_WIDTH = CHOICE_SIZE * MOST_SYMBOLS + SWATCH_GAP * (MOST_SYMBOLS - 1)
 private val GROUP_SWITCH_WIDTH = 50.dp
 
-/**
- * Edit mode's region of the bar: the tool switch (Symbol, Lasso, Eraser, Cover), then the
- * chosen tool's slot. The Symbol slot holds the group switch, the group's Symbols as printed icons, and the colour
- * swatch (opens the Symbol palette panel) and scale button (greyed out until #15); no Delete (Decision 2). The Lasso
- * slot holds Delete, enabled with a [hasSelection], then the Symbol palette's swatches (greyed out unless it
- * [hasSymbol]; [ringed] is the selection's common colour) that recolour it; the Eraser slot a hint.
- */
 @Composable
-internal fun RowScope.EditRegion(
-    tools: EditTools,
-    onTools: (EditTools) -> Unit,
-    hasSelection: Boolean,
-    hasSymbol: Boolean,
-    onDelete: () -> Unit,
-    panel: ToolPanelState,
-    colours: SymbolPalette,
-    ringed: Int?,
-    onRecolour: (Int) -> Unit,
-) {
-    // Switching tool closes the panel (outside the slot, which must hold no effects).
-    LaunchedEffect(tools.chosen) { panel.close() }
-    val font = rememberSymbolFont()
-    EditTool.entries.forEach { tool ->
-        Choice(tools.chosen == tool, tool.name, { onTools(tools.copy(chosen = tool)) }) {
-            when (tool) {
-                EditTool.Symbol -> SymbolGlyph(SymbolKind.Fingering1.codepoint, SymbolKind.Fingering1.box, font)
-                EditTool.Lasso -> Icon(LassoIcon, contentDescription = null)
-                EditTool.Eraser -> Icon(EraserIcon, contentDescription = null)
-                EditTool.Cover -> Icon(CoverIcon, contentDescription = null)
-            }
-        }
+internal fun CoverSlot(hasSelection: Boolean, onDelete: () -> Unit) {
+    IconButton(onClick = onDelete, enabled = hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {
+        Icon(DeleteIcon, contentDescription = "Delete Cover")
     }
     ToolbarDivider()
-    SlotFrame {
-        ToolSlot(EditTool.entries, tools.chosen) { tool ->
-            when (tool) {
-                EditTool.Symbol -> SymbolSlot(tools, onTools, panel, font, colours.current)
-                EditTool.Lasso -> {
-                    IconButton(onClick = onDelete, enabled = hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {
-                        Icon(DeleteIcon, contentDescription = "Delete selection")
-                    }
-                    ToolbarDivider()
-                    PaletteScroller(rememberScrollState()) {
-                        colours.palette.forEach { colour ->
-                            Choice(colour == ringed, "Recolour ${colourName(colour, SYMBOL_COLOURS)}", { onRecolour(colour) }, enabled = hasSymbol) {
-                                ColourDot(colour)
-                            }
-                        }
-                    }
-                }
-                EditTool.Eraser -> Text("Touch a Symbol to remove it", style = MaterialTheme.typography.bodyMedium)
-                EditTool.Cover -> {
-                    IconButton(onClick = onDelete, enabled = hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {
-                        Icon(DeleteIcon, contentDescription = "Delete Cover")
-                    }
-                    ToolbarDivider()
-                    Text("Drag over a printed marking", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-    }
+    Text("Drag over a printed marking", style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
-private fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: ToolPanelState, font: FontFamily, symbolColour: Int) {
+internal fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: ToolPanelState, symbolColour: Int) {
+    val font = rememberSymbolFont()
     Row(
         Modifier.width(GROUP_SWITCH_WIDTH).height(36.dp)
             .clip(RoundedCornerShape(18.dp))
