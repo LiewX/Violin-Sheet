@@ -53,6 +53,8 @@ class AnnotationViewModel(
     val strokes: StateFlow<List<InkStroke>> = _strokes.asStateFlow()
 
     private val history = UndoStack()
+
+    /** Whether the history has a step to undo. The toolbar's Undo is also enabled while a slur's or hairpin's first tap waits ([slurStart]). */
     val canUndo: StateFlow<Boolean> = history.canUndo
     val canRedo: StateFlow<Boolean> = history.canRedo
 
@@ -232,8 +234,10 @@ class AnnotationViewModel(
     // selection; a lasso action's command selects its strokes again (reselect).
     fun undo() {
         if (gestureRunning) return
+        // After a slur's or hairpin's first tap, Undo only cancels that tap (clearSelection drops it).
+        val cancelsFirstTap = editState.slurStart.value != null
         clearSelection()
-        history.undo()
+        if (!cancelsFirstTap) history.undo()
     }
 
     fun redo() {

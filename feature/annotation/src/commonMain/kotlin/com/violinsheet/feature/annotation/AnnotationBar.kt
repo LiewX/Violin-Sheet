@@ -53,7 +53,11 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState) {
     val tools by viewModel.tools.collectAsState()
     val editTools by viewModel.editTools.collectAsState()
     val saveFailed by viewModel.saveFailed.collectAsState()
-    val canUndo by viewModel.canUndo.collectAsState()
+    val undoSteps by viewModel.canUndo.collectAsState()
+    // Undo also cancels a slur's or hairpin's first tap (SPECS, Edit mode → Placing).
+    val firstTapWaits by remember(viewModel) { viewModel.slurStart.map { it != null }.distinctUntilChanged() }
+        .collectAsState(initial = false)
+    val canUndo = undoSteps || firstTapWaits
     val canRedo by viewModel.canRedo.collectAsState()
     // Only whether there is a selection, so the bar doesn't recompose on every drag event.
     val hasSelection by remember(viewModel) { viewModel.selection.map { it != null }.distinctUntilChanged() }

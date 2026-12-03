@@ -153,6 +153,24 @@ class SymbolHairpinTest {
         near(70f, HairpinShape.of(h, STANDARD_STAFF_SPACE).tip.x, "tip")
     }
 
+    @Test fun undoAfterAFirstTapCancelsOnlyThatTapWithTheLastHairpinStillSelected() = runTest {
+        val vm = editing()
+        vm.drag(Offset(40f, 100f), Offset(70f, 105f))
+        settle()
+        assertNotNull(vm.symbolSelection.value)
+        vm.tap(Offset(40f, 200f))
+        settle()
+        assertNotNull(vm.slurStart.value)
+        vm.undo()
+        settle()
+        assertNull(vm.slurStart.value, "the first tap is cancelled")
+        assertEquals(1, vm.symbols.value.size, "the hairpin placed before it stays")
+        assertEquals(1, symbolDao.rows.size)
+        vm.undo()
+        settle()
+        assertTrue(vm.symbols.value.isEmpty(), "the next Undo undoes the hairpin")
+    }
+
     @Test fun aShortDragIsOneStaffSpaceLongAndATinyOneIsATap() = runTest {
         val vm = editing()
         vm.drag(Offset(40f, 100f), Offset(43f, 100f))

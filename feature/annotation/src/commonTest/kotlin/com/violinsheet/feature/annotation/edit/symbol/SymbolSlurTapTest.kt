@@ -110,6 +110,25 @@ class SymbolSlurTapTest {
 
     // Two taps
 
+    @Test fun undoAfterAFirstTapCancelsOnlyThatTap() = runTest {
+        val vm = editing()
+        vm.tap(Offset(40f, 100f))
+        vm.tap(Offset(90f, 100f))
+        vm.clearSelection()
+        vm.tap(Offset(40f, 200f))
+        settle()
+        assertNotNull(vm.slurStart.value)
+        vm.undo()
+        settle()
+        assertNull(vm.slurStart.value, "the first tap is cancelled")
+        assertEquals(1, vm.symbols.value.size, "the slur placed before it stays")
+        assertEquals(1, symbolDao.rows.size)
+        assertTrue(vm.canUndo.value)
+        vm.undo()
+        settle()
+        assertTrue(vm.symbols.value.isEmpty(), "the next Undo undoes the slur")
+    }
+
     @Test fun aFirstTapLeavesAPendingStartNotSavedNotUndoable() = runTest {
         val vm = editing()
         vm.tap(Offset(40f, 100f))
@@ -121,7 +140,10 @@ class SymbolSlurTapTest {
         assertTrue(vm.symbols.value.isEmpty())
         assertTrue(symbolDao.rows.isEmpty())
         assertNull(vm.symbolPlacing.value)
-        assertFalse(vm.canUndo.value)
+        assertFalse(vm.canUndo.value, "no undo step (the toolbar enables Undo from slurStart)")
+        vm.undo()
+        settle()
+        assertNull(vm.slurStart.value, "Undo cancels the first tap")
     }
 
     @Test fun aSecondTapPlacesTheSlurSelectedAsOneUndoStep() = runTest {
