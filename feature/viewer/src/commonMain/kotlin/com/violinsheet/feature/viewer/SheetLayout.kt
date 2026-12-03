@@ -35,6 +35,10 @@ private const val FLICK_MAX_MILLIS = 400L
 /** Whether a touch that lasted [durationMillis] (down to lift) is a deliberate tap, not a resting hand. */
 internal fun isQuickTap(durationMillis: Long): Boolean = durationMillis <= TAP_MAX_MILLIS
 
+/** The part of [viewport] a Page is fitted in: all but the bottom [reserve] pixels, which the toolbar covers. */
+internal fun fitArea(viewport: Size, reserve: Float): Size =
+    Size(viewport.width, (viewport.height - reserve).coerceAtLeast(1f))
+
 /**
  * Rects for [pages] (sizes in PDF points) laid out side by side at one scale, as large as fits in [viewport],
  * centred.

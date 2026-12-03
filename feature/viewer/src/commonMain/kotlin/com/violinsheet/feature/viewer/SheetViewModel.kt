@@ -83,14 +83,17 @@ class SheetViewModel(
         }.await()
     }
 
-    /** Renders the Pages one turn forward and back from [index], so either turn shows them at once. */
-    fun preRenderAround(index: Int, spread: Boolean, viewport: Size) {
+    /**
+     * Renders the Pages one turn forward and back from [index], so either turn shows them at once. [fitArea] is the
+     * area the screen fits Pages in (the render cache is keyed on pixel size, so it must match).
+     */
+    fun preRenderAround(index: Int, spread: Boolean, fitArea: Size) {
         val sizes = pageSizes.value ?: return
         for (direction in listOf(1, -1)) {
             val start = turnedPage(index, direction, step(spread), spread, pageCount)
             if (start == index) continue
             val shown = shownPages(start, spread, pageCount)
-            pageRects(viewport, shown.map { sizes[it] }).forEachIndexed { slot, rect ->
+            pageRects(fitArea, shown.map { sizes[it] }).forEachIndexed { slot, rect ->
                 // A Page that fails here is reported when it is turned to; a pre-render must not crash the app.
                 viewModelScope.launch { runCatching { renderPage(shown[slot], rect.pixelSize()) } }
             }

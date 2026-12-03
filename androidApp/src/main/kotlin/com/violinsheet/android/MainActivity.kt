@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
         val app = application as ViolinSheetApp
         setContent {
             val nav = rememberNavController()
+            // The bar's measured height, kept across Sheets (null until the first is measured): the Pages wait for it.
+            var barHeight by remember { mutableStateOf<Int?>(null) }
             MaterialTheme {
               Box(Modifier.fillMaxSize()) {
                 NavHost(nav, startDestination = "sheets") {
@@ -84,7 +86,8 @@ class MainActivity : ComponentActivity() {
                         SheetScreen(
                             viewModel,
                             overlay = { placements -> AnnotationOverlay(annotations, placements) },
-                            toolbar = { AnnotationBar(annotations, panel) },
+                            toolbar = { AnnotationBar(annotations, panel) { barHeight = it } },
+                            toolbarHeight = barHeight,
                             // A middle tap with the panel open only closes it; the selection stays (SPECS: The panel).
                             onFingerTap = { atEdge -> if (atEdge || !panel.fingerTapped()) annotations.onFingerTap(atEdge) },
                             onFingerNavigate = { panel.fingerNavigated() },

@@ -45,6 +45,9 @@ import kotlin.math.roundToInt
 /** Neutral dark grey around the Page, not black, to reduce eye strain. The Page itself is never inverted. */
 private val Surround = Color(0xFF3A3A3A)
 
+/** The gap under the toolbar; the Page's fit area stops above it too. */
+private val TOOLBAR_BOTTOM_PADDING = 8.dp
+
 /** How long a zoom or pan must rest before the sharp render of what is on screen starts. */
 private const val SETTLE_MILLIS = 150L
 
@@ -52,14 +55,17 @@ private const val SETTLE_MILLIS = 150L
  * Reads one Sheet: one Page in portrait, two side by side in landscape, with pinch zoom. [overlay] draws Annotations
  * over the Pages, given where each shown Page is on screen; [toolbar] sits at the bottom edge. [onFingerTap] hears
  * each one-finger tap on the Sheet that isn't a palm, `atEdge` true for a Page-turn edge tap (told before it turns).
- * [onFingerNavigate] hears each finger gesture, not a palm, that turns the Page (edge tap or flick) or first pinches
- * past the threshold, before it does; the app closes the panel above the toolbar on it and on [onFingerTap].
+ * [toolbarHeight] (pixels, the bar only) keeps Pages at fit above the toolbar; null means a [toolbar] is supplied but
+ * not measured yet, so nothing is laid out or rendered (a blank first frame) until it is. [onFingerNavigate] hears
+ * each finger gesture, not a palm, that turns the Page (edge tap or flick) or first pinches past the threshold,
+ * before it does; the app closes the panel above the toolbar on it and on [onFingerTap].
  */
 @Composable
 fun SheetScreen(
     viewModel: SheetViewModel,
     overlay: @Composable (List<PagePlacement>) -> Unit = {},
     toolbar: @Composable () -> Unit = {},
+    toolbarHeight: Int? = 0,
     onFingerTap: (atEdge: Boolean) -> Unit = {},
     onFingerNavigate: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -75,17 +81,26 @@ fun SheetScreen(
         }
         val sizes = pageSizes ?: return@BoxWithConstraints
         val viewport = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        if (toolbarHeight == null) {
+            // Only the toolbar, so it can be measured; no Page is laid out or rendered at a size that would change.
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = TOOLBAR_BOTTOM_PADDING)) { toolbar() }
+            return@BoxWithConstraints
+        }
         val spread = viewport.width > viewport.height
         val shown = shownPages(index, spread, viewModel.pageCount)
-        val rects = remember(shown, viewport, sizes) { pageRects(viewport, shown.map { sizes[it] }) }
+        // Pages fit above the toolbar (its bar and bottom padding); zoomed content may still pass under it.
+        val reserve = if (toolbarHeight > 0) toolbarHeight + with(LocalDensity.current) { TOOLBAR_BOTTOM_PADDING.toPx() } else 0f
+        val area = fitArea(viewport, reserve)
+        val rects = remember(shown, area, sizes) { pageRects(area, shown.map { sizes[it] }) }
         val content = rects.reduce(Rect::union)
-        // Kept across turns (landing on the opposite side, see Zoom.afterTurn); a rotation starts at fit.
-        var zoom by remember(viewport) { mutableStateOf(Zoom()) }
+        // Kept across turns (landing on the opposite side, see Zoom.afterTurn); a rotation starts at fit. Also a
+        // change of the bar's height resets it, so the bar must keep its height in every mode (SPECS: Modes).
+        var zoom by remember(area) { mutableStateOf(Zoom()) }
         var gestureStart by remember { mutableStateOf(zoom) }
         val gestures = object : SheetGestureHandler {
             override val zoomed get() = zoom.isZoomed
             override val atLeftEdge get() = zoom.atLeftEdge(content)
-            override val atRightEdge get() = zoom.atRightEdge(viewport, content)
+            override val atRightEdge get() = zoom.atRightEdge(area, content)
 
             override fun beginGesture() {
                 gestureStart = zoom
@@ -96,11 +111,11 @@ fun SheetScreen(
             }
 
             override fun transform(centroid: Offset, pan: Offset, factor: Float) {
-                zoom = zoom.zoomedBy(factor, centroid, viewport, content).pannedBy(pan, viewport, content).first
+                zoom = zoom.zoomedBy(factor, centroid, area, content).pannedBy(pan, area, content).first
             }
 
             override fun pan(delta: Offset): Offset {
-                val (panned, overscroll) = zoom.pannedBy(delta, viewport, content)
+                val (panned, overscroll) = zoom.pannedBy(delta, area, content)
                 zoom = panned
                 return overscroll
             }
@@ -114,11 +129,11 @@ fun SheetScreen(
                 val next = shownPages(viewModel.pageIndex.value, spread, viewModel.pageCount)
                 if (next == shown) return
                 // Laid out here, now, so the first frame of the new Pages is already in place.
-                val nextRects = pageRects(viewport, next.map { sizes[it] })
+                val nextRects = pageRects(area, next.map { sizes[it] })
                 // Land on a Page that wasn't on screen: the first new one going forward, the last going back.
                 val fresh = next.indices.filter { next[it] !in shown }
                 val landing = nextRects[if (direction > 0) fresh.firstOrNull() ?: 0 else fresh.lastOrNull() ?: next.lastIndex]
-                zoom = zoom.afterTurn(direction, viewport, nextRects.reduce(Rect::union), landing)
+                zoom = zoom.afterTurn(direction, area, nextRects.reduce(Rect::union), landing)
             }
         }
         // Clipped, so zoomed content never draws over the status bar or the surround. No system pointer under a
@@ -153,9 +168,9 @@ fun SheetScreen(
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)) { toolbar() }
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = TOOLBAR_BOTTOM_PADDING)) { toolbar() }
         // After the shown Pages, so their renders are queued first.
-        LaunchedEffect(index, spread, viewport, advanceByOne) { viewModel.preRenderAround(index, spread, viewport) }
+        LaunchedEffect(index, spread, area, advanceByOne) { viewModel.preRenderAround(index, spread, area) }
     }
 }
 

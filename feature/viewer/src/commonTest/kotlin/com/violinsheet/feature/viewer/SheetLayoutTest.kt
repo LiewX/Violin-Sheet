@@ -122,4 +122,40 @@ class SheetLayoutTest {
         assertEquals(Offset.Zero, panned.offset)
         assertTrue(overscroll.x == 100f)
     }
+
+    @Test fun portraitPageFitsAboveTheToolbar() {
+        val fit = fitArea(Size(1000f, 1600f), 160f)
+        assertEquals(Size(1000f, 1440f), fit)
+        val (rect) = pageRects(fit, listOf(a4))
+        assertEquals(1000f, rect.width, 0.1f)
+        assertEquals(1415.2f, rect.height, 0.1f)
+        assertEquals(12.4f, rect.top, 0.1f)
+        assertTrue(rect.bottom <= 1440f)
+    }
+
+    @Test fun spreadFitsAboveTheToolbar() {
+        val (left, right) = pageRects(fitArea(Size(2400f, 1500f), 160f), listOf(a4, a4))
+        assertEquals(946.9f, left.width, 0.1f)
+        assertEquals(253.1f, left.left, 0.1f)
+        assertEquals(0f, left.top, 0.1f)
+        assertEquals(1340f, right.bottom, 0.1f)
+    }
+
+    @Test fun fitStaysCentredInTheFitAreaNotTheViewport() {
+        val area = fitArea(Size(1000f, 1600f), 160f)
+        val rect = pageRects(area, listOf(a4)).single()
+        assertEquals(0f, Zoom().clamped(area, rect).offset.y, 0.01f)
+        assertEquals(80f, Zoom().clamped(Size(1000f, 1600f), rect).offset.y, 0.1f) // the bug this guards
+    }
+
+    @Test fun zoomedPanStopsTheBottomAtTheFitAreaBottom() {
+        val area = fitArea(Size(1000f, 1600f), 160f)
+        val rect = pageRects(area, listOf(a4)).single()
+        val (panned) = Zoom(scale = 2f).pannedBy(Offset(0f, -100000f), area, rect)
+        assertEquals(area.height - rect.bottom * 2f, panned.offset.y, 0.1f)
+    }
+
+    @Test fun reserveNeverEmptiesTheFitArea() {
+        assertEquals(1f, fitArea(Size(1000f, 100f), 500f).height)
+    }
 }

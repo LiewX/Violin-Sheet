@@ -86,3 +86,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #17 | 2 | opus | gestures | 9 / 4 / 2 / 0 | 105 | 157 | | 1.50 | v6 | check-opening merged into check-place to stay under 120k; 100 tool calls, the eraser check reworked on the tablet (dp reach covers a short wedge) |
 | #17 | 3 | opus | gestures | 8 / 2 / 4 (2 reruns of part 2's) / 0 | 115 | 126 | 140 | 1.10 | v6 | session `cda32360`; fix round on the same implementer |
 | Q16 | 1 | opus | gestures | 3 / 2 / 1 / 0 | 53 | 96 | 108 | 1.81 | v6 | small fix after #17 (session `cda32360`); one-script fixes have a high fixed cost (reading the skill, calibration) |
+| #35 | 1 | sonnet | UI | 4 / 1 / 2 / 0 | 95 | | | | v6 | |

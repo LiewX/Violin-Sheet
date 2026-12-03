@@ -251,3 +251,5 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Select a short crescendo (just over the tap slop): both end dots are full size, apart, touching the inside of the frame; dragging either one moves that end smoothly with no jump.
 - [ ] While a short hairpin's end dot is dragged, the dot may trail the pen (moving at about half its speed) until the hairpin is longer than the frame's minimum side. The end itself follows the pen exactly; this is expected, not a bug.
 - [ ] Zoom in on a short hairpin until it is longer than the frame minimum: the dots sit back at its ends.
+- [ ] Zoom in on a Sheet and pan to the bottom: the Page's bottom strip can be brought above the toolbar; the middle may pass under it.
+- [ ] Open the Layers/tool panel: the Page does not shrink or move.

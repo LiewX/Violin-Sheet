@@ -26,9 +26,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.violinsheet.feature.annotation.edit.EditRegion
 import com.violinsheet.feature.annotation.edit.Mode
@@ -48,7 +50,7 @@ private val SCREEN_GUTTER = 16.dp
  * [panel] is shared with the screen, whose pen touches and finger taps or page turns close it (see ToolPanelState).
  */
 @Composable
-fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState) {
+fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHeight: (Int) -> Unit = {}) {
     val mode by viewModel.mode.collectAsState()
     val tools by viewModel.tools.collectAsState()
     val editTools by viewModel.editTools.collectAsState()
@@ -78,6 +80,7 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState) {
         UndoControls(canUndo, canRedo, viewModel::undo, viewModel::redo),
         panel,
         saveFailed,
+        onBarHeight = onBarHeight,
         panelContent = { open ->
             when (mode) {
                 Mode.Edit -> when (open) {
@@ -125,6 +128,7 @@ internal fun BarLayout(
     panel: ToolPanelState,
     saveFailed: Boolean,
     panelContent: @Composable (Panel) -> Unit,
+    onBarHeight: (Int) -> Unit = {},
     region: @Composable RowScope.() -> Unit,
 ) {
     Column(
@@ -134,7 +138,13 @@ internal fun BarLayout(
     ) {
         ToolPanel(panel, panelContent)
         if (saveFailed) Text("Last change not saved", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
-        Surface(shape = RoundedCornerShape(24.dp), tonalElevation = 3.dp, shadowElevation = 3.dp) {
+        // Only the bar is measured (not the panel or warning above it), so the Page fits above the bar alone.
+        Surface(
+            modifier = Modifier.onSizeChanged { onBarHeight(it.height) }.semantics { contentDescription = "Toolbar" },
+            shape = RoundedCornerShape(24.dp),
+            tonalElevation = 3.dp,
+            shadowElevation = 3.dp,
+        ) {
             Row(
                 Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
