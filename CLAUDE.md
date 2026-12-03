@@ -13,7 +13,7 @@ Cross-platform violin sheet music app. V1.0 ships on **Samsung Galaxy Tab S9+ (A
 
 ## Working Style
 
-- **The main session** (the orchestrator) loads the `orchestrate` skill at session start, before any issue work, grilling or cleanup. It holds the working style, the issue loop, progress tracking and the cleanup with its token review.
+- **The main session** (the orchestrator) loads the `orchestrate` skill at session start, before any issue work, grilling or cleanup. It holds the working style, the issue loop and progress tracking. The cleanup with its token review is the `cleanup` skill, run only when the user asks.
 - **Subagents** follow their agent file (`.claude/agents/implementer.md`, `reviewer.md`) and the plan.
 - **For everyone:** don't implement Post-V1.0 or Nice-to-have features, even if asked in passing; don't commit unless you are the orchestrator.
 
@@ -74,7 +74,7 @@ This project has a knowledge graph at graphify-out/ with god nodes, community st
 
 Rules:
 - When graphify-out/graph.json exists, run `/graphify query "<question>"` before your first grep, search or source-file read for a codebase question. Read raw files only for lines the graph or an earlier read already located. Use `/graphify path "<A>" "<B>"` for relationships and `/graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- Search order: graphify always comes first. After it, use Grep for exact matches (symbol tracing, refactoring, regex) and `mgrep "<natural-language query>"` for intent search (code exploration, feature discovery, onboarding). This overrides the mgrep plugin's "replaces all built-in search tools" rule.
+- Search order: graphify always comes first. After it, use Grep.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - Only the orchestrator updates the graph, after each commit that changes code (`orchestrate` skill).
@@ -82,4 +82,4 @@ Rules:
 ## Agent skills
 
 - **Issue tracker:** GitHub Issues via `gh` (`docs/agents/issue-tracker.md`). **Triage labels**, including the `model:opus`/`model:sonnet` label each issue carries: `docs/agents/triage-labels.md`. **Domain docs:** `docs/agents/domain.md`. **Size estimates** (orchestrator only): `docs/agents/size-estimates.md`.
-- **Orchestration:** the `orchestrate` skill (main session); agent types in `.claude/agents/`; tablet checks in the `device-check` skill.
+- **Orchestration:** the `orchestrate` and `cleanup` skills (main session); agent types in `.claude/agents/`; tablet checks in the `device-check` skill.

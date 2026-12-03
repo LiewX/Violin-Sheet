@@ -3,7 +3,7 @@
 Usage: python -I scripts/agent-tokens.py [session-dir]
 With no argument it reads this project's most recently changed session under ~/.claude/projects/.
 First the main session's final context, then per subagent: its description, model, starting context (before any work), final context, tool output by tool
-(chars and ~tokens at 4 chars/token) and images read. Used at cleanup (orchestrate skill → Cleanup).
+(chars and ~tokens at 4 chars/token) and images read. Used at cleanup (`cleanup` skill).
 """
 import collections
 import json

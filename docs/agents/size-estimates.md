@@ -2,7 +2,7 @@
 
 How big each implementer run was against its plan's `## Size` estimate, so the size rule (orchestrate skill → Loop
 step 1 → Split by size too) is tuned on data. The orchestrator adds a part's row when it writes the plan (class,
-drivers, estimate, rule version) and fills the finals at the cleanup's token review from `scripts/agent-tokens.py` (or
+drivers, estimate, rule version) and fills the finals at the token review (`cleanup` skill) from `scripts/agent-tokens.py` (or
 writes "not measured"). Conclusions and proposed fixes go to `docs/workflow-ideas.md`; the numbers stay here.
 
 **Classes:** logic/storage, refactor, UI, gestures (and geometry), investigation (the part's main work is to find
