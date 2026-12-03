@@ -109,7 +109,7 @@ class SymbolSlurTest {
         near(100f, s.endY, "endY")
         // Only the direction is stored: +1, above.
         near(1f, s.bend, "bend")
-        assertEquals(s.id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(s.id, vm.editSelection.value?.ids?.single())
         val row = symbolDao.rows.single()
         assertEquals("slur", row.kind)
         near(80f, row.endX)
@@ -250,7 +250,7 @@ class SymbolSlurTest {
     @Test fun aSelectedSlurHasNoCornerResizeCornerZeroIsItsStartDot() = runTest {
         val vm = editing()
         vm.drag(Offset(40f, 100f), Offset(80f, 100f))
-        assertFalse(assertNotNull(vm.symbolSelection.value).resizable)
+        assertFalse(assertNotNull(vm.editSelection.value).resizable)
         vm.drag(Offset(40f, 100f), Offset(30f, 100f), hit = FrameHit.Corner(0))
         val s = vm.only()
         assertEquals(Offset(30f, 100f), Offset(s.x, s.y))
@@ -264,7 +264,7 @@ class SymbolSlurTest {
         vm.setEditTools(vm.editTools.value.copy(group = SymbolGroup.Fingering, kind = SymbolKind.Fingering1))
         vm.edit.penDown(0, Offset(40f, 100f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(40f, 100f), moved = false, cancelled = false)
-        assertTrue(assertNotNull(vm.symbolSelection.value).resizable)
+        assertTrue(assertNotNull(vm.editSelection.value).resizable)
     }
 
     @Test fun aSymbolScaleChangeThickensAndRaisesItAndKeepsTheEndpoints() = runTest {
@@ -272,12 +272,12 @@ class SymbolSlurTest {
         vm.setPageSpaces(mapOf(0 to 5f))
         vm.drag(Offset(40f, 100f), Offset(80f, 100f))
         val before = vm.only()
-        val thinHeight = assertNotNull(vm.symbolSelection.value).frame.halfSize.height
+        val thinHeight = assertNotNull(vm.editSelection.value).frame.halfSize.height
         vm.setPageSpaces(mapOf(0 to 10f))
         assertEquals(before, vm.only())
         // The frame is the arch height plus the middle thickness high. At 5 pt per space the 40 pt chord is 8 spaces:
         // 1.2782 sp = 6.3909 pt, thickness 1.1 pt; at 10 pt it is 4 spaces: 0.8477 sp = 8.4769 pt, thickness 2.2 pt.
-        near(thinHeight + (8.4769f - 6.3909f + 1.1f) / 2, assertNotNull(vm.symbolSelection.value).frame.halfSize.height, "half height")
+        near(thinHeight + (8.4769f - 6.3909f + 1.1f) / 2, assertNotNull(vm.editSelection.value).frame.halfSize.height, "half height")
     }
 
     @Test fun aSavedSlurLoadsWithItsEndpointsAndBend() = runTest {

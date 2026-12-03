@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
                         val annotations = viewModel {
                             AnnotationViewModel(
                                 sheetId, app.inkRepository, app.symbolRepository, app.settingsStore, app.eraserMemory,
-                                app.symbolScaleRepository, viewModel::detectStaffSpace,
+                                app.symbolScaleRepository, viewModel::detectStaffSpace, viewModel::samplePaper,
                             )
                         }
                         val panel = remember { ToolPanelState() }

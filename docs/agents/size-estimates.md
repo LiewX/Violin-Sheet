@@ -96,4 +96,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #18 | 5 | opus | gestures | 8 / 1 / 1 / 1 | 118 | 151 | | 1.28 | v6 | session `ddce08a7` |
 | #18 | 6 | opus | gestures | 8 / 1 / 2 / 0 | 128 | 148 | | 1.15 | v6 | over 120k on reads; close fix folded in rather than a ninth part |
 | #18 | 7 | opus | gestures | 6 / 1 / 1 / 0 | 94 | 111 | | 1.18 | v6 | session `ddce08a7` |
-| #18 | 8 | opus | gestures | 8 / 3 / 2 / 0 | 125 | 177 | | 1.42 | v6 | over 120k on reads; last part, Q24 fix and a file move folded in; 90 tool calls |
+| #18 | 8 | opus | gestures | 8 / 3 / 2 / 0 | 125 | 177 | 241 | 1.42 | v6 | over 120k on reads; last part, Q24 fix and a file move folded in; 90 tool calls; fix round fresh (4 should-fix, Q25, comments in 39 files, all check scripts) |

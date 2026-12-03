@@ -21,7 +21,9 @@ class EditLoopGestureTest {
         override fun eraseAt(pageIndex: Int, point: Offset, reach: Float) = Unit
         override fun eraserOffPage() = Unit
         override fun endErase(cancelled: Boolean) = Unit
+        val taps = mutableListOf<Triple<Int, Offset, Float>>()
         override fun loopDone(pageIndex: Int, loop: List<Offset>) { loops += pageIndex to loop }
+        override fun loopTapped(pageIndex: Int, point: Offset, reach: Float) { taps += Triple(pageIndex, point, reach) }
         override fun deleteSelection() = Unit
         override fun clearSelection() = Unit
     }
@@ -32,7 +34,7 @@ class EditLoopGestureTest {
         PagePlacement(1, Size(100f, 50f), scale = 2f, offset = Offset(200f, 0f)),
     )
     private val edit = Recorder()
-    private val loop = EditLoopGesture(edit, { pages }, stepPx = 4f, tapSlopPx = 8f)
+    private val loop = EditLoopGesture(edit, { pages }, stepPx = 4f, tapSlopPx = 8f, tapReachPx = 6f)
 
     @Test fun aLoopIsSentAtTheLiftInPagePointsWithTheLiftPoint() {
         loop.begin(0, Offset(20f, 20f))
@@ -54,12 +56,32 @@ class EditLoopGestureTest {
         assertEquals(2, loop.points.size)
     }
 
-    @Test fun aStillLiftSendsNothing() {
-        loop.begin(0, Offset(20f, 20f))
-        loop.to(Offset(26f, 20f))
-        loop.lift(listOf(Offset(27f, 21f)), cancelled = false)
+    @Test fun aStillLiftSendsATapAtTheDownPointWithTheReachInPagePoints() {
+        loop.begin(1, Offset(220f, 20f))
+        loop.to(Offset(226f, 20f))
+        loop.lift(listOf(Offset(227f, 21f)), cancelled = false)
         assertTrue(edit.loops.isEmpty())
+        assertEquals(listOf(Triple(1, Offset(10f, 10f), 3f)), edit.taps)
         assertNull(loop.pageIndex)
+    }
+
+    @Test fun aCancelledStillLiftSendsNoTap() {
+        loop.begin(0, Offset(20f, 20f))
+        loop.lift(listOf(Offset(21f, 20f)), cancelled = true)
+        assertTrue(edit.taps.isEmpty())
+    }
+
+    @Test fun aLoopSendsNoTap() {
+        loop.begin(0, Offset(20f, 20f))
+        loop.lift(listOf(Offset(60f, 60f)), cancelled = false)
+        assertTrue(edit.taps.isEmpty())
+    }
+
+    @Test fun aStillLiftOnAPageNoLongerPlacedSendsNoTap() {
+        loop.begin(1, Offset(220f, 20f))
+        pages = pages.take(1)
+        loop.lift(listOf(Offset(221f, 20f)), cancelled = false)
+        assertTrue(edit.taps.isEmpty())
     }
 
     @Test fun aLiftBeyondTheSlopIsALoopEvenWithoutMoves() {

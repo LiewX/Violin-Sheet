@@ -12,13 +12,14 @@ import com.violinsheet.core.ink.InkLayer
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.feature.annotation.edit.EditPenLayer
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.cover.CoverLayer
 import com.violinsheet.feature.annotation.edit.symbol.SymbolLayer
 import com.violinsheet.feature.annotation.edit.symbol.symbolSpace
 
 /**
- * The open Sheet's Annotations over the Pages at [placements], wired to its [viewModel], bottom to top: Symbols, Ink
- * (taking the pen only in Ink mode), and in Edit mode the Edit pen layer with the Symbol selection's frame. Tells the
- * ViewModel which Pages are shown.
+ * The open Sheet's Annotations over the Pages at [placements], wired to its [viewModel], bottom to top: Covers,
+ * Symbols, Ink (taking the pen only in Ink mode), and in Edit mode the Edit pen layer with the Symbol selection's
+ * frame. Tells the ViewModel which Pages are shown.
  */
 @Composable
 fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlacement>) {
@@ -27,7 +28,10 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     val tools by viewModel.tools.collectAsState()
     val selection by viewModel.selection.collectAsState()
     val symbols by viewModel.symbols.collectAsState()
-    val symbolSelection by viewModel.symbolSelection.collectAsState()
+    val covers by viewModel.covers.collectAsState()
+    val coverDrawing by viewModel.coverDrawing.collectAsState()
+    val fadedSymbols by viewModel.fadedSymbols.collectAsState()
+    val editSelection by viewModel.editSelection.collectAsState()
     val symbolPlacing by viewModel.symbolPlacing.collectAsState()
     val slurStart by viewModel.slurStart.collectAsState()
     val editTools by viewModel.editTools.collectAsState()
@@ -37,13 +41,14 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     val selectionColour = MaterialTheme.colorScheme.primary
     val shownPages = remember(placements) { placements.associate { it.pageIndex to it.pageSize } }
     LaunchedEffect(shownPages) { viewModel.onVisiblePages(shownPages) }
-    SymbolLayer(placements, symbols, symbolSelection, symbolPlacing, slurStart, space, Modifier.fillMaxSize())
+    CoverLayer(placements, covers, coverDrawing, editSelection, selectionColour, Modifier.fillMaxSize())
+    SymbolLayer(placements, symbols, editSelection, symbolPlacing, slurStart, space, fadedSymbols, Modifier.fillMaxSize())
     InkLayer(
         placements, strokes, tools.current, tools.eraser, viewModel::addStrokes, viewModel,
         selection, viewModel, selectionColour, viewModel::onPenDown,
         penEnabled = mode == Mode.Ink, modifier = Modifier.fillMaxSize(),
     )
     if (mode == Mode.Edit) {
-        EditPenLayer(placements, viewModel.edit, editTools.chosen, symbolSelection, selectionColour, Modifier.fillMaxSize())
+        EditPenLayer(placements, viewModel.edit, editTools.chosen, editSelection, selectionColour, Modifier.fillMaxSize())
     }
 }

@@ -64,13 +64,15 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
     // Only whether there is a selection, so the bar doesn't recompose on every drag event.
     val hasSelection by remember(viewModel) { viewModel.selection.map { it != null }.distinctUntilChanged() }
         .collectAsState(initial = false)
-    val hasSymbolSelection by remember(viewModel) { viewModel.symbolSelection.map { it != null }.distinctUntilChanged() }
+    val hasEditSelection by remember(viewModel) { viewModel.editSelection.map { it != null }.distinctUntilChanged() }
+        .collectAsState(initial = false)
+    val hasSelectedSymbol by remember(viewModel) { viewModel.editSelection.map { it?.ids?.isNotEmpty() == true }.distinctUntilChanged() }
         .collectAsState(initial = false)
     val canPaste by viewModel.canPaste.collectAsState()
     val symbolColour by viewModel.symbolColour.collectAsState()
     // The Lasso swatch to ring: the bar recomposes only when the ring changes (the combine reruns on every Symbol change, its output is deduped).
     val ringed by remember(viewModel) {
-        combine(viewModel.symbols, viewModel.symbolSelection.map { it?.ids }.distinctUntilChanged(), viewModel.symbolColour) { all, ids, colours ->
+        combine(viewModel.symbols, viewModel.editSelection.map { it?.ids }.distinctUntilChanged(), viewModel.symbolColour) { all, ids, colours ->
             ringedColour(all, ids, colours.palette)
         }.distinctUntilChanged()
     }.collectAsState(initial = null)
@@ -96,7 +98,8 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
             Mode.Edit -> EditRegion(
                 tools = editTools,
                 onTools = viewModel::setEditTools,
-                hasSelection = hasSymbolSelection,
+                hasSelection = hasEditSelection,
+                hasSymbol = hasSelectedSymbol,
                 onDelete = viewModel::deleteSelection,
                 panel = panel,
                 colours = symbolColour,

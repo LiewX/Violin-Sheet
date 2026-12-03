@@ -95,7 +95,7 @@ class SymbolSizingTest {
         edit.penUp(at, moved = false, cancelled = false)
     }
 
-    private fun AnnotationViewModel.frameHalf(): Size = assertNotNull(symbolSelection.value).frame.halfSize
+    private fun AnnotationViewModel.frameHalf(): Size = assertNotNull(editSelection.value).frame.halfSize
 
     private fun near(expected: Float, actual: Float) = assertTrue(abs(expected - actual) < 1e-3f, "expected $expected, got $actual")
 
@@ -125,11 +125,11 @@ class SymbolSizingTest {
         vm.tap(Offset(50f, 60f))
         vm.tap(Offset(100f, 60f))
         vm.edit.loopDone(0, listOf(Offset(0f, 0f), Offset(200f, 0f), Offset(200f, 200f), Offset(0f, 200f)))
-        assertEquals(2, vm.symbolSelection.value?.ids?.size)
+        assertEquals(2, vm.editSelection.value?.ids?.size)
         vm.setSheetScale(1.5f)
         // Two boxes of 0.468 × 1.016 spaces of 7.5 pt, 50 pt apart: half width (50 + 3.51) / 2, half height 3.81.
         near(Size(26.755f, 3.81f), vm.frameHalf())
-        near(75f, assertNotNull(vm.symbolSelection.value).frame.center.x)
+        near(75f, assertNotNull(vm.editSelection.value).frame.center.x)
         // The stored Symbols don't change: only the factor does.
         assertTrue(vm.symbols.value.all { it.scale == 1f })
     }
@@ -160,7 +160,7 @@ class SymbolSizingTest {
         // 3.3 pt below the centre: outside the 5 pt box (2.54 + reach 0.5), inside the 7 pt one (3.556).
         vm.tap(Offset(50f, 63.3f))
         assertEquals(1, vm.symbols.value.size)
-        assertEquals(vm.symbols.value.single().id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(vm.symbols.value.single().id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun theStandardBoxMissesTheSameTapAndPlacesAnother() = runTest {
@@ -192,10 +192,10 @@ class SymbolSizingTest {
         // A loop 1.5 × 3 pt around the centre holds the 5 pt box (1.17 × 2.54), not a 7 pt one (1.638 × 3.556).
         val loop = listOf(Offset(48.5f, 57f), Offset(51.5f, 57f), Offset(51.5f, 63f), Offset(48.5f, 63f))
         vm.edit.loopDone(0, loop)
-        assertNotNull(vm.symbolSelection.value)
+        assertNotNull(vm.editSelection.value)
         vm.setPageSpaces(mapOf(0 to 7f))
         vm.edit.loopDone(0, loop)
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
     }
 
     @Test fun placementKeepsTheScaledBoxInsideThePage() = runTest {

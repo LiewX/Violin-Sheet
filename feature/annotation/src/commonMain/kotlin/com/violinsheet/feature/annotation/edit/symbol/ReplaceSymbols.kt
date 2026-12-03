@@ -1,5 +1,6 @@
 package com.violinsheet.feature.annotation.edit.symbol
 
+import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.feature.annotation.Command
 
@@ -13,14 +14,16 @@ internal class ReplaceSymbols(
     private val before: List<Symbol>,
     private val after: List<Symbol>,
     private val editing: SymbolEditing,
+    private val beforeCovers: List<Cover> = emptyList(),
+    private val afterCovers: List<Cover> = emptyList(),
 ) : Command {
     override fun apply() {
-        editing.swap(before, after)
-        editing.reselect(after)
+        editing.swap(before, after, beforeCovers, afterCovers)
+        editing.reselect(after, afterCovers)
     }
 
     override fun revert() {
-        editing.swap(after, before)
-        editing.reselect(before)
+        editing.swap(after, before, afterCovers, beforeCovers)
+        editing.reselect(before, beforeCovers)
     }
 }

@@ -1,11 +1,13 @@
 package com.violinsheet.feature.annotation
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.violinsheet.core.data.ink.InkRepository
 import com.violinsheet.core.data.settings.SettingsStore
+import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.data.symbol.SymbolScaleRepository
@@ -15,21 +17,19 @@ import com.violinsheet.core.ink.Eraser
 import com.violinsheet.core.ink.InkStroke
 import com.violinsheet.core.ink.LassoInput
 import com.violinsheet.core.ink.Selection
-import com.violinsheet.core.ink.SelectionFrame
 import com.violinsheet.core.ink.strokeIds
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.cover.CoverDraft
 import com.violinsheet.feature.annotation.edit.symbol.PendingStart
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
-import com.violinsheet.feature.annotation.edit.symbol.SymbolSelection
+import com.violinsheet.feature.annotation.edit.EditSelection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
  * One open Sheet's Annotations, its undo history and the toolbar's current choices. Strokes are held in memory while
@@ -46,12 +46,10 @@ class AnnotationViewModel(
     scaleRepository: SymbolScaleRepository,
     /** Page `pageIndex`'s staff space in Page points, or null for no staff (see SymbolScales). */
     detectStaffSpace: suspend (pageIndex: Int, pageSize: Size) -> Float?,
+    samplePaper: suspend (pageIndex: Int, pageSize: Size, rect: Rect) -> Int = { _, _, _ -> 0xFFFFFFFF.toInt() },
     /** Gives the id of a placed Symbol, a pasted stroke, or a piece that can't keep its stroke's place (pieceIds). */
     private val newStrokeId: () -> Long = strokeIds::next,
 ) : ViewModel(), EraseInput, LassoInput {
-    private val _strokes = MutableStateFlow(emptyList<InkStroke>())
-    val strokes: StateFlow<List<InkStroke>> = _strokes.asStateFlow()
-
     private val history = UndoStack()
 
     /** Whether the history has a step to undo. The toolbar's Undo is also enabled while a slur's or hairpin's first tap waits ([slurStart]). */
@@ -68,28 +66,13 @@ class AnnotationViewModel(
     /** A change couldn't be saved: the screen shows it, but reopening the Sheet wouldn't. */
     val saveFailed: StateFlow<Boolean> = _saveFailed.asStateFlow()
 
-    /** Ids of strokes drawn while this Sheet is open: for those, memory wins over what the database load returns. */
-    private val drawnHere = HashSet<Long>()
-
-    private val lasso = LassoSelection(
-        _strokes, history, tools, { remove, add -> watch(ink.replace(sheetId, remove, add)) },
-        { strokes, frame -> swapStrokes(out = strokes, into = emptyList(), selectOnRevert = frame) },
-        newStrokeId, drawnHere,
-    )
-    val selection: StateFlow<Selection?> = lasso.selection
+    private val inkState = InkModeState(sheetId, ink, history, tools, newStrokeId, ::watch)
+    private val lasso = inkState.lasso
+    val strokes: StateFlow<List<InkStroke>> = inkState.strokes
+    val selection: StateFlow<Selection?> = inkState.selection
 
     /** Something has been copied, so Paste has something to do. */
-    val canPaste: StateFlow<Boolean> = lasso.canPaste
-
-    private val inkErasing = InkErasing(_strokes, newStrokeId, drawnHere) { out, into, places, cancelled ->
-        val command = swapStrokes(out, into, places)
-        if (cancelled) {
-            command.revertOnScreen()
-        } else {
-            command.save(out.mapTo(HashSet()) { it.id }, into)
-            history.record(command)
-        }
-    }
+    val canPaste: StateFlow<Boolean> = inkState.canPaste
 
     private val _mode = MutableStateFlow(Mode.Ink)
 
@@ -98,7 +81,7 @@ class AnnotationViewModel(
 
     private val editState = EditModeState(
         sheetId, symbolRepository, settings, history, mode, newStrokeId, viewModelScope, ::watch, scaleRepository,
-        detectStaffSpace,
+        detectStaffSpace, samplePaper,
     )
 
     /** Edit mode's toolbar choices, kept only while this Sheet is open. */
@@ -115,13 +98,19 @@ class AnnotationViewModel(
 
     /** The Symbols on screen, sorted by id (the last on top); Symbols of a kind this version doesn't know are left out. */
     val symbols: StateFlow<List<Symbol>> = editState.symbols
-    val symbolSelection: StateFlow<SymbolSelection?> = editState.symbolSelection
+    val editSelection: StateFlow<EditSelection?> = editState.editSelection
 
     /** The Symbol being placed (pen down, not lifted yet): drawn on top, not saved. */
     val symbolPlacing: StateFlow<Symbol?> = editState.symbolPlacing
 
     /** A slur's start after its first tap: drawn as a dot, not saved. */
     internal val slurStart: StateFlow<PendingStart?> = editState.slurStart
+
+    val covers: StateFlow<List<Cover>> = editState.covers
+
+    val coverDrawing: StateFlow<CoverDraft?> = editState.coverDrawing
+
+    val fadedSymbols: StateFlow<Set<Long>> = editState.fadedSymbols
 
     /** Edit mode's pen input: see [EditModeState.edit]. */
     val edit: EditInput = editState.edit
@@ -137,13 +126,7 @@ class AnnotationViewModel(
     internal fun saveSheetScale() = editState.saveSheetScale()
 
     init {
-        viewModelScope.launch {
-            // Strokes drawn before the saved ones load are kept, after them. One drawn here is left out of the load
-            // even if already saved: it may have been undone since the load read it.
-            val saved = ink.strokes(sheetId).filter { it.id !in drawnHere }
-            _strokes.update { drawn -> saved + drawn }
-            inkErasing.loaded(saved)
-        }
+        inkState.load(viewModelScope)
         editState.load()
     }
 
@@ -157,7 +140,7 @@ class AnnotationViewModel(
     fun setEditTools(tools: EditTools) = editState.setEditTools(tools)
 
     /** A pen gesture is in progress that is not in the history yet: undo, redo and paste wait for the lift. */
-    private val gestureRunning: Boolean get() = inkErasing.active || lasso.dragging || editState.busy
+    private val gestureRunning: Boolean get() = inkState.busy || editState.busy
 
     /** The toolbar now shows [tools]; with [save] off (a preset slider mid-drag) its app-wide changes wait for the release. */
     fun setTools(tools: InkTools, save: Boolean = true) {
@@ -221,14 +204,7 @@ class AnnotationViewModel(
     }
 
     /** One drawn stroke, as [parts]: one per Page it ran over (InkStroke.splitAtPages). One undo step takes them all. */
-    fun addStrokes(parts: List<InkStroke>) {
-        if (parts.isEmpty()) return
-        parts.mapTo(drawnHere) { it.id }
-        // A stroke finished (another pointer, or a lift lost) while an erase runs goes on top of the list the erase
-        // started from too, so the erase's places stay right.
-        inkErasing.drawn(parts)
-        history.perform(swapStrokes(out = emptyList(), into = parts))
-    }
+    fun addStrokes(parts: List<InkStroke>) = inkState.addStrokes(parts)
 
     // Undo and redo wait for the pen to lift: an erase or a drag in progress is not in the history yet. Each clears the
     // selection; a lasso action's command selects its strokes again (reselect).
@@ -249,27 +225,17 @@ class AnnotationViewModel(
     override fun beginErase(eraser: Eraser) {
         // The side button may erase selected strokes, which would leave the selection pointing at nothing.
         clearSelection()
-        inkErasing.begin(eraser)
+        inkState.beginErase(eraser)
     }
 
-    override fun eraseAt(pageIndex: Int, at: Offset) = inkErasing.eraseAt(pageIndex, at)
+    override fun eraseAt(pageIndex: Int, at: Offset) = inkState.eraseAt(pageIndex, at)
 
-    override fun eraserOffPage() = inkErasing.offPage()
+    override fun eraserOffPage() = inkState.eraserOffPage()
 
-    override fun endErase(cancelled: Boolean) = inkErasing.end(cancelled)
+    override fun endErase(cancelled: Boolean) = inkState.endErase(cancelled)
 
     /** Flags [saveFailed] if the queued write fails. The write itself runs on even after this ViewModel is gone. */
     private fun watch(write: Deferred<Unit>) {
         write.invokeOnCompletion { e -> if (e != null && e !is CancellationException) _saveFailed.value = true }
     }
-
-    private fun swapStrokes(
-        out: List<InkStroke>,
-        into: List<InkStroke>,
-        outPlaces: Places<InkStroke>? = null,
-        selectOnRevert: SelectionFrame? = null,
-    ): SwapStrokes = SwapStrokes(
-        _strokes, { ids, add -> watch(ink.replace(sheetId, ids.toList(), add)) }, { p, ids, f -> lasso.reselect(p, ids, f) },
-        out, into, outPlaces, selectOnRevert,
-    )
 }

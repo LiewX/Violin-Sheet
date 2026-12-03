@@ -110,9 +110,9 @@ class SymbolSideButtonTest {
         vm.tap(Offset(50f, 60f))
         vm.tap(Offset(100f, 60f))
         vm.tap(Offset(150f, 150f))
-        assertEquals(vm.symbols.value.last().id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(vm.symbols.value.last().id, vm.editSelection.value?.ids?.single())
         vm.edit.beginErase()
-        assertNull(vm.symbolSelection.value, "the selection ends at pen down")
+        assertNull(vm.editSelection.value, "the selection ends at pen down")
         vm.edit.eraseAt(0, Offset(40f, 60f), reach)
         vm.edit.eraseAt(0, Offset(110f, 60f), reach)
         vm.edit.endErase(cancelled = false)
@@ -133,7 +133,7 @@ class SymbolSideButtonTest {
         vm.buttonSwipe(40f, 60f)
         assertTrue(vm.symbols.value.isEmpty())
         vm.undo()
-        assertEquals(id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun theSideButtonErasesWithTheLassoTool() = runTest {
@@ -141,11 +141,11 @@ class SymbolSideButtonTest {
         vm.tap(Offset(50f, 60f))
         vm.tool(EditTool.Lasso)
         vm.tap(Offset(50f, 60f))
-        assertEquals(vm.symbols.value.single().id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(vm.symbols.value.single().id, vm.editSelection.value?.ids?.single())
         vm.buttonSwipe(40f, 60f)
         settle()
         assertTrue(vm.symbols.value.isEmpty())
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         assertTrue(symbolDao.rows.isEmpty())
     }
 

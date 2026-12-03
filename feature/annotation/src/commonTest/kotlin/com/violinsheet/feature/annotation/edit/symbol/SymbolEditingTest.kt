@@ -121,7 +121,7 @@ class SymbolEditingTest {
 
     private fun AnnotationViewModel.only(): Symbol = symbols.value.single()
 
-    private fun AnnotationViewModel.selectedId() = symbolSelection.value?.ids?.single()
+    private fun AnnotationViewModel.selectedId() = editSelection.value?.ids?.single()
 
     private fun AnnotationViewModel.tool(tool: EditTool) = setEditTools(editTools.value.copy(chosen = tool))
 
@@ -229,7 +229,7 @@ class SymbolEditingTest {
         near(50f + halfWidth, s.x)
         near(60f + halfHeight, s.y)
         assertEquals(s.id, vm.selectedId())
-        near(2 * halfWidth, vm.symbolSelection.value!!.frame.halfSize.width)
+        near(2 * halfWidth, vm.editSelection.value!!.frame.halfSize.width)
     }
 
     @Test fun aResizeStopsAtThePageEdge() = runTest {
@@ -405,7 +405,7 @@ class SymbolEditingTest {
         vm.tap(Offset(50f, 60f))
         vm.drag(Offset(50f, 60f), Offset(90f, 90f), FrameHit.Inside, cancelled = true)
         assertEquals(Offset(50f, 60f), Offset(vm.only().x, vm.only().y))
-        assertNull(vm.symbolSelection.value!!.preview)
+        assertNull(vm.editSelection.value!!.preview)
         vm.undo()
         assertTrue(vm.symbols.value.isEmpty())
     }
@@ -623,7 +623,7 @@ class SymbolEditingTest {
         vm.group(SymbolGroup.Fingering, SymbolKind.Fingering3)
         assertEquals(fingering, vm.selectedId(), "another fingering kind")
         vm.group(SymbolGroup.Slur)
-        assertNull(vm.symbolSelection.value, "the Slur group")
+        assertNull(vm.editSelection.value, "the Slur group")
         vm.drag(Offset(40f, 150f), Offset(160f, 150f))
         val slur = vm.symbols.value.last().id
         assertEquals(slur, vm.selectedId())
@@ -643,7 +643,7 @@ class SymbolEditingTest {
         vm.tool(EditTool.Symbol)
         vm.group(SymbolGroup.Fingering)
         vm.undo()
-        assertNull(vm.symbolSelection.value, "Fingering chosen: no selection")
+        assertNull(vm.editSelection.value, "Fingering chosen: no selection")
         near(150f, vm.only().y)
         vm.redo()
         vm.group(SymbolGroup.Slur)

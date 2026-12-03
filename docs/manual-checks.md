@@ -253,3 +253,25 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Zoom in on a short hairpin until it is longer than the frame minimum: the dots sit back at its ends.
 - [ ] Zoom in on a Sheet and pan to the bottom: the Page's bottom strip can be brought above the toolbar; the middle may pass under it.
 - [ ] Open the Layers/tool panel: the Page does not shrink or move.
+
+## Covers (#18)
+
+- [ ] (#18 part 2) After the update, every Sheet opens with its Ink and Symbols as before.
+- [ ] #18 (part 4 on): a finger touching the Sheet while the pen drags a Cover neither drops the Cover nor turns the Page; the Cover is drawn at the lift.
+- [ ] #18 Cover tool: drag over a printed tie on a real scan: the dashed preview follows the pen, and at the lift the Cover blends into the paper (no visible box on off-white paper).
+- [ ] #18 A Symbol placed on a Cover shows on top of it; Ink drawn over a Cover shows on top.
+- [ ] #18 Cover tool toolbar: Cover button selectable; slot shows a greyed Delete and "Drag over a printed marking"; no button moves when switching tools.
+- [ ] Cover tool, drag over a Symbol: it shows faded while the rectangle touches it, comes back at full colour when you drag off, and is gone at the lift; one Undo brings it back and removes the Cover.
+- [ ] Draw a Cover under a slur's arch (not touching the curve): the slur stays.
+- [ ] Draw a Cover and press Back at once: reopening the Sheet shows the Cover, in the paper colour.
+- [ ] Cover tool: tap a Cover to select it, drag it with the pen; it follows the pen, stops at the Page edge, and the marking under its old place shows again.
+- [ ] Cover tool: with a Cover selected, Delete in the toolbar removes it; Undo brings it back selected.
+- [ ] Cover tool: select one Cover; drag each of its four corner handles: the rectangle follows the pen with free aspect, the opposite corner stays put, and the frame follows during the drag.
+- [ ] After a resize, the Cover's fill matches the paper around its new edges (re-sampled), and one Undo restores both its size and its colour.
+- [ ] A selection of two Covers (or a Cover and a Symbol, after part 8) shows no corner handles.
+- [ ] Edit Lasso: a still pen tap on a Cover selects it (handles shown); the swatches grey out; a tap on a fingering lying on a Cover selects the fingering, not the Cover.
+- [ ] Landscape spread: select a Cover touching Page 1's right edge; dragging its right-hand handle, which shows over Page 2, resizes it and draws nothing on Page 2.
+- [ ] A side-button swipe over a Cover with a fingering on it erases the fingering only.
+- [ ] Edit Lasso: start a loop on a Cover and circle it together with a fingering; both are selected. Start on a Cover and circle only the fingering beside it; only the fingering is selected.
+- [ ] On a cream or grey scan, draw a Cover over a marking; it blends with the paper. Close and reopen the Sheet and draw another; it doesn't flash white.
+- [ ] Draw a Cover on a cream or grey scan (one of your Sheets): it blends with the paper; then undo it.

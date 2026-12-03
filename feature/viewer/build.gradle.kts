@@ -16,5 +16,8 @@ kotlin {
             implementation(libs.material.icons.core)
             implementation(libs.lifecycle.viewmodel.compose)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }

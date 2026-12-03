@@ -133,16 +133,16 @@ class SymbolPlacingTest {
         assertNull(vm.symbolPlacing.value)
         val s = vm.symbols.value.single()
         assertEquals(Offset(90f, 90f), Offset(s.x, s.y))
-        assertEquals(s.id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(s.id, vm.editSelection.value?.ids?.single())
         assertEquals(listOf(Triple(s.id, 90f, 90f)), symbolDao.rows.map { Triple(it.id, it.x, it.y) })
         assertEquals(1, symbolDao.writes)
         vm.undo()
         assertTrue(vm.symbols.value.isEmpty())
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         assertFalse(vm.canUndo.value)
         vm.redo()
         assertEquals(s, vm.symbols.value.single())
-        assertEquals(s.id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(s.id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun aDragPastThePageEdgeStopsThePlacementAtTheEdge() = runTest {
@@ -209,7 +209,7 @@ class SymbolPlacingTest {
         vm.edit.penUp(Offset(70f, 60f), moved = true, cancelled = false)
         val s = vm.symbols.value.single()
         assertEquals(70f, s.x)
-        assertEquals(s.id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(s.id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun aTapWithinReachOfTheSelectedSymbolButOutsideItsFramePlacesAnother() = runTest {
@@ -225,7 +225,7 @@ class SymbolPlacingTest {
         assertEquals(Offset(50f, 60f), Offset(vm.symbols.value.first().x, vm.symbols.value.first().y), "the first stays put")
         val second = vm.symbols.value.last()
         assertTrue(second.id != first.id)
-        assertEquals(second.id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(second.id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun theLassoToolStillCatchesTheSelectedSymbolWithinReach() = runTest {
@@ -244,9 +244,9 @@ class SymbolPlacingTest {
         val vm = editing()
         vm.tap(Offset(50f, 60f))
         vm.down(Offset(100f, 60f))
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         vm.edit.penUp(Offset(100f, 60f), moved = false, cancelled = false)
         assertEquals(2, vm.symbols.value.size)
-        assertEquals(vm.symbols.value.last().id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(vm.symbols.value.last().id, vm.editSelection.value?.ids?.single())
     }
 }

@@ -112,7 +112,7 @@ class SymbolHairpinTest {
 
     private fun AnnotationViewModel.hairpin(): Symbol = symbols.value.single { it.kind.startsWith("hairpin.") }
 
-    private fun AnnotationViewModel.selectedId(): Long? = symbolSelection.value?.ids?.single()
+    private fun AnnotationViewModel.selectedId(): Long? = editSelection.value?.ids?.single()
 
     private fun near(expected: Float, actual: Float?, what: String = "") =
         assertTrue(actual != null && abs(expected - actual) < 1e-3f, "$what expected $expected, got $actual")
@@ -131,7 +131,7 @@ class SymbolHairpinTest {
         assertEquals("hairpin.crescendo", row.kind)
         near(70f, row.endX)
         assertNull(row.bend)
-        val selection = assertNotNull(vm.symbolSelection.value)
+        val selection = assertNotNull(vm.editSelection.value)
         assertEquals(h.id, selection.ids.single())
         assertFalse(selection.resizable)
         vm.undo()
@@ -157,7 +157,7 @@ class SymbolHairpinTest {
         val vm = editing()
         vm.drag(Offset(40f, 100f), Offset(70f, 105f))
         settle()
-        assertNotNull(vm.symbolSelection.value)
+        assertNotNull(vm.editSelection.value)
         vm.tap(Offset(40f, 200f))
         settle()
         assertNotNull(vm.slurStart.value)
@@ -225,7 +225,7 @@ class SymbolHairpinTest {
         vm.edit.clearSelection()
         vm.choose(SymbolKind.HairpinCrescendo)
         vm.tap(Offset(110f, 95f))
-        assertNull(vm.symbolSelection.value, "4.21 pt from the lines, outside the wedge")
+        assertNull(vm.editSelection.value, "4.21 pt from the lines, outside the wedge")
         assertEquals(Offset(110f, 95f), vm.slurStart.value?.point)
     }
 
@@ -256,16 +256,16 @@ class SymbolHairpinTest {
         assertEquals(vm.hairpin().id, vm.selectedId())
         vm.edit.clearSelection()
         vm.edit.loopDone(0, rect(95f, 95f, 128f, 105f))
-        assertNull(vm.symbolSelection.value, "the open end outside")
+        assertNull(vm.editSelection.value, "the open end outside")
     }
 
     @Test fun theSymbolScaleWidensTheOpeningNotTheStoredEnds() = runTest {
         val vm = withCrescendo()
         vm.tap(Offset(125f, 100f))
-        near(2.7265f, assertNotNull(vm.symbolSelection.value).frame.halfSize.height, "at 100 %")
+        near(2.7265f, assertNotNull(vm.editSelection.value).frame.halfSize.height, "at 100 %")
         vm.setSheetScale(2f)
         settle()
-        near(4.2496f, assertNotNull(vm.symbolSelection.value).frame.halfSize.height, "at 200 %: (6.899 + 1.6) / 2")
+        near(4.2496f, assertNotNull(vm.editSelection.value).frame.halfSize.height, "at 200 %: (6.899 + 1.6) / 2")
         near(100f, vm.hairpin().x)
         near(130f, vm.hairpin().endX)
     }

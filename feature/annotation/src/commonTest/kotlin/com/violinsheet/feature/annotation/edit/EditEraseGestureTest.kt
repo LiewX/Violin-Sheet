@@ -19,6 +19,7 @@ class EditEraseGestureTest {
         override fun eraserOffPage() { calls += "off" }
         override fun endErase(cancelled: Boolean) { calls += "end $cancelled" }
         override fun loopDone(pageIndex: Int, loop: List<Offset>) = Unit
+        override fun loopTapped(pageIndex: Int, point: Offset, reach: Float) = Unit
         override fun deleteSelection() = Unit
         override fun clearSelection() = Unit
     }

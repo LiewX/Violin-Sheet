@@ -106,7 +106,7 @@ class FingerTapTest {
         vm.edit.penDown(0, Offset(50f, 60f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(50f, 60f), moved = false, cancelled = false)
         settle()
-        assertNotNull(vm.symbolSelection.value)
+        assertNotNull(vm.editSelection.value)
         return vm
     }
 
@@ -119,7 +119,7 @@ class FingerTapTest {
     @Test fun aTapClearsASymbolSelection() = runTest {
         val vm = symbolSelected()
         vm.onFingerTap()
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         assertEquals(1, vm.symbols.value.size, "only the selection ends; the Symbol stays")
     }
 
@@ -129,7 +129,7 @@ class FingerTapTest {
         assertEquals(listOf(2000L), ink.selection.value?.ids)
         val edit = symbolSelected()
         edit.onFingerTap(atEdge = true)
-        assertNotNull(edit.symbolSelection.value)
+        assertNotNull(edit.editSelection.value)
     }
 
     @Test fun aTurnThatKeepsTheSelectionsPageOnScreenKeepsTheSelection() = runTest {
@@ -139,21 +139,21 @@ class FingerTapTest {
         vm.edit.penDown(1, Offset(50f, 60f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(50f, 60f), moved = false, cancelled = false)
         settle()
-        assertEquals(1, vm.symbolSelection.value?.pageIndex)
+        assertEquals(1, vm.editSelection.value?.pageIndex)
         // A right-edge tap with advance-by-one: the tap, then the turn to Pages 1-2.
         vm.onFingerTap(atEdge = true)
         vm.onVisiblePages(mapOf(1 to pageSize, 2 to pageSize))
-        assertNotNull(vm.symbolSelection.value, "its Page is still shown")
+        assertNotNull(vm.editSelection.value, "its Page is still shown")
         vm.onFingerTap(atEdge = true)
         vm.onVisiblePages(mapOf(2 to pageSize, 3 to pageSize))
-        assertNull(vm.symbolSelection.value, "its Page left the screen")
+        assertNull(vm.editSelection.value, "its Page left the screen")
     }
 
     @Test fun aTapWithNoSelectionDoesNothing() = runTest {
         val vm = viewModel()
         vm.onFingerTap()
         assertNull(vm.selection.value)
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
     }
 
     @Test fun aTapDuringAnInkLassoDragKeepsTheDragAndSelection() = runTest {
@@ -169,16 +169,16 @@ class FingerTapTest {
 
     @Test fun aTapDuringASymbolDragKeepsTheDragAndSelection() = runTest {
         val vm = symbolSelected()
-        val id = vm.symbolSelection.value!!.ids.single()
+        val id = vm.editSelection.value!!.ids.single()
         vm.edit.penDown(0, Offset(50f, 60f), pageSize, reach, FrameHit.Inside)
         vm.edit.dragTo(Offset(80f, 90f))
         vm.onFingerTap()
-        assertEquals(id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(id, vm.editSelection.value?.ids?.single())
         vm.edit.penUp(Offset(80f, 90f), moved = true, cancelled = false)
         settle()
         val s = vm.symbols.value.single()
         assertEquals(Offset(80f, 90f), Offset(s.x, s.y))
-        assertEquals(id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun aTapDuringAPlacementKeepsIt() = runTest {
@@ -192,7 +192,7 @@ class FingerTapTest {
         settle()
         val s = vm.symbols.value.single()
         assertEquals(Offset(70f, 80f), Offset(s.x, s.y))
-        assertEquals(s.id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(s.id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun aTapDuringASymbolEraseLetsItFinish() = runTest {

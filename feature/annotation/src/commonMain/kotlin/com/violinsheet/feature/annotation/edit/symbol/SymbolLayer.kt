@@ -20,6 +20,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import com.violinsheet.core.data.symbol.Symbol
+import com.violinsheet.feature.annotation.edit.EditSelection
 import com.violinsheet.core.ink.PagePlacement
 
 /** The em each glyph is laid out at once (screen px); drawing scales it, so a zoom never lays it out again. */
@@ -27,6 +28,8 @@ private const val REFERENCE_EM = 100f
 
 /** SMuFL: the em is four staff spaces. */
 private const val SPACES_PER_EM = 4f
+
+private const val FADED_ALPHA = 0.3f
 
 /**
  * The [symbols] on the Pages at [placements], in their printed look (Bravura), each glyph box centred on the Symbol's
@@ -38,12 +41,13 @@ private const val SPACES_PER_EM = 4f
 internal fun SymbolLayer(
     placements: List<PagePlacement>,
     symbols: List<Symbol>,
-    selection: SymbolSelection?,
+    selection: EditSelection?,
     placing: Symbol?,
     /** A slur's start after its first tap, drawn as a dot on top. */
     pendingStart: PendingStart?,
     /** Each Page's Symbol scale; a new lookup (a changed scale) redraws. */
     space: SymbolSpace,
+    faded: Set<Long>,
     modifier: Modifier = Modifier,
 ) {
     val font = rememberSymbolFont()
@@ -61,14 +65,15 @@ internal fun SymbolLayer(
             val preview = selection?.takeIf { symbol.id in it.ids }?.preview
             // Drawn pushed inside its Page (#33): a slider-grown or legacy Symbol at the edge shows whole.
             val base = drawnOn(symbol, page.pageSize, space)
+            val colour = Color(symbol.colour).let { if (symbol.id in faded) it.copy(alpha = it.alpha * FADED_ALPHA) else it }
             if (kind.shape != SymbolShape.Glyph) {
                 val reshaped = selection?.reshaped?.takeIf { it.id == symbol.id }
                 val shown = reshaped ?: if (preview == null) base else transformed(base, preview)
                 val symbolSpace = space(symbol.pageIndex)
                 if (kind.shape == SymbolShape.Hairpin) {
-                    drawHairpin(HairpinShape.of(shown, symbolSpace), page, Color(symbol.colour), hairpinPath)
+                    drawHairpin(HairpinShape.of(shown, symbolSpace), page, colour,hairpinPath)
                 } else {
-                    drawSlur(SlurShape.of(shown, symbolSpace), page, Color(symbol.colour), slurPath)
+                    drawSlur(SlurShape.of(shown, symbolSpace), page, colour,slurPath)
                 }
                 continue
             }
@@ -85,7 +90,7 @@ internal fun SymbolLayer(
             val screen = page.toScreen(centre)
             translate(screen.x - boxCentre.x * k, screen.y - boxCentre.y * k) {
                 scale(k, k, pivot = Offset.Zero) {
-                    drawText(layout, color = Color(symbol.colour))
+                    drawText(layout, color = colour)
                 }
             }
         }

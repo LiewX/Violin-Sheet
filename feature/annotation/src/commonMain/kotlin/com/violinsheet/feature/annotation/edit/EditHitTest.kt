@@ -60,7 +60,7 @@ internal fun symbolCatch(
     gapPx: Float = 0f,
     ends: EndShape? = null,
 ): Catch = with(density) {
-    val symbolTool = tool == EditTool.Symbol
+    val symbolTool = tool == EditTool.Symbol || tool == EditTool.Cover
     val radius = (if (symbolTool) HANDLE_DRAWN_RADIUS else HANDLE_HIT_RADIUS).toPx()
     val margin = if (symbolTool) 0f else INSIDE_MARGIN.toPx()
     if (ends != null) {
@@ -126,6 +126,24 @@ internal fun EndShape.dotOn(
     return Offset(x, dot.y)
 }
 
+internal fun penDownTarget(
+    tool: EditTool,
+    selection: EditSelection?,
+    placements: List<PagePlacement>,
+    screenPoint: Offset,
+    density: Density,
+    minSidePx: Float,
+    gapPx: Float,
+): Pair<PagePlacement, FrameHit>? {
+    val selectedPage = selection?.let { s -> placements.firstOrNull { it.pageIndex == s.pageIndex } }
+    if (selection != null && selectedPage != null) {
+        val hit = symbolCatch(tool, selection.frame, selection.resizable, selectedPage, screenPoint, density, minSidePx, gapPx, selection.ends?.shape)
+            .asFrameHit()
+        if (hit != FrameHit.Outside) return selectedPage to hit
+    }
+    return placements.firstOrNull { it.holds(screenPoint) }?.let { it to FrameHit.Outside }
+}
+
 /** [this] as the pen layer hands it to the Edit input. */
 internal fun Catch.asFrameHit(): FrameHit = when (this) {
     is Catch.Handle -> FrameHit.Corner(corner)
@@ -136,7 +154,7 @@ internal fun Catch.asFrameHit(): FrameHit = when (this) {
 }
 
 /** Whether a pen down that misses the selection's catch (#32) skips the selected Symbols when it looks for one to select. */
-internal fun missSkipsSelected(tool: EditTool): Boolean = tool == EditTool.Symbol
+internal fun missSkipsSelected(tool: EditTool): Boolean = tool == EditTool.Symbol || tool == EditTool.Cover
 
 /** The gap, on screen, between the Symbols and their selection frame on every side (SPECS, Edit mode → Changing). */
 internal val EDIT_FRAME_GAP = 6.dp

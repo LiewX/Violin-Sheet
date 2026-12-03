@@ -1,12 +1,17 @@
 package com.violinsheet.core.data.symbol
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SymbolRepositoryTest {
     /** In-memory stand-in for the Room DAO, matching its queries (insert replaces, Sheet delete cascades). */
     private class FakeSymbolDao : SymbolDao {
@@ -25,11 +30,27 @@ class SymbolRepositoryTest {
         override suspend fun idsOnOtherSheets(ids: List<Long>, sheetId: Long) =
             rows.filter { it.id in ids && it.sheetId != sheetId }.map { it.id }
 
-        /** What the foreign key's ON DELETE CASCADE does when the Sheet row goes. */
+        val coverRows = mutableListOf<CoverRow>()
+        override suspend fun coversForSheet(sheetId: Long) = coverRows.filter { it.sheetId == sheetId }.sortedBy { it.id }
+        override suspend fun insertCovers(rows: List<CoverRow>) {
+            delay(10)
+            val ids = rows.map { it.id }.toSet()
+            coverRows.removeAll { it.id in ids }
+            coverRows += rows
+        }
+        override suspend fun deleteCovers(ids: List<Long>) {
+            coverRows.removeAll { it.id in ids }
+        }
+        override suspend fun coverIdsOnOtherSheets(ids: List<Long>, sheetId: Long) =
+            coverRows.filter { it.id in ids && it.sheetId != sheetId }.map { it.id }
+
         fun deleteSheet(sheetId: Long) {
             rows.removeAll { it.sheetId == sheetId }
+            coverRows.removeAll { it.sheetId == sheetId }
         }
     }
+
+    private fun cover(id: Long, left: Float = 10f) = Cover(id, pageIndex = 2, left, 20.5f, left + 40f, 32.25f, 0xFFF3EBD8.toInt())
 
     private val dao = FakeSymbolDao()
 
@@ -92,6 +113,42 @@ class SymbolRepositoryTest {
         assertEquals("from.a.later.version", repository.symbols(1).single().kind)
     }
 
+    @Test fun coverRoundTrips() = runTest {
+        val repository = repository()
+        repository.replace(1, emptyList(), emptyList(), addCovers = listOf(cover(4))).await()
+        assertEquals(listOf(cover(4)), repository.covers(1))
+        assertEquals(emptyList(), repository.symbols(1))
+    }
+
+    @Test fun aStepWithSymbolsAndCoversIsOneWriteReadBackTogether() = runTest {
+        val repository = repository()
+        repository.add(1, symbol(1))
+        repository.add(1, symbol(2))
+        repository.replace(1, emptyList(), emptyList(), addCovers = listOf(cover(3)))
+        repository.replace(1, listOf(1), emptyList(), removeCoverIds = listOf(3), addCovers = listOf(cover(3, left = 50f), cover(4)))
+        assertEquals(listOf(2L), repository.symbols(1).map { it.id })
+        assertEquals(listOf(cover(3, left = 50f), cover(4)), repository.covers(1))
+    }
+
+    @Test fun coverIdTakenByAnotherSheetFailsTheWholeStep() = runTest {
+        val repository = repository()
+        repository.replace(2, emptyList(), emptyList(), addCovers = listOf(cover(5))).await()
+        val write = repository.replace(1, emptyList(), listOf(symbol(6)), addCovers = listOf(cover(5, left = 90f)))
+        assertTrue(runCatching { write.await() }.isFailure)
+        assertEquals(listOf(cover(5)), repository.covers(2))
+        assertEquals(emptyList(), repository.symbols(1))
+        assertEquals(emptyList(), repository.covers(1))
+    }
+
+    @Test fun deletingTheSheetDeletesItsCovers() = runTest {
+        val repository = repository()
+        repository.replace(1, emptyList(), emptyList(), addCovers = listOf(cover(1)))
+        repository.replace(2, emptyList(), emptyList(), addCovers = listOf(cover(2))).await()
+        dao.deleteSheet(1)
+        assertEquals(emptyList(), repository.covers(1))
+        assertEquals(listOf(2L), repository.covers(2).map { it.id })
+    }
+
     @Test fun idTakenByAnotherSheetFailsInsteadOfReplacingIt() = runTest {
         val repository = repository()
         repository.add(2, symbol(5)).await()
@@ -99,5 +156,22 @@ class SymbolRepositoryTest {
         assertTrue(runCatching { write.await() }.isFailure)
         assertEquals(listOf("fingering.3"), repository.symbols(2).map { it.kind })
         assertEquals(emptyList(), repository.symbols(1))
+    }
+
+    @Test fun readsOfAHeldSheetWaitForEveryReleaseAndOtherSheetsDont() = runTest {
+        val repository = repository()
+        val releaseFirst = repository.holdReads(1)
+        val releaseSecond = repository.holdReads(1)
+        val symbols = async { repository.symbols(1) }
+        val covers = async { repository.covers(1) }
+        assertTrue(repository.symbols(2).isEmpty())
+        releaseFirst()
+        runCurrent()
+        assertFalse(symbols.isCompleted)
+        assertFalse(covers.isCompleted)
+        repository.replace(1, emptyList(), listOf(symbol(1)), emptyList(), listOf(cover(3)))
+        releaseSecond()
+        assertEquals(listOf(1L), symbols.await().map { it.id })
+        assertEquals(listOf(3L), covers.await().map { it.id })
     }
 }

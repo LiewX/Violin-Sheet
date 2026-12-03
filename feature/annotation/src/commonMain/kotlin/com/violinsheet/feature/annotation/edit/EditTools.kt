@@ -6,10 +6,7 @@ import com.violinsheet.feature.annotation.edit.symbol.SymbolKind
 /** What the pen does on the Page. A Sheet always opens in [Ink] (SPECS). */
 enum class Mode { Ink, Edit, Text }
 
-/**
- * Edit mode's tools. [Lasso] selects by a pen tap (one Symbol) or a loop (every Symbol wholly inside it). [Cover] is
- * shown but does nothing until #18.
- */
+/** Edit mode's tools. [Lasso] selects by a pen tap (one Symbol) or a loop (every Symbol wholly inside it). */
 enum class EditTool { Symbol, Lasso, Eraser, Cover }
 
 /**

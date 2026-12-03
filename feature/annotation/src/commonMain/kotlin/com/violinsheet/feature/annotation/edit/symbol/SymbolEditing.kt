@@ -3,13 +3,19 @@ package com.violinsheet.feature.annotation.edit.symbol
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.feature.annotation.UndoStack
 import com.violinsheet.feature.annotation.edit.EditInput
+import com.violinsheet.feature.annotation.edit.EditSelecting
+import com.violinsheet.feature.annotation.edit.EditSelection
 import com.violinsheet.feature.annotation.edit.EditTool
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.cover.CoverEditing
+import com.violinsheet.feature.annotation.edit.cover.CoverSampling
+import com.violinsheet.feature.annotation.edit.cover.transformed
 import com.violinsheet.feature.annotation.edit.missSkipsSelected
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,21 +33,23 @@ internal class SymbolEditing(
     private val mode: StateFlow<Mode>,
     private val editTools: StateFlow<EditTools>,
     /** Saves [add] in place of the Symbols with the ids [removeIds]. */
-    private val save: (removeIds: List<Long>, add: List<Symbol>) -> Unit,
+    private val save: (removeIds: List<Long>, add: List<Symbol>, removeCoverIds: List<Long>, addCovers: List<Cover>) -> Unit,
     /** Gives a placed Symbol's id (the app's shared stroke ids). */
     private val newId: () -> Long,
     /** The colour a Symbol is placed in. */
     private val colour: () -> Int,
     /** Each Page's Symbol scale (read at each use, so a change shows at the next box). */
     private val space: SymbolSpace,
+    sampling: CoverSampling,
 ) : EditInput {
     private val _symbols = MutableStateFlow(emptyList<Symbol>())
 
     /** The Symbols on screen, sorted by id (= placing order, so the last is on top). */
     val symbols: StateFlow<List<Symbol>> = _symbols.asStateFlow()
 
-    private val _selection = MutableStateFlow<SymbolSelection?>(null)
-    val selection: StateFlow<SymbolSelection?> = _selection.asStateFlow()
+    private val selecting = EditSelecting(_symbols, mode, editTools, space) { coverEditing.covers.value }
+    private val _selection = selecting.selection
+    val selection: StateFlow<EditSelection?> = _selection.asStateFlow()
 
     /** Ids of Symbols placed while this Sheet is open: for those, memory wins over what the database load returns. */
     private val placedHere = HashSet<Long>()
@@ -57,12 +65,20 @@ internal class SymbolEditing(
     /** A slur's start after its first tap: drawn as a dot, not in [symbols], not saved, not in the history. */
     val pendingStart: StateFlow<PendingStart?> = placement.pending
 
-    private var visiblePages = emptyMap<Int, Size>()
     private val drag = SymbolDrag(space, ::drawn)
-    private val erasing = SymbolErasing(_symbols, history, save, { taken -> ReplaceSymbols(taken, emptyList(), this) }, space, ::drawn)
+    private val erasing = SymbolErasing(
+        _symbols, history, { remove, add -> save(remove, add, emptyList(), emptyList()) },
+        { taken -> ReplaceSymbols(taken, emptyList(), this) }, space, ::drawn, { coverEditing.waitingSymbols },
+    )
+
+    val coverEditing: CoverEditing = CoverEditing(
+        history, selecting, sampling, newId, _symbols, space, ::drawn,
+    ) { before, after, beforeCovers, afterCovers -> ReplaceSymbols(before, after, this, beforeCovers, afterCovers) }
+
+    private val steps = SymbolSteps(this, history, _symbols, selecting, coverEditing, placement, save)
 
     /** A pen gesture is in progress (a drag, a placement or an erase): it is not in the history yet. */
-    val busy: Boolean get() = drag.active || placement.active || erasing.busy
+    val busy: Boolean get() = drag.active || placement.active || erasing.busy || coverEditing.busy
 
     /** The saved Symbols have loaded: they go under any placed before the load landed, by id. */
     fun loaded(saved: List<Symbol>) {
@@ -72,7 +88,7 @@ internal class SymbolEditing(
 
     /** The Pages on screen are now [pages] (a page turn): a selection on a Page no longer shown ends. */
     fun onVisiblePages(pages: Map<Int, Size>) {
-        visiblePages = pages
+        selecting.visiblePages = pages
         if (placement.pending.value?.let { it.pageIndex !in pages } == true) placement.dropPending()
         val selected = _selection.value ?: return
         if (selected.pageIndex !in pages) clearSelection()
@@ -82,6 +98,10 @@ internal class SymbolEditing(
         drag.cancel()
         placement.drop()
         val tool = editTools.value.chosen
+        if (mode.value == Mode.Edit && tool == EditTool.Cover) {
+            coverPenDown(pageIndex, point, pageSize, reach, frameHit)
+            return false
+        }
         if (mode.value != Mode.Edit || (tool != EditTool.Symbol && tool != EditTool.Lasso)) return false
         val page = Rect(Offset.Zero, pageSize)
         // A slur's second tap on its start's Page ends it there, whatever is under the pen (#16 Q4); on another Page
@@ -95,7 +115,12 @@ internal class SymbolEditing(
             placement.dropPending()
         }
         val selection = _selection.value?.takeIf { it.pageIndex == pageIndex }
+        if (selection != null && selection.coverIds.isNotEmpty() && frameHit != FrameHit.Outside) {
+            moveOrResizeCovers(selection, point, pageSize, frameHit)
+            return false
+        }
         val selected = selection?.let { s -> _symbols.value.filter { it.id in s.ids } }.orEmpty()
+        if (frameHit != FrameHit.Outside && selected.any { it.id in coverEditing.waitingSymbols }) return false
         if (selection != null && selected.isNotEmpty()) {
             val endHandle = (frameHit as? FrameHit.Corner)?.let { hit ->
                 SlurHandle.entries.getOrNull(hit.index)?.takeIf { selection.ends?.shape?.handles?.contains(it) == true }
@@ -121,16 +146,17 @@ internal class SymbolEditing(
         }
         // With the Symbol tool the selected ones catch only on their frame (#32): next to it, a new Symbol is placed;
         // only the chosen group's Symbols are found, another group's is empty Page (#34).
-        val hit = symbolAt(
+        val hit = selecting.symbolAt(
             pageIndex, point, reach,
             skip = if (missSkipsSelected(tool)) selection?.ids.orEmpty() else emptySet(),
             group = if (tool == EditTool.Symbol) editTools.value.group else null,
         )
+        if (hit != null && hit.id in coverEditing.waitingSymbols) return false
         // Decision 4: one gesture selects it and moves it; a still lift only selects.
-        if (hit != null) drag.start(listOf(hit), select(hit).frame, page, point, null)
+        if (hit != null) drag.start(listOf(hit), selecting.select(hit).frame, page, point, null)
         // Decision 3: empty Page places even while a Symbol is selected; the new one shows at once (#27).
         else if (tool == EditTool.Symbol) startPlacement(pageIndex, point, page, reach)
-        // The Lasso: the selection ends and a loop starts (#18: an unselected Cover will start one too).
+        // The Lasso: the selection ends and a loop starts.
         else {
             clearSelection()
             return true
@@ -139,6 +165,7 @@ internal class SymbolEditing(
     }
 
     override fun dragTo(point: Offset) {
+        if (coverEditing.active) return coverEditing.dragTo(point)
         if (placement.active) return placement.dragTo(point)
         drag.reshapeAt(point)?.let { shown -> return _selection.update { it?.reshapedTo(shown, space) } }
         val transform = drag.transformAt(point) ?: return
@@ -146,6 +173,7 @@ internal class SymbolEditing(
     }
 
     override fun penUp(upPoint: Offset, moved: Boolean, cancelled: Boolean) {
+        if (coverEditing.active) return coverEditing.penUp(upPoint, moved, cancelled)
         drag.end()?.let { held ->
             val transform = _selection.value?.preview
             val reshaped = _selection.value?.reshaped
@@ -161,10 +189,30 @@ internal class SymbolEditing(
                 return
             }
             // From the drawn place, so a Symbol pushed inside saves the pushed place; Undo restores the stored one (#33).
-            history.perform(ReplaceSymbols(held.stored, held.drawn.map { transformed(it, transform) }, this))
+            val after = held.drawn.map { transformed(it, transform) }
+            if (held.covers.isNotEmpty()) {
+                coverEditing.moved(held.stored, after, held.covers, held.covers.map { it.transformed(transform) }, held.page.size)
+            } else {
+                history.perform(ReplaceSymbols(held.stored, after, this))
+            }
             return
         }
         placement.lift(cancelled, moved)
+    }
+
+    private fun coverPenDown(pageIndex: Int, point: Offset, pageSize: Size, reach: Float, frameHit: FrameHit) {
+        val selection = _selection.value?.takeIf { it.pageIndex == pageIndex && it.coverIds.isNotEmpty() }
+        if (selection == null || frameHit == FrameHit.Outside) return coverEditing.penDown(pageIndex, point, pageSize, reach)
+        moveOrResizeCovers(selection, point, pageSize, frameHit)
+    }
+
+    private fun moveOrResizeCovers(selection: EditSelection, point: Offset, pageSize: Size, frameHit: FrameHit) {
+        if (coverEditing.sampleRunning) return
+        val covers = coverEditing.covers.value.filter { it.id in selection.coverIds }
+        if (frameHit is FrameHit.Corner && selection.resizable) {
+            return coverEditing.startResize(covers.single(), frameHit.index, pageSize, point)
+        }
+        drag.start(selecting.selectedSymbols(), selection.frame, Rect(Offset.Zero, pageSize), point, null, covers = covers)
     }
 
     override fun beginErase() {
@@ -179,30 +227,13 @@ internal class SymbolEditing(
 
     override fun endErase(cancelled: Boolean) = erasing.end(cancelled)
 
-    override fun deleteSelection() {
-        val selected = selectedSymbols()
-        clearSelection()
-        if (selected.isNotEmpty()) history.perform(ReplaceSymbols(selected, emptyList(), this))
-    }
+    override fun deleteSelection() = steps.deleteSelection()
 
-    /**
-     * The selected Symbols take the colour [argb], as one undo step; they stay selected. None changing (all already
-     * [argb]) is no step. Not during a pen gesture: a drag holds the Symbols as they were at pen down. A slur's pending
-     * start shows [argb] too (no selection exists while it waits).
-     */
-    fun recolourSelection(argb: Int) {
-        if (busy) return
-        placement.recolourPending(argb)
-        val selected = selectedSymbols()
-        if (selected.none { it.colour != argb }) return
-        history.perform(ReplaceSymbols(selected, selected.map { it.copy(colour = argb) }, this))
-    }
+    fun recolourSelection(argb: Int) = steps.recolourSelection(argb)
 
-    override fun loopDone(pageIndex: Int, loop: List<Offset>) {
-        if (mode.value != Mode.Edit) return
-        val caught = symbolsInLoop(_symbols.value.map(::drawn), pageIndex, loop, space)
-        _selection.value = if (caught.isEmpty()) null else selectionOf(caught, space)
-    }
+    override fun loopDone(pageIndex: Int, loop: List<Offset>) = selecting.loopDone(pageIndex, loop)
+
+    override fun loopTapped(pageIndex: Int, point: Offset, reach: Float) = selecting.loopTapped(pageIndex, point, reach)
 
     /**
      * A Page's Symbol scale changed: the Symbols resize where they are, and the selection's frame is rebuilt around
@@ -210,19 +241,17 @@ internal class SymbolEditing(
      * penUp rebuilds it).
      */
     fun spaceChanged() {
-        if (!drag.active) refreshSelection()
+        if (!drag.active && !coverEditing.active) refreshSelection()
     }
 
-    private fun refreshSelection() {
-        val selected = selectedSymbols().map(::drawn)
-        if (selected.isNotEmpty()) _selection.update { it?.copy(frame = frameAround(selected, space), ends = endsOf(selected, space)) }
-    }
+    private fun refreshSelection() = selecting.refreshSelection()
 
     /**
      * Also drops a placement in progress and a slur's pending start (a tool or mode switch, undo, a finger tap, an
      * erase): nothing is placed, saved or undoable.
      */
     override fun clearSelection() {
+        coverEditing.drop()
         drag.cancel()
         placement.drop()
         placement.dropPending()
@@ -235,29 +264,13 @@ internal class SymbolEditing(
      */
     fun kindChanged(group: SymbolGroup) {
         placement.dropPending()
-        if (editTools.value.chosen == EditTool.Symbol && !allOf(group, selectedSymbols())) clearSelection()
+        if (!selecting.keepsAfterKindChange(group)) clearSelection()
     }
 
-    /** Takes [out] out of the list and adds [into], keeping it sorted by id, and saves the change. */
-    fun swap(out: List<Symbol>, into: List<Symbol>) {
-        val outIds = out.mapTo(HashSet()) { it.id }
-        _symbols.update { list -> (list.filter { it.id !in outIds } + into).sortedBy { it.id } }
-        save(outIds.toList(), into)
-    }
+    fun swap(out: List<Symbol>, into: List<Symbol>, outCovers: List<Cover> = emptyList(), intoCovers: List<Cover> = emptyList()) =
+        steps.swap(out, into, outCovers, intoCovers)
 
-    /**
-     * After an undo step: [symbols] are selected again (none clears the selection) only while the Symbol or Lasso
-     * tool is chosen in Edit mode and they are all on one Page on screen (Decision 5, the lasso's rule; 7a.5). With
-     * the Symbol tool they must also all be of the chosen group (#34).
-     */
-    fun reselect(symbols: List<Symbol>) {
-        val tools = editTools.value
-        val shows = mode.value == Mode.Edit &&
-            (tools.chosen == EditTool.Lasso || (tools.chosen == EditTool.Symbol && allOf(tools.group, symbols)))
-        val page = symbols.firstOrNull()?.pageIndex
-        val onePage = page != null && page in visiblePages && symbols.all { it.pageIndex == page }
-        _selection.value = if (shows && onePage) selectionOf(symbols.map(::drawn), space) else null
-    }
+    fun reselect(symbols: List<Symbol>, covers: List<Cover> = emptyList()) = selecting.reselect(symbols, covers)
 
     /** Pen down on empty Page with the Symbol tool: the selection ends and the chosen kind shows under the pen. */
     private fun startPlacement(pageIndex: Int, point: Offset, page: Rect, reach: Float) {
@@ -266,27 +279,5 @@ internal class SymbolEditing(
         placement.start(Symbol(newId(), pageIndex, kind.stored, point.x, point.y, 1f, colour()), kind, pageIndex, page, point, reach)
     }
 
-    private fun selectedSymbols(): List<Symbol> {
-        val ids = _selection.value?.ids ?: return emptyList()
-        return _symbols.value.filter { it.id in ids }
-    }
-
-    /** Where [s] is drawn, hit and dragged from: pushed inside its Page (#33); stored when its Page is off screen. */
-    private fun drawn(s: Symbol): Symbol =
-        visiblePages[s.pageIndex]?.let { drawnOn(s, it, space) } ?: s
-
-    private fun select(symbol: Symbol): SymbolSelection = selectionOf(listOf(drawn(symbol)), space).also { _selection.value = it }
-
-    /**
-     * The topmost (highest id) Symbol on Page [pageIndex], not in [skip], of [group] (null: any group), that a tap at
-     * [point] with [reach] catches (a hairpin's wedge too, #17).
-     */
-    private fun symbolAt(pageIndex: Int, point: Offset, reach: Float, skip: Set<Long>, group: SymbolGroup?): Symbol? =
-        _symbols.value.lastOrNull {
-            it.pageIndex == pageIndex && it.id !in skip && (group == null || groupOf(it) == group) && tapTouches(drawn(it), point, reach, space)
-        }
-
-    private fun groupOf(symbol: Symbol): SymbolGroup? = SymbolKind.fromStored(symbol.kind)?.group
-
-    private fun allOf(group: SymbolGroup, symbols: List<Symbol>): Boolean = symbols.all { groupOf(it) == group }
+    private fun drawn(s: Symbol): Symbol = selecting.drawn(s)
 }

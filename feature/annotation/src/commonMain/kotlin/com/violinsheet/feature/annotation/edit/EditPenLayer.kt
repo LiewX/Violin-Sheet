@@ -28,7 +28,6 @@ import com.violinsheet.core.ink.isEraseHeld
 import com.violinsheet.core.ink.isSystemCancel
 import com.violinsheet.core.ink.HANDLE_DRAWN_RADIUS
 import com.violinsheet.feature.annotation.edit.symbol.SlurHandle
-import com.violinsheet.feature.annotation.edit.symbol.SymbolSelection
 
 // Screen distances, whatever the zoom. A pen that stays within TAP_SLOP of where it went down tapped.
 private val TAP_SLOP = 8.dp
@@ -56,7 +55,7 @@ internal fun EditPenLayer(
     placements: List<PagePlacement>,
     edit: EditInput,
     tool: EditTool,
-    selection: SymbolSelection?,
+    selection: EditSelection?,
     frameColour: Color,
     modifier: Modifier = Modifier,
 ) {
@@ -68,7 +67,7 @@ internal fun EditPenLayer(
     val density = LocalDensity.current
     val loopDash = remember(density) { with(density) { PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())) } }
     val loop = remember(edit, density) {
-        with(density) { EditLoopGesture(edit, { currentPlacements }, LASSO_STEP.toPx(), TAP_SLOP.toPx()) }
+        with(density) { EditLoopGesture(edit, { currentPlacements }, LASSO_STEP.toPx(), TAP_SLOP.toPx(), TAP_REACH.toPx()) }
     }
     Box(modifier.pointerInput(edit, loop) {
         val tapSlop = TAP_SLOP.toPx()
@@ -114,14 +113,9 @@ internal fun EditPenLayer(
                                     change.consume()
                                     continue
                                 }
-                                val page = pageAt(change.position) ?: continue
+                                val (page, hit) = penDownTarget(currentTool, currentSelection, currentPlacements, change.position, this, minSide, gap)
+                                    ?: continue
                                 val point = page.toPage(change.position)
-                                val selected = currentSelection?.takeIf { it.pageIndex == page.pageIndex }
-                                val hit = selected?.let {
-                                    symbolCatch(
-                                        currentTool, it.frame, it.resizable, page, change.position, this, minSide, gap, it.ends?.shape,
-                                    ).asFrameHit()
-                                } ?: FrameHit.Outside
                                 penPointer = change.id
                                 val startsLoop = edit.penDown(page.pageIndex, point, page.pageSize, page.pagePoints(tapReach), hit, page.pagePoints(minSide), page.pagePoints(gap))
                                 gesture = if (startsLoop) {

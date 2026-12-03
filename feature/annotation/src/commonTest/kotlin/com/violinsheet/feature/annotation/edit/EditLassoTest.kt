@@ -116,7 +116,7 @@ class EditLassoTest {
 
     private fun AnnotationViewModel.tool(tool: EditTool) = setEditTools(editTools.value.copy(chosen = tool))
 
-    private fun AnnotationViewModel.selectedIds() = symbolSelection.value?.ids
+    private fun AnnotationViewModel.selectedIds() = editSelection.value?.ids
 
     private fun AnnotationViewModel.centres() = symbols.value.map { Offset(it.x, it.y) }
 
@@ -141,7 +141,7 @@ class EditLassoTest {
         vm.tap(Offset(50f, 60f), page = 1) // the same spot on the other Page of the spread
         val ids = vm.symbols.value.map { it.id }
         vm.loop(40f, 50f, 80f, 70f)
-        val selection = vm.symbolSelection.value!!
+        val selection = vm.editSelection.value!!
         assertEquals(setOf(ids[0], ids[1]), selection.ids)
         assertEquals(0, selection.pageIndex)
         assertFalse(selection.single)
@@ -155,7 +155,7 @@ class EditLassoTest {
     @Test fun aLoopCatchingNothingClearsTheSelection() = runTest {
         val vm = twoSelected()
         vm.loop(100f, 100f, 150f, 150f)
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         assertEquals(2, vm.symbols.value.size)
     }
 
@@ -167,7 +167,7 @@ class EditLassoTest {
         assertEquals(listOf(Offset(60f, 80f), Offset(80f, 80f)), vm.centres())
         assertEquals(listOf(80f, 80f), symbolDao.rows.map { it.y })
         assertEquals(ids, vm.selectedIds())
-        assertNull(vm.symbolSelection.value!!.preview)
+        assertNull(vm.editSelection.value!!.preview)
         vm.undo()
         settle()
         assertEquals(listOf(Offset(50f, 60f), Offset(70f, 60f)), vm.centres(), "one step moves both back")
@@ -219,7 +219,7 @@ class EditLassoTest {
         settle()
         assertTrue(vm.symbols.value.isEmpty())
         assertTrue(symbolDao.rows.isEmpty())
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         vm.undo()
         settle()
         assertEquals(2, vm.symbols.value.size)
@@ -315,7 +315,7 @@ class EditLassoTest {
         vm.edit.endErase(cancelled = false)
         vm.undo()
         assertEquals(2, vm.symbols.value.size)
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
     }
 
     @Test fun severalAreReselectedOnlyWithTheSymbolOrLassoToolAndTheirPageShown() = runTest {
@@ -324,21 +324,21 @@ class EditLassoTest {
         vm.drag(Offset(60f, 60f), Offset(10f, 0f))
         vm.tool(EditTool.Eraser)
         vm.undo()
-        assertNull(vm.symbolSelection.value, "no reselect with the Eraser tool")
+        assertNull(vm.editSelection.value, "no reselect with the Eraser tool")
         vm.tool(EditTool.Lasso)
         vm.redo()
         assertEquals(ids, vm.selectedIds())
         vm.onVisiblePages(mapOf(1 to pageSize))
         vm.undo()
-        assertNull(vm.symbolSelection.value, "their Page is off the screen")
+        assertNull(vm.editSelection.value, "their Page is off the screen")
         assertEquals(listOf(Offset(50f, 60f), Offset(70f, 60f)), vm.centres())
     }
 
     @Test fun aSingleSelectionStillResizesFromACorner() = runTest {
         val vm = editing()
         vm.tap(Offset(50f, 60f))
-        assertTrue(vm.symbolSelection.value!!.single)
-        val frame = vm.symbolSelection.value!!.frame
+        assertTrue(vm.editSelection.value!!.single)
+        val frame = vm.editSelection.value!!.frame
         val corner = frame.corners()[2]
         vm.drag(corner, Offset(5f, 5f), hit = FrameHit.Corner(2))
         assertTrue(vm.symbols.value.single().scale > 1f)
@@ -370,7 +370,7 @@ class EditLassoTest {
         val vm = twoLassoed()
         assertEquals(2, vm.selectedIds()?.size)
         assertTrue(vm.down(Offset(150f, 150f)), "a loop starts")
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         assertNull(vm.symbolPlacing.value, "the Lasso places nothing")
         vm.edit.penUp(Offset(150f, 150f), moved = false, cancelled = false)
         settle()

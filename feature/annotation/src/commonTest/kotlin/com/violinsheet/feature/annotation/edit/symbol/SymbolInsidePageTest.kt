@@ -109,7 +109,7 @@ class SymbolInsidePageTest {
 
     private fun AnnotationViewModel.tool(tool: EditTool) = setEditTools(editTools.value.copy(chosen = tool))
 
-    private fun AnnotationViewModel.frameCentre(): Offset = assertNotNull(symbolSelection.value).frame.center
+    private fun AnnotationViewModel.frameCentre(): Offset = assertNotNull(editSelection.value).frame.center
 
     private fun near(expected: Float, actual: Float) = assertTrue(abs(expected - actual) < 1e-3f, "expected $expected, got $actual")
 
@@ -155,7 +155,7 @@ class SymbolInsidePageTest {
         settle()
         assertEquals(saved, places())
         near(197.66f, vm.frameCentre().x)
-        assertTrue(assertNotNull(vm.symbolSelection.value).frame.let { it.center.x + it.halfSize.width } <= 200f + 1e-3f)
+        assertTrue(assertNotNull(vm.editSelection.value).frame.let { it.center.x + it.halfSize.width } <= 200f + 1e-3f)
         vm.setSheetScale(1f)
         settle()
         assertEquals(saved, places())
@@ -220,7 +220,7 @@ class SymbolInsidePageTest {
         assertStored(5, 210f, 150f)
         vm.tap(Offset(198.83f, 150f))
         settle()
-        assertEquals(setOf(5L), vm.symbolSelection.value?.ids)
+        assertEquals(setOf(5L), vm.editSelection.value?.ids)
         near(198.83f, vm.frameCentre().x)
         assertStored(5, 210f, 150f)
         assertFalse(vm.canUndo.value)
@@ -266,7 +266,7 @@ class SymbolInsidePageTest {
         symbolDao.rows += row(5, 210f, 150f)
         val vm = editing()
         vm.tap(Offset(198.83f, 150f))
-        val corner = assertNotNull(vm.symbolSelection.value).frame.corners()[0]
+        val corner = assertNotNull(vm.editSelection.value).frame.corners()[0]
         vm.drag(corner, Offset(198.83f, 150f), FrameHit.Corner(0))
         settle()
         val s = stored(5)
@@ -281,7 +281,7 @@ class SymbolInsidePageTest {
         val vm = editing()
         vm.tool(EditTool.Lasso)
         vm.edit.loopDone(0, loop(90f, 200f))
-        assertEquals(setOf(5L, 6L), vm.symbolSelection.value?.ids)
+        assertEquals(setOf(5L, 6L), vm.editSelection.value?.ids)
         vm.drag(Offset(150f, 150f), Offset(140f, 155f), FrameHit.Inside)
         settle()
         near(188.83f, stored(5).x)
@@ -300,7 +300,7 @@ class SymbolInsidePageTest {
         val vm = editing()
         vm.tool(EditTool.Lasso)
         vm.edit.loopDone(0, loop(195f, 200f))
-        assertEquals(setOf(5L), vm.symbolSelection.value?.ids)
+        assertEquals(setOf(5L), vm.editSelection.value?.ids)
         vm.edit.beginErase()
         vm.edit.eraseAt(0, Offset(198.83f, 150f), reach)
         vm.edit.endErase(cancelled = false)

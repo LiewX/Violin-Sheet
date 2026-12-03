@@ -2,11 +2,13 @@ package com.violinsheet.feature.annotation.edit.symbol
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.ink.SelectionFrame
 import com.violinsheet.core.ink.StrokeTransform
 import com.violinsheet.core.ink.move
 import com.violinsheet.core.ink.resize
+import com.violinsheet.feature.annotation.edit.cover.rect
 import kotlin.math.abs
 
 /**
@@ -54,10 +56,13 @@ internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Sy
         corner: Int?,
         frameMinSide: Float = 0f,
         frameGap: Float = 0f,
+        covers: List<Cover> = emptyList(),
     ) {
         reshape = null
         val from = symbols.map(drawn)
-        drag = Drag(symbols, from, frame, frame.shown(frameMinSide, frameGap), frameGap, boxAround(from, space), page, start, corner)
+        val boxes = listOfNotNull(from.takeIf { it.isNotEmpty() }?.let { boxAround(it, space) }) + covers.map { it.rect }
+        val box = boxes.reduce { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
+        drag = Drag(symbols, from, covers, frame, frame.shown(frameMinSide, frameGap), frameGap, box, page, start, corner)
     }
 
     /** Forgets the drag with no step. */
@@ -80,7 +85,8 @@ internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Sy
 
     /** The drag ends: the Symbols it held as they were at pen down, or null when there was no drag. */
     fun end(): Held? {
-        val held = drag?.let { Held(it.symbols, it.from) } ?: reshape?.let { Held(listOf(it.symbol), listOf(it.from)) }
+        val held = drag?.let { Held(it.symbols, it.from, it.covers, it.page) }
+            ?: reshape?.let { Held(listOf(it.symbol), listOf(it.from), emptyList(), it.page) }
         cancel()
         return held
     }
@@ -88,13 +94,14 @@ internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Sy
     private fun beyondFloatError(d: Float) = if (abs(d) < FIT_TOLERANCE) 0f else d
 
     /** The Symbols a drag held at pen down: as [stored] (a step's before) and as [drawn] (what the transform moves). */
-    internal class Held(val stored: List<Symbol>, val drawn: List<Symbol>)
+    internal class Held(val stored: List<Symbol>, val drawn: List<Symbol>, val covers: List<Cover>, val page: Rect)
 
     private class Reshape(val symbol: Symbol, val from: Symbol, val handle: SlurHandle, val dot: Offset, val page: Rect, val start: Offset)
 
     private class Drag(
         val symbols: List<Symbol>,
         val from: List<Symbol>,
+        val covers: List<Cover>,
         val frame: SelectionFrame,
         val shown: SelectionFrame,
         val gap: Float,

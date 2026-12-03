@@ -110,7 +110,7 @@ class SymbolHairpinHandleTest {
 
     @Test fun aHairpinAloneHasTwoEndDotsAndNoCorners() = runTest {
         val vm = withCrescendo()
-        val selected = assertNotNull(vm.symbolSelection.value)
+        val selected = assertNotNull(vm.editSelection.value)
         val ends = assertNotNull(selected.ends)
         assertEquals(vm.hairpin(), ends.symbol)
         assertEquals(listOf(SlurHandle.Start, SlurHandle.End), ends.shape.handles)
@@ -139,7 +139,7 @@ class SymbolHairpinHandleTest {
         val vm = withCrescendo(to = Offset(105f, 100f))
         vm.edit.penDown(0, Offset(114.5f, 100f), pageSize, reach, FrameHit.Corner(SlurHandle.End.ordinal))
         vm.edit.dragTo(Offset(115.5f, 100f))
-        near(106f, vm.symbolSelection.value?.reshaped?.endX, "1 pt of pen: no jump to the pen")
+        near(106f, vm.editSelection.value?.reshaped?.endX, "1 pt of pen: no jump to the pen")
         vm.edit.dragTo(Offset(121.5f, 100f))
         vm.edit.penUp(Offset(121.5f, 100f), moved = true, cancelled = false)
         settle()
@@ -217,7 +217,7 @@ class SymbolHairpinHandleTest {
         vm.edit.penDown(0, Offset(130f, 100f), pageSize, reach, FrameHit.Corner(SlurHandle.End.ordinal))
         vm.edit.penUp(Offset(130f, 100f), moved = false, cancelled = false)
         assertEquals(before, vm.hairpin())
-        assertNull(vm.symbolSelection.value?.reshaped)
+        assertNull(vm.editSelection.value?.reshaped)
         vm.undo()
         assertTrue(vm.symbols.value.isEmpty(), "only the placement was a step")
     }

@@ -155,7 +155,7 @@ class SymbolSlurTapTest {
         assertEquals(Offset(40f, 100f), Offset(s.x, s.y))
         assertEquals(Offset(90f, 100f), Offset(assertNotNull(s.endX), assertNotNull(s.endY)))
         assertEquals(1f, s.bend, "arched above")
-        assertEquals(s.id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(s.id, vm.editSelection.value?.ids?.single())
         assertNull(vm.slurStart.value)
         assertEquals("slur", symbolDao.rows.single().kind)
         vm.undo()
@@ -246,7 +246,7 @@ class SymbolSlurTapTest {
         assertEquals(SymbolKind.Fingering1.stored, fingering.kind)
         assertEquals(Offset(90f, 100f), Offset(fingering.x, fingering.y), "the fingering stays put")
         assertEquals(Offset(90f, 100f), Offset(assertNotNull(slur.endX), assertNotNull(slur.endY)))
-        assertEquals(slur.id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(slur.id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun aFirstTapOnAnotherGroupsSymbolSetsTheStartThere() = runTest {
@@ -254,10 +254,10 @@ class SymbolSlurTapTest {
         vm.setEditTools(vm.editTools.value.copy(group = SymbolGroup.Fingering, kind = SymbolKind.Fingering1))
         vm.tap(Offset(40f, 100f))
         slur(vm)
-        assertNull(vm.symbolSelection.value, "the fingering is no Slur: choosing Slur clears it (#34)")
+        assertNull(vm.editSelection.value, "the fingering is no Slur: choosing Slur clears it (#34)")
         vm.tap(Offset(40f, 100f))
         assertEquals(Offset(40f, 100f), vm.start())
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         vm.tap(Offset(90f, 100f))
         val (fingering, slur) = vm.symbols.value
         assertEquals(Offset(40f, 100f), Offset(fingering.x, fingering.y), "the fingering stays put")
@@ -269,7 +269,7 @@ class SymbolSlurTapTest {
         vm.longSlur()
         vm.tap(Offset(100f, 91.33f))
         assertNull(vm.slurStart.value)
-        assertEquals(vm.symbols.value.single().id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(vm.symbols.value.single().id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun aFirstTapsLostLiftStillSetsTheStart() = runTest {
@@ -344,17 +344,17 @@ class SymbolSlurTapTest {
         vm.longSlur()
         vm.setEditTools(vm.editTools.value.copy(chosen = EditTool.Lasso))
         assertTrue(vm.edit.penDown(0, Offset(100f, 97f), pageSize, reach, FrameHit.Outside), "under the arch: a loop starts")
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         assertFalse(vm.edit.penDown(0, Offset(100f, 90f), pageSize, reach, FrameHit.Outside))
         vm.edit.penUp(Offset(100f, 90f), moved = false, cancelled = false)
-        assertEquals(vm.symbols.value.single().id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(vm.symbols.value.single().id, vm.editSelection.value?.ids?.single())
     }
 
     @Test fun withTheSymbolToolATapUnderTheArchStartsANewSlur() = runTest {
         val vm = editing()
         vm.longSlur()
         vm.tap(Offset(100f, 97f))
-        assertNull(vm.symbolSelection.value)
+        assertNull(vm.editSelection.value)
         assertEquals(Offset(100f, 97f), vm.start())
     }
 
@@ -387,11 +387,11 @@ class SymbolSlurTapTest {
         vm.longSlur()
         fun rect(l: Float, t: Float, r: Float, b: Float) = listOf(Offset(l, t), Offset(r, t), Offset(r, b), Offset(l, b))
         vm.edit.loopDone(0, rect(30f, 80f, 120f, 110f))
-        assertNull(vm.symbolSelection.value, "partly inside")
+        assertNull(vm.editSelection.value, "partly inside")
         // Holds the arch's ends and the space under it, but the apex pokes out of the top.
         vm.edit.loopDone(0, rect(30f, 93f, 170f, 110f))
-        assertNull(vm.symbolSelection.value, "the apex outside")
+        assertNull(vm.editSelection.value, "the apex outside")
         vm.edit.loopDone(0, rect(30f, 80f, 170f, 110f))
-        assertEquals(vm.symbols.value.single().id, vm.symbolSelection.value?.ids?.single())
+        assertEquals(vm.symbols.value.single().id, vm.editSelection.value?.ids?.single())
     }
 }

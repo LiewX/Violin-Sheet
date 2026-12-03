@@ -105,7 +105,7 @@ class SymbolSlurHandleTest {
 
     @Test fun aSlurAloneHasDotsSeveralHaveNone() = runTest {
         val vm = withSlur()
-        val selected = assertNotNull(vm.symbolSelection.value)
+        val selected = assertNotNull(vm.editSelection.value)
         assertEquals(vm.slur(), selected.ends?.symbol)
         assertFalse(selected.resizable)
         val glyph = Symbol(1, 0, SymbolKind.Fingering1.stored, 10f, 10f, 1f, 0)
@@ -123,7 +123,7 @@ class SymbolSlurHandleTest {
         near(100f, s.endY, "the pen's y doesn't count")
         near(1f, s.bend)
         near(90f, symbolDao.rows.single().endX)
-        assertEquals(s.id, vm.symbolSelection.value?.ids?.single(), "still selected")
+        assertEquals(s.id, vm.editSelection.value?.ids?.single(), "still selected")
         vm.undo()
         near(80f, vm.slur().endX)
         near(100f, vm.slur().endY)
@@ -169,9 +169,9 @@ class SymbolSlurHandleTest {
         val vm = withSlur()
         vm.edit.penDown(0, Offset(60f, 92f), pageSize, reach, FrameHit.Corner(SlurHandle.Direction.ordinal))
         vm.edit.dragTo(Offset(60f, 110f))
-        near(-1f, vm.symbolSelection.value?.reshaped?.bend, "shown flipped")
+        near(-1f, vm.editSelection.value?.reshaped?.bend, "shown flipped")
         vm.edit.dragTo(Offset(60f, 104f))
-        near(1f, vm.symbolSelection.value?.reshaped?.bend, "shown unflipped again")
+        near(1f, vm.editSelection.value?.reshaped?.bend, "shown unflipped again")
         vm.edit.penUp(Offset(60f, 104f), moved = true, cancelled = false)
         settle()
         near(1f, vm.slur().bend)
@@ -244,7 +244,7 @@ class SymbolSlurHandleTest {
         // A tap on its drawn arch (apex at 6.94 − 6.39 = 0.55) selects it.
         vm.edit.penDown(0, Offset(60f, 1f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(60f, 1f), moved = false, cancelled = false)
-        assertEquals(setOf(10L), vm.symbolSelection.value?.ids?.toSet(), "the legacy slur is selected")
+        assertEquals(setOf(10L), vm.editSelection.value?.ids?.toSet(), "the legacy slur is selected")
         vm.handle(SlurHandle.End, Offset(80f, 6.94f), Offset(70f, 6.94f))
         settle()
         val s = vm.symbols.value.single { it.id == 10L }
@@ -263,7 +263,7 @@ class SymbolSlurHandleTest {
         vm.edit.dragTo(Offset(120f, 100f))
         vm.edit.penUp(Offset(120f, 100f), moved = true, cancelled = true)
         assertEquals(before, vm.slur())
-        val selected = assertNotNull(vm.symbolSelection.value)
+        val selected = assertNotNull(vm.editSelection.value)
         assertNull(selected.reshaped)
         assertEquals(frameAround(listOf(before)) { 5f }, selected.frame, "the frame is back on the stored slur")
         vm.undo()
@@ -274,7 +274,7 @@ class SymbolSlurHandleTest {
         val vm = withSlur()
         vm.edit.penDown(0, Offset(80f, 100f), pageSize, reach, FrameHit.Corner(SlurHandle.End.ordinal))
         vm.edit.dragTo(Offset(120f, 100f))
-        val selected = assertNotNull(vm.symbolSelection.value)
+        val selected = assertNotNull(vm.editSelection.value)
         near(120f, selected.reshaped?.endX)
         near(120f, selected.ends?.symbol?.endX, "the dots follow")
         assertTrue(selected.frame.center.x > 70f, "the frame follows (it was centred at 60)")
@@ -292,14 +292,14 @@ class SymbolSlurHandleTest {
         near(slur.x + 10f, vm.slur().x)
         near(assertNotNull(slur.endX) + 10f, vm.slur().endX)
         near(slur.y, vm.slur().y)
-        assertNotNull(vm.symbolSelection.value?.ends, "still selected")
+        assertNotNull(vm.editSelection.value?.ends, "still selected")
     }
 
     @Test fun withFingeringChosenATapUnderTheArchPlacesANewSymbolAndLeavesTheSlur() = runTest {
         val vm = withSlur()
         val slur = vm.slur()
         vm.setEditTools(vm.editTools.value.copy(group = SymbolGroup.Fingering, kind = SymbolKind.Fingering1))
-        assertNull(vm.symbolSelection.value, "another group clears the slur's selection (#34)")
+        assertNull(vm.editSelection.value, "another group clears the slur's selection (#34)")
         vm.edit.penDown(0, Offset(60f, 98f), pageSize, reach, FrameHit.Outside)
         vm.edit.penUp(Offset(60f, 98f), moved = false, cancelled = false)
         assertEquals(2, vm.symbols.value.size)

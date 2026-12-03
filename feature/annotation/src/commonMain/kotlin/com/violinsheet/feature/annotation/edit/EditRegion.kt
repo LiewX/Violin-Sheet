@@ -65,16 +65,18 @@ private val SYMBOLS_WIDTH = CHOICE_SIZE * MOST_SYMBOLS + SWATCH_GAP * (MOST_SYMB
 private val GROUP_SWITCH_WIDTH = 50.dp
 
 /**
- * Edit mode's region of the bar: the tool switch (Symbol, Lasso, Eraser, Cover; Cover greyed out until #18), then the
+ * Edit mode's region of the bar: the tool switch (Symbol, Lasso, Eraser, Cover), then the
  * chosen tool's slot. The Symbol slot holds the group switch, the group's Symbols as printed icons, and the colour
- * swatch (opens the Symbol palette panel) and scale button (greyed out until #15); no Delete (Decision 2). The Lasso slot holds Delete, enabled
- * with a [hasSelection], then the Symbol palette's swatches (greyed out likewise; [ringed] is the selection's common colour) that recolour it; the Eraser slot a hint.
+ * swatch (opens the Symbol palette panel) and scale button (greyed out until #15); no Delete (Decision 2). The Lasso
+ * slot holds Delete, enabled with a [hasSelection], then the Symbol palette's swatches (greyed out unless it
+ * [hasSymbol]; [ringed] is the selection's common colour) that recolour it; the Eraser slot a hint.
  */
 @Composable
 internal fun RowScope.EditRegion(
     tools: EditTools,
     onTools: (EditTools) -> Unit,
     hasSelection: Boolean,
+    hasSymbol: Boolean,
     onDelete: () -> Unit,
     panel: ToolPanelState,
     colours: SymbolPalette,
@@ -85,7 +87,7 @@ internal fun RowScope.EditRegion(
     LaunchedEffect(tools.chosen) { panel.close() }
     val font = rememberSymbolFont()
     EditTool.entries.forEach { tool ->
-        Choice(tools.chosen == tool, tool.name, { onTools(tools.copy(chosen = tool)) }, enabled = tool != EditTool.Cover) {
+        Choice(tools.chosen == tool, tool.name, { onTools(tools.copy(chosen = tool)) }) {
             when (tool) {
                 EditTool.Symbol -> SymbolGlyph(SymbolKind.Fingering1.codepoint, SymbolKind.Fingering1.box, font)
                 EditTool.Lasso -> Icon(LassoIcon, contentDescription = null)
@@ -106,14 +108,20 @@ internal fun RowScope.EditRegion(
                     ToolbarDivider()
                     PaletteScroller(rememberScrollState()) {
                         colours.palette.forEach { colour ->
-                            Choice(colour == ringed, "Recolour ${colourName(colour, SYMBOL_COLOURS)}", { onRecolour(colour) }, enabled = hasSelection) {
+                            Choice(colour == ringed, "Recolour ${colourName(colour, SYMBOL_COLOURS)}", { onRecolour(colour) }, enabled = hasSymbol) {
                                 ColourDot(colour)
                             }
                         }
                     }
                 }
                 EditTool.Eraser -> Text("Touch a Symbol to remove it", style = MaterialTheme.typography.bodyMedium)
-                EditTool.Cover -> Unit
+                EditTool.Cover -> {
+                    IconButton(onClick = onDelete, enabled = hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {
+                        Icon(DeleteIcon, contentDescription = "Delete Cover")
+                    }
+                    ToolbarDivider()
+                    Text("Drag over a printed marking", style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }

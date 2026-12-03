@@ -1,5 +1,6 @@
 package com.violinsheet.feature.annotation.edit.symbol
 
+import com.violinsheet.core.data.symbol.CoverRow
 import com.violinsheet.core.data.symbol.SymbolDao
 import com.violinsheet.core.data.symbol.SymbolRow
 import kotlinx.coroutines.delay
@@ -34,4 +35,28 @@ internal class FakeSymbolDao : SymbolDao {
 
     override suspend fun idsOnOtherSheets(ids: List<Long>, sheetId: Long) =
         rows.filter { it.id in ids && it.sheetId != sheetId }.map { it.id }
+
+    val coverRows = mutableListOf<CoverRow>()
+
+    override suspend fun coversForSheet(sheetId: Long): List<CoverRow> {
+        delay(readAfterMillis)
+        return coverRows.filter { it.sheetId == sheetId }.sortedBy { it.id }
+    }
+
+    override suspend fun insertCovers(rows: List<CoverRow>) {
+        writes++
+        check(!failWrites) { "disk full" }
+        val ids = rows.map { it.id }.toSet()
+        coverRows.removeAll { it.id in ids }
+        coverRows += rows
+    }
+
+    override suspend fun deleteCovers(ids: List<Long>) {
+        writes++
+        check(!failWrites) { "disk full" }
+        coverRows.removeAll { it.id in ids }
+    }
+
+    override suspend fun coverIdsOnOtherSheets(ids: List<Long>, sheetId: Long) =
+        coverRows.filter { it.id in ids && it.sheetId != sheetId }.map { it.id }
 }

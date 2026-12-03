@@ -50,16 +50,43 @@ interface SymbolDao {
     @Query("SELECT id FROM Symbol WHERE id IN (:ids) AND sheetId != :sheetId")
     suspend fun idsOnOtherSheets(ids: List<Long>, sheetId: Long): List<Long>
 
+    @Query("SELECT * FROM Cover WHERE sheetId = :sheetId ORDER BY id")
+    suspend fun coversForSheet(sheetId: Long): List<CoverRow>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCovers(rows: List<CoverRow>)
+
+    @Query("DELETE FROM Cover WHERE id IN (:ids)")
+    suspend fun deleteCovers(ids: List<Long>)
+
+    @Query("SELECT id FROM Cover WHERE id IN (:ids) AND sheetId != :sheetId")
+    suspend fun coverIdsOnOtherSheets(ids: List<Long>, sheetId: Long): List<Long>
+
     /**
      * Deletes [removeIds], then saves [rows], as one write. Symbol ids are unique across all Sheets: rather than
      * silently replace another Sheet's Symbol, the write fails.
      */
     @Transaction
-    suspend fun replace(removeIds: List<Long>, rows: List<SymbolRow>) {
-        if (removeIds.isNotEmpty()) delete(removeIds)
-        if (rows.isEmpty()) return
-        val taken = idsOnOtherSheets(rows.map { it.id }, rows.first().sheetId)
-        check(taken.isEmpty()) { "Symbol ids $taken belong to another Sheet" }
-        insert(rows)
+    suspend fun replace(removeIds: List<Long>, rows: List<SymbolRow>) = replaceEdit(removeIds, rows, emptyList(), emptyList())
+
+    @Transaction
+    suspend fun replaceEdit(
+        removeSymbolIds: List<Long>,
+        symbolRows: List<SymbolRow>,
+        removeCoverIds: List<Long>,
+        coverRows: List<CoverRow>,
+    ) {
+        if (removeSymbolIds.isNotEmpty()) delete(removeSymbolIds)
+        if (removeCoverIds.isNotEmpty()) deleteCovers(removeCoverIds)
+        if (symbolRows.isNotEmpty()) {
+            val taken = idsOnOtherSheets(symbolRows.map { it.id }, symbolRows.first().sheetId)
+            check(taken.isEmpty()) { "Symbol ids $taken belong to another Sheet" }
+        }
+        if (coverRows.isNotEmpty()) {
+            val taken = coverIdsOnOtherSheets(coverRows.map { it.id }, coverRows.first().sheetId)
+            check(taken.isEmpty()) { "Cover ids $taken belong to another Sheet" }
+        }
+        if (symbolRows.isNotEmpty()) insert(symbolRows)
+        if (coverRows.isNotEmpty()) insertCovers(coverRows)
     }
 }

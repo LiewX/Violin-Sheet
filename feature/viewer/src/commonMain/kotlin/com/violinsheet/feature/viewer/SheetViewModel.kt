@@ -1,5 +1,6 @@
 package com.violinsheet.feature.viewer
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntRect
@@ -9,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.core.pdf.PdfDocument
 import com.violinsheet.core.pdf.detectStaffSpace
+import com.violinsheet.core.pdf.samplePaper
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -107,7 +109,22 @@ class SheetViewModel(
     /** Page [index]'s staff space in Page points, or null for no reliable staff; [pageSize] in points. Throws as render does. */
     suspend fun detectStaffSpace(index: Int, pageSize: Size): Float? = document.detectStaffSpace(index, pageSize)
 
+    private var samples = 0
+    private var cleared = false
+
+    // A Sheet closed mid-sample keeps its PDF open until every sample has finished (SPECS: Covers → Drawing).
+    suspend fun samplePaper(index: Int, pageSize: Size, rect: Rect): Int {
+        samples++
+        try {
+            return document.samplePaper(index, pageSize, rect)
+        } finally {
+            samples--
+            if (cleared && samples == 0) document.close()
+        }
+    }
+
     override fun onCleared() {
-        document.close()
+        cleared = true
+        if (samples == 0) document.close()
     }
 }

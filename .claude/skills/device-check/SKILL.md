@@ -1,15 +1,15 @@
 ---
 name: device-check
-description: How to check the app on the Galaxy Tab S9+ over adb from Git Bash. Helpers in scripts/device.sh (install, launch, tap, db, check_db, sheet_id, guard_start/guard_end, ids_same, stroke, pixels, shot, device_test, delete_strokes, clear_staff_spaces, diffbox), one script per tablet step, screenshots without reading them, and the traps found so far. Load when a plan has tablet steps.
+description: How to check the app on the Galaxy Tab S9+ over adb from Git Bash. Helpers in scripts/device.sh (install, launch, tap, db, check_db, sheet_id, guard_start/guard_end, ids_same, stroke, pixels, shot, device_test, delete_strokes, delete_covers, clear_staff_spaces, diffbox), one script per tablet step, screenshots without reading them, and the traps found so far. Load when a plan has tablet steps.
 ---
 
 # Device checks
 
-The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Etude" (1 Page), "Test Spread" (4 blank staff Pages; a landscape spread shows Pages 1–2 with no gap between them) and "Test Music" (a short public-domain part with real printed staves, for size checks and staff detection): draw and place only there, always restore them (0 strokes, their starting Symbols), and leave them otherwise as found. Every other Sheet is the user's (today "Scales", which may only be viewed, and "Adagio v2", the user's manual-test Sheet, never opened); new ones the user imports are the user's too. Name Sheets by name, never by number, in scripts, plans, reports and to the user: a script resolves each test Sheet with `sheet_id "<name>"` at its start and stops if one is missing or doubled (a re-imported Sheet gets a new id). The rules in `CLAUDE.md` → Build & run apply (never `connectedAndroidTest`; no `pm clear` or uninstall; never change an installed database version).
+The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Etude" (1 Page), "Test Spread" (4 blank staff Pages; a landscape spread shows Pages 1–2 with no gap between them) and "Test Music" (a short public-domain part with real printed staves, for size checks and staff detection): draw and place only there, always restore them (0 strokes, their starting Symbols, 0 Covers), and leave them otherwise as found. Every other Sheet is the user's (today "Scales", which may only be viewed, and "Adagio v2", the user's manual-test Sheet, never opened); new ones the user imports are the user's too. Name Sheets by name, never by number, in scripts, plans, reports and to the user: a script resolves each test Sheet with `sheet_id "<name>"` at its start and stops if one is missing or doubled (a re-imported Sheet gets a new id). The rules in `CLAUDE.md` → Build & run apply (never `connectedAndroidTest`; no `pm clear` or uninstall; never change an installed database version).
 
 ## Helpers
 
-`source scripts/device.sh` gives (the Sheet helpers `ids_same`, `sheet_id`, `guard_*`, `delete_strokes`, `clear_staff_spaces` and the test-Sheet name list live in `scripts/device-sheets.sh`, which device.sh sources):
+`source scripts/device.sh` gives (the Sheet helpers `ids_same`, `sheet_id`, `guard_*`, `delete_strokes`, `delete_covers`, `clear_staff_spaces` and the test-Sheet name list live in `scripts/device-sheets.sh`, which device.sh sources):
 
 | Helper | Does |
 |---|---|
@@ -23,7 +23,7 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 | `shot <path>` | Save a screenshot as `<path>.png` plus a 1000 px wide `<path>-small.png` |
 | `pixels <png> x,y …` | Print the RGB at each point (full-size screenshot coordinates) |
 | `sheet_id "<name>"` | Id of the one Sheet with that exact name (fails on none or several); find Sheets by name, not number |
-| `delete_strokes "<test Sheet>" [ids]`, `clear_staff_spaces "<Sheet>"` | Delete a test Sheet's strokes (all or the given comma-separated ids); drop a Sheet's cached staff spaces. Non-zero unless the test printed `OK (1 test)` |
+| `delete_strokes "<test Sheet>" [ids]`, `delete_covers "<test Sheet>" [ids]`, `clear_staff_spaces "<Sheet>"` | Delete a test Sheet's strokes or Covers (all or the given comma-separated ids); drop a Sheet's cached staff spaces. Non-zero unless the test printed `OK (1 test)` |
 | `diffbox <a.png> <b.png> x0 y0 x1 y1` | Size and corners of the pixels that differ between two screenshots inside a rectangle, or `none` (local, no device) |
 | `device_test <Class>` | Run an androidTest class from `androidApp/src/androidTest`, keeping the app's data |
 | `crashes` | The crash log |

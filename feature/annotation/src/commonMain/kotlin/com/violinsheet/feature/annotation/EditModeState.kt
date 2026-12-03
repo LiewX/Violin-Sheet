@@ -1,19 +1,23 @@
 package com.violinsheet.feature.annotation
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import com.violinsheet.core.data.settings.SettingsStore
+import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.data.symbol.SymbolScaleRepository
 import com.violinsheet.feature.annotation.edit.EditInput
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.Mode
+import com.violinsheet.feature.annotation.edit.cover.CoverDraft
+import com.violinsheet.feature.annotation.edit.cover.CoverSampling
 import com.violinsheet.feature.annotation.edit.symbol.PendingStart
 import com.violinsheet.feature.annotation.edit.symbol.SymbolColours
 import com.violinsheet.feature.annotation.edit.symbol.SymbolEditing
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
 import com.violinsheet.feature.annotation.edit.symbol.SymbolScales
-import com.violinsheet.feature.annotation.edit.symbol.SymbolSelection
+import com.violinsheet.feature.annotation.edit.EditSelection
 import com.violinsheet.feature.annotation.edit.symbol.symbolSpace
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -38,6 +42,7 @@ internal class EditModeState(
     /** Stored staff spaces and Sheet factor. */
     scaleRepository: SymbolScaleRepository,
     detectStaffSpace: suspend (pageIndex: Int, pageSize: Size) -> Float?,
+    samplePaper: suspend (pageIndex: Int, pageSize: Size, rect: Rect) -> Int,
 ) {
     private val _editTools = MutableStateFlow(EditTools())
 
@@ -63,9 +68,13 @@ internal class EditModeState(
     fun symbolSpace(pageIndex: Int): Float = symbolSpace(_pageSpaces.value, _sheetScale.value, pageIndex)
 
     private val symbolEditing = SymbolEditing(
-        history, mode, editTools, { remove, add -> watch(symbolRepository.replace(sheetId, remove, add)) }, newStrokeId,
-        { symbolColours.state.value.current }, ::symbolSpace,
+        history, mode, editTools,
+        { remove, add, removeCovers, addCovers -> watch(symbolRepository.replace(sheetId, remove, add, removeCovers, addCovers)) },
+        newStrokeId, { symbolColours.state.value.current }, ::symbolSpace,
+        CoverSampling(scope, samplePaper) { symbolRepository.holdReads(sheetId) },
     )
+
+    private val coverEditing = symbolEditing.coverEditing
 
     private val scales = SymbolScales(sheetId, scaleRepository, detectStaffSpace, scope, ::setPageSpaces, ::scaleLoaded)
 
@@ -114,13 +123,19 @@ internal class EditModeState(
 
     /** The Symbols on screen, sorted by id (the last on top); Symbols of a kind this version doesn't know are left out. */
     val symbols: StateFlow<List<Symbol>> = symbolEditing.symbols
-    val symbolSelection: StateFlow<SymbolSelection?> = symbolEditing.selection
+    val editSelection: StateFlow<EditSelection?> = symbolEditing.selection
 
     /** The Symbol being placed (pen down, not lifted yet): drawn on top, not saved. */
     val symbolPlacing: StateFlow<Symbol?> = symbolEditing.placing
 
     /** A slur's start after its first tap: drawn as a dot, not saved. */
     val slurStart: StateFlow<PendingStart?> = symbolEditing.pendingStart
+
+    val covers: StateFlow<List<Cover>> = coverEditing.covers
+
+    val coverDrawing: StateFlow<CoverDraft?> = coverEditing.draft
+
+    val fadedSymbols: StateFlow<Set<Long>> = coverEditing.faded
 
     /**
      * Edit mode's pen input. A separate object rather than methods of the ViewModel: its dragTo, endErase,
@@ -136,7 +151,10 @@ internal class EditModeState(
      * finding the Pages' staff spaces.
      */
     fun load() {
-        scope.launch { symbolEditing.loaded(symbolRepository.symbols(sheetId)) }
+        scope.launch {
+            symbolEditing.loaded(symbolRepository.symbols(sheetId))
+            coverEditing.loaded(symbolRepository.covers(sheetId))
+        }
         scales.start()
     }
 

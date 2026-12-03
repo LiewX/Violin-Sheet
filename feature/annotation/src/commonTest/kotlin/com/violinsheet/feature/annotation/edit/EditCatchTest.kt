@@ -40,14 +40,22 @@ class EditCatchTest {
         fun large(tool: EditTool) = symbolCatch(tool, large, true, placement, Offset(126f, 100f), Density(1f), minSidePx = 24f)
         assertEquals(Catch.Move, large(EditTool.Lasso), "within the 8 px inside margin")
         assertEquals(Catch.None, large(EditTool.Symbol), "the Symbol tool has no margin")
+        assertEquals(Catch.None, large(EditTool.Cover), "the Cover tool has no margin")
+    }
+
+    @Test fun theCoverToolCatchesAsStrictlyAsTheSymbolTool() {
+        assertEquals(Catch.Move, catchAt(EditTool.Cover, 100f, 100f), "inside the frame")
+        assertEquals(Catch.None, catchAt(EditTool.Cover, 114f, 100f), "2 px outside the frame, no margin")
+        assertEquals(Catch.None, catchAt(EditTool.Cover, 128f, 128f), "outside the drawn dot")
     }
 
     @Test fun severalSymbolsOnlyMove() {
         assertEquals(Catch.Move, catchAt(EditTool.Symbol, 113f, 113f, single = false))
     }
 
-    @Test fun onlyTheSymbolToolSkipsTheSelectedOnesOnAMiss() {
+    @Test fun theSymbolAndCoverToolsSkipTheSelectedOnesOnAMiss() {
         assertTrue(missSkipsSelected(EditTool.Symbol))
+        assertTrue(missSkipsSelected(EditTool.Cover))
         assertFalse(missSkipsSelected(EditTool.Lasso))
     }
 

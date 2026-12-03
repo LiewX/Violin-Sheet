@@ -19,7 +19,7 @@ interface EditInput {
      * move, and empty Page clears the selection and, with the Symbol tool, starts a placement: the Symbol shows under the pen at once,
      * follows [dragTo] and is placed at [penUp] where it was last shown. With the Lasso tool, empty Page starts a loop
      * instead: the result is true, and the pen layer then collects the loop and sends [loopDone] at the lift (a
-     * still lift sends nothing), not [dragTo] or [penUp]. [frameMinSide] is the
+     * still lift sends [loopTapped]), not [dragTo] or [penUp]. [frameMinSide] is the
      * shortest side the frame is shown with (FRAME_MIN_SIDE in Page points): a resize follows the pen on the frame as
      * shown, not on the glyph's own (maybe tiny) box; [frameGap] (Page points) is the gap the frame is shown outside
      * that, on every side, which a resize keeps.
@@ -60,6 +60,8 @@ interface EditInput {
      * is wholly inside are selected (none clears the selection). The Lasso tool's loop sends it (EditLoopGesture).
      */
     fun loopDone(pageIndex: Int, loop: List<Offset>)
+
+    fun loopTapped(pageIndex: Int, point: Offset, reach: Float)
 
     /** Deletes the selected Symbols, as one undo step. */
     fun deleteSelection()
