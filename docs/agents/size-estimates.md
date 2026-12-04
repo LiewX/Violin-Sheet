@@ -14,10 +14,10 @@ check scripts (expected reruns) / unknowns (items that must find something).
 includes a fix round leaves Ratio blank and says so in the note.
 
 **Proposals (grilled before written):** a ratio is only comparable between rule versions that multiply the same way
-as the class's current one and add the same terms: v9 on for every class (v9 added +7k per source file beyond 3, so
-earlier ratios already hold the overrun it covers). Once a class has 5 or more rows with a Ratio under such versions,
+as the class's current one and add the same terms: v10 on for every class (v9 added +7k per source file beyond 3, so
+earlier ratios already hold the overrun it covers, and v10 raised every factor on the v9 ratios). Once a class has 5 or more rows with a Ratio under such versions,
 the token review proposes that class's median ratio as a correction to the multiplying factor (the class's current
-factor × the median: 1.8 for gestures, 1.5 for the others); the additive items (+7k per source file beyond 3, +10k per
+factor × the median: 2.0 for gestures, 1.65 for the others); the additive items (+7k per source file beyond 3, +10k per
 `## For later parts`, +20k per unknown) stay as they are. Once about
 15 rows have drivers, it checks whether a formula on the drivers predicts Final better than the class ratios.
 
@@ -34,6 +34,7 @@ factor × the median: 1.8 for gestures, 1.5 for the others); the additive items 
 | v7 | 2026-12-03 | Base ×1.8 for the gestures class (11 rows under v6, median ratio 1.18), ×1.5 for the others; 3 or more earlier `## For later parts` sections are quoted in the plan (no +10k), and a part over 120k is split whatever took it over | ideas 154, 159, 160 |
 | v8 | 2026-12-04 | A part with 10 or more test files, or whose own work reruns earlier parts' scripts, is split whatever its estimate; the full script run before the review is its own sonnet step, outside the estimates | ideas 205, 206 |
 | v9 | 2026-12-04 | +7k per source file edited beyond 3 (fit on 28 rows: Final ≈ 0.98 × estimate + 6.7k per source file − 19k); the logic/storage and UI factors stay 1.5 although both reached 5 rows (medians 1.21, 1.15), since raising them too would count the overrun twice. Re-check both at the next cleanup | idea 218 |
+| v10 | 2026-12-04 | Factors raised about 10%: ×2.0 for gestures (was 1.8), ×1.65 for the others (was 1.5). Under v9 (#19, 14 parts) the medians were gestures 1.14 (5 rows), UI 1.10 (5), logic/storage 1.08 (4), and 5 of 14 parts ended over 120k | idea 249 |
 
 ## Parts
 
