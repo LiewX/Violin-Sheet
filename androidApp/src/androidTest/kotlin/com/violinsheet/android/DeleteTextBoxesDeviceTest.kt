@@ -8,7 +8,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DeleteTextBoxesDeviceTest {
-    private val testSheets = setOf("Test Etude", "Test Spread", "Test Music")
+    private val testSheets = setOf("Test Etude", "Test Spread", "Test Music", "Test Paper")
 
     @Test
     fun deleteTextBoxes() {

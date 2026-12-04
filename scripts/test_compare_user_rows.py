@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "compare_user_rows.py")
-TESTS = ["Test Etude", "Test Spread", "Test Music"]
+TESTS = ["Test Etude", "Test Spread", "Test Music", "Test Paper"]
 
 
 def make_db(folder, sheets=((1, "Scales"), (2, "Test Etude")), strokes=(), symbols=(), extra_sql=()):

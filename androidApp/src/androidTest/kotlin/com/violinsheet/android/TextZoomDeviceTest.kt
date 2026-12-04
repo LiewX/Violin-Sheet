@@ -13,7 +13,7 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class TextZoomDeviceTest {
-    private val testSheets = setOf("Test Etude", "Test Spread", "Test Music")
+    private val testSheets = setOf("Test Etude", "Test Spread", "Test Music", "Test Paper")
 
     @Test
     fun zoomAndShoot() {

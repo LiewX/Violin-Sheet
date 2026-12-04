@@ -5,7 +5,7 @@ description: How to check the app on the Galaxy Tab S9+ over adb from Git Bash. 
 
 # Device checks
 
-The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Etude" (1 Page), "Test Spread" (4 blank staff Pages; a landscape spread shows Pages 1–2 with no gap between them) and "Test Music" (a short public-domain part with real printed staves, for size checks and staff detection): draw and place only there, always restore them (0 strokes, their starting Symbols, 0 Covers), and leave them otherwise as found. Every other Sheet is the user's (today "Scales", which may only be viewed, and "Adagio v2", the user's manual-test Sheet, never opened); new ones the user imports are the user's too. Name Sheets by name, never by number, in scripts, plans, reports and to the user: a script resolves each test Sheet with `sheet_id "<name>"` at its start and stops if one is missing or doubled (a re-imported Sheet gets a new id). The rules in `CLAUDE.md` → Build & run apply (never `connectedAndroidTest`; no `pm clear` or uninstall; never change an installed database version).
+The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Etude" (1 Page), "Test Spread" (4 blank staff Pages; a landscape spread shows Pages 1–2 with no gap between them), "Test Music" (a short public-domain part with real printed staves, for size checks and staff detection), and "Test Paper" (a scan on off-white paper, for Cover colour sampling checks, where Test Music's pure white paper can't tell a sampled colour from the fallback): draw and place only there, always restore them (0 strokes, their starting Symbols, 0 Covers), and leave them otherwise as found. Every other Sheet is the user's (today "Scales", which may only be viewed, and "Adagio v2", the user's manual-test Sheet, never opened); new ones the user imports are the user's too. Name Sheets by name, never by number, in scripts, plans, reports and to the user: a script resolves each test Sheet with `sheet_id "<name>"` at its start and stops if one is missing or doubled (a re-imported Sheet gets a new id). The rules in `CLAUDE.md` → Build & run apply (never `connectedAndroidTest`; no `pm clear` or uninstall; never change an installed database version).
 
 ## Helpers
 
@@ -30,7 +30,7 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 | `sheet_id "<name>"` | Id of the one Sheet with that exact name (fails on none or several); find Sheets by name, not number |
 | `delete_strokes "<test Sheet>" [ids]`, `delete_covers "<test Sheet>" [ids]`, `delete_text_boxes "<test Sheet>" [ids]`, `clear_staff_spaces "<Sheet>"` | Delete a test Sheet's strokes, Covers or Text boxes (all or the given comma-separated ids); drop a Sheet's cached staff spaces. Non-zero unless the test printed `OK (1 test)` |
 | `diffbox <a.png> <b.png> x0 y0 x1 y1` | Size and corners of the pixels that differ between two screenshots inside a rectangle, or `none` (local, no device) |
-| `device_test <Class>` | Run an androidTest class from `androidApp/src/androidTest`, keeping the app's data |
+| `device_test <Class> [-e key value …]` | Run an androidTest class from `androidApp/src/androidTest`, keeping the app's data; extras without spaces (Traps) |
 | `crashes` | The crash log |
 | `bounds_of <regex>`, `selected` | `x1 y1 x2 y2` of the first matching node (empty if none); content-desc of every `checked="true"` node |
 | `hold_drag x1 y1 x2 y2` | Pen long press (1 s), then a drag. Like `stroke`, refuses unless a test Sheet is proved open |
@@ -92,6 +92,21 @@ Implementers check with text: `db` rows, the `ui` dump, and `pixels` for colours
 - Symbols left on a test Sheet after a relaunch can't be undone: remove them with the Edit Eraser over them.
 - Never run a Gradle build while a check script runs (Running a script): the script's `restore_settings` (an androidTest install) waits on it.
 - A script that changes the screen brightness or `dim` itself backs up `/data/local/tmp/violinsheet-screen.txt` and the brightness first and restores both at its end, so it never overwrites the user's saved screen settings.
+- The tablet's density is 2.125 (340 dpi), not 2: plans give sizes in dp, and scripts convert with 2.125, unless the script itself changes the density (workflow idea 192).
+- A `ui` dump gives a small control's 48 dp touch bounds, not its drawn size, and a scrolled neighbour's touch area can shrink a fixed button's bounds: measure drawn edges from the node's centre or with `pixels`, and compare fixed buttons by `diffbox` or by left/top/bottom, not exact bounds (ideas 203, 245).
+- The **Hands off: testing** label blinks at y 81–161 (portrait) and lands in screenshots: start full-screen `diffbox` regions below y 170 until #41's `shot_still` lands (ideas 222, 230, 232).
+- Portrait scrolls the Symbol and Text slots: controls past ~220 dp are off screen, so run slot-tap checks in landscape (idea 239).
+- With the keyboard up in landscape it covers the lower half: finger input goes in the top ~40% of the screen (idea 231).
+- After `rotate`, the Sheet stays open and `open_test_sheet` (which expects the Sheet list) fails: use `has_text 'Sheet X' || open_test_sheet "<test Sheet>"` (idea 241).
+- Compose popups (text handles, toolbars) are separate windows, invisible to `ui` dumps: find them with `dumpsys window windows` (title `Pop-Up Window`, `frame=`), and touch their frame to prove a hidden one lets touches through (idea 243).
+- The Text box field is not found as `android.widget.EditText` by UiAutomator: check typing by typing a letter and reading the saved row (idea 236).
+- `db_col` on an aggregate over no rows prints `None`: wrap it in `ifnull(…, '')` or use a count (idea 237).
+- `device_test` extras must not contain spaces (`adb shell` re-splits them: `Invalid userId -2`): pass a Sheet id, or rely on the test's default (idea 255).
+- `stroke`'s last point gets no MOVE, only the UP: a gesture that ignores the lift's position ends at the second-to-last point, so a check that depends on where the lift lands says so (ideas 80, 91).
+- A migration check can't start with `restore_settings` (it installs the current build): it saves the Settings and diffs them instead (idea 71).
+- Test Music's Pages are 720 pt wide (not Letter's 612): an edge handle in a spread lands on the next Page (idea 172).
+- Clear an Edit selection with a pen tap on empty paper before a Lasso loop that starts within ~50 px of its frame, or the loop becomes a resize (idea 174).
+- **Real pen vs. injected input** (ideas 250, 252, 256): `adb shell input stylus tap` has no hover and skips Android's stylus-handwriting path, so a check that opens a text field injects stylus hover, then down and up, through a device test and asserts `mInputShown=true` (`dumpsys input_method`); rerun it after any change to the field or its pen layer. Send hover only before the down, never after the up (that made a phantom tap). Aim taps a few px off the centre of small targets, as a hand does, and go Back with the edge swipe (`device.swipe(1, h/2, w/4, h/2, 20)`), not `pressBack()`.
 
 ## Raw commands (debug build)
 

@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DeleteCoversDeviceTest {
     // The same three names are in scripts/device-sheets.sh (TEST_SHEETS) and DeleteStrokesDeviceTest: change all together.
-    private val testSheets = setOf("Test Etude", "Test Spread", "Test Music")
+    private val testSheets = setOf("Test Etude", "Test Spread", "Test Music", "Test Paper")
 
     @Test
     fun deleteCovers() {

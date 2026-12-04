@@ -1,10 +1,10 @@
 # Sheet helpers for the tablet checks, sourced by device.sh (so `source scripts/device.sh` gives all of them).
 # They use db_col, pull_db, ui, tap_text, device_test_ok, ok and fail from device.sh.
 
-# The test Sheets: every other Sheet is the user's and is guarded by guard_start/guard_end. The same three names are in
-# androidApp/src/androidTest/.../DeleteStrokesDeviceTest.kt, DeleteCoversDeviceTest.kt and DeleteTextBoxesDeviceTest.kt
-# (`testSheets`): change all together.
-TEST_SHEETS=("Test Etude" "Test Spread" "Test Music")
+# The test Sheets: every other Sheet is the user's and is guarded by guard_start/guard_end. The same names are in
+# androidApp/src/androidTest/.../DeleteStrokesDeviceTest.kt, DeleteCoversDeviceTest.kt, DeleteTextBoxesDeviceTest.kt,
+# TextZoomDeviceTest.kt (`testSheets`) and scripts/test_compare_user_rows.py (`TESTS`): change all together.
+TEST_SHEETS=("Test Etude" "Test Spread" "Test Music" "Test Paper")
 
 # Guards the user's own Ink: `ids_same <file> <sheet id>`. The first call saves the Sheet's stroke ids to the
 # file; later calls compare and print "same N ids" or the ids added (+) and gone (-), returning 1 on any change.
