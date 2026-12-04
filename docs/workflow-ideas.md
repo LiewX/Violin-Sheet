@@ -340,3 +340,10 @@ Status: **open**, **done** or **dropped**.
 | 270 | The reviewer's `gh issue view 40` printed nothing, so it checked the acceptance criteria against the plan and the spec only | Find why (`gh` output in the reviewer's shell, or a `--json` call); until then, the plan's copied acceptance criteria are the reviewer's source, which the reviewer prompt can say | done: cause was `--comments` (prints only comments outside a terminal); reviewer.md and issue-tracker.md use `--json`, 2026-12-04 |
 | 271 | A check on screen pixels needs the label's colour, which blinks; the plan's "red" guess failed | `shot_still` docs now give the r-g>40 test | done: the label trap in device-check now says r − g > 40 (the report's claim was wrong; grilling 2026-12-04) |
 | 272 | `pixels` output after `gsub` shifts awk fields (x,y split) | note field order in the skill if a colour helper is added | done: the `pixels` row gives its output format (grilling 2026-12-04) |
+
+## 2026-12-04: #41, workflow-ideas grilling, two small fixes (cleanup)
+
+| # | Problem | Fix | Status |
+|---|---|---|---|
+| 273 | Token review (session `3b33e7da`; numbers in `docs/agents/size-estimates.md`): main session 197k for #41, a 9-question grilling and two small fixes. #41 implementer (sonnet) 75k at hand-back, 86k after its fix round, estimate 85k (ratio 0.88, logic/storage, the class's first row under v10: no proposal). Reviews: #41 Opus (Spec 0/2/3, Standards 0/1/2) and its fix round 0/0/2; rules Opus 0/2/5, then 0; test fix sonnet 0/0/3; script helpers Opus 0/1/5, then 0. No lower-tier review missed a later fix, so ideas 64 and 87 stay as they are. Quoted-items rows: 0 open. Doc check: no `CLAUDE.md` section or agent doc found stale for its readers | None: estimates and tiers fit | done |
+| 274 | #41's friction row 271 said "`shot_still` docs now give the r-g>40 test", but the skill had no such line; it was appended as open and only caught in the grilling | At the commit step, before appending friction rows, grep each row whose fix claims a doc change ("now give", "added to") for that text; drop the claim or fix the doc | open |
