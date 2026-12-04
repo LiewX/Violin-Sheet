@@ -48,7 +48,7 @@ When done, write `handoffs/<N>-report.md` (after a split: `<N>-report-<part>.md`
 <Only after a fix round: per round, the files and line ranges it changed, so a reviewer can review it alone. Omit otherwise.>
 
 ## Verification
-<Build result, unit tests (counts), tablet checks with what was seen. Evidence files in handoffs/<N>-evidence/, one line each on what it shows.>
+<Build result, unit tests (counts), tablet checks with what was seen. Evidence files in handoffs/<N>-evidence/, one line each on what it shows. In an issue with tablet steps and one part, end with `Scripts after the last source change: <hh:mm:ss> last source or script edit; <script>: PASS, <its times.txt line>, …`, listing each check script's last run (a `times.txt` line holds the seconds and the end time, so the start is the end minus the seconds); leave a script out if that run didn't start after your last edit of a source file or a check script, or didn't pass (workflow idea 268).>
 
 ## Self-check
 <One line per question (empty/failed input, user data, untested error paths, changed callers): what you checked and the result.>
