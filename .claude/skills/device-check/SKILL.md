@@ -29,6 +29,8 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 | `pixels <png> x,y …` | Print the RGB at each point (full-size screenshot coordinates), one line per point: `x,y (r, g, b)` |
 | `sheet_id "<name>"` | Id of the one Sheet with that exact name (fails on none or several); find Sheets by name, not number |
 | `delete_strokes "<test Sheet>" [ids]`, `delete_covers "<test Sheet>" [ids]`, `delete_text_boxes "<test Sheet>" [ids]`, `clear_staff_spaces "<Sheet>"` | Delete a test Sheet's strokes, Covers or Text boxes (all or the given comma-separated ids); drop a Sheet's cached staff spaces. Non-zero unless the test printed `OK (1 test)` |
+| `select_tool <Pen\|Highlighter\|Symbol\|Cover\|Text\|Eraser\|Lasso>` | Tap that tool button (labels from `ToolbarIcons.kt`), then dump fresh; returns 0 only when `selected` lists it, 1 if the tap missed or it stayed unselected, 2 (no tap) for any other name; the script decides whether to stop |
+| `track_new_text_boxes "<test Sheet>"` | After `begin_check`: stops unless a test Sheet; records its Text box ids and, at exit before `guard_end`, deletes only those added since through `delete_text_boxes` (none new: no device test). A failed read or delete prints a `FAIL:` line and makes the exit code 1 if it was 0 (`mark_exit_failed`). One Sheet per script: a second call stops it |
 | `diffbox <a.png> <b.png> x0 y0 x1 y1` | Size and corners of the pixels that differ between two screenshots inside a rectangle, or `none` (local, no device) |
 | `device_test <Class> [-e key value …]` | Run an androidTest class from `androidApp/src/androidTest`, keeping the app's data; extras without spaces (Traps) |
 | `crashes` | The crash log |

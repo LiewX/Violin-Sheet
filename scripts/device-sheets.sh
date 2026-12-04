@@ -48,6 +48,27 @@ delete_text_boxes() {
     device_test_ok DeleteTextBoxesDeviceTest -e sheet "$id" -e expectName "'$1'" ${2:+-e ids "${2// /}"}
 }
 
+# Call after begin_check: on_exit runs the newest first, so the clean-up runs before guard_end.
+track_new_text_boxes() {
+    is_test_sheet "$1" || { echo "FAIL: aborted, not a test Sheet: $1"; exit 1; }
+    [ -z "${TRACK_TEXT_SHEET:-}" ] || { echo "FAIL: aborted, track_new_text_boxes called twice"; exit 1; }
+    local id; id=$(sheet_id "$1") || { echo "FAIL: aborted, no Sheet $1"; exit 1; }
+    TRACK_TEXT_START=$(db_col "select id from TextBox where sheetId = $id") || { echo "FAIL: aborted, reading Text boxes failed"; exit 1; }
+    TRACK_TEXT_SHEET=$1
+    TRACK_TEXT_ID=$id
+    on_exit track_text_cleanup
+}
+
+track_text_cleanup() {
+    local id now new
+    id=$(sheet_id "$TRACK_TEXT_SHEET") || { echo "FAIL: Text box clean-up: could not read $TRACK_TEXT_SHEET; new boxes may remain"; mark_exit_failed; return; }
+    [ "$id" = "$TRACK_TEXT_ID" ] || { echo "FAIL: Text box clean-up: $TRACK_TEXT_SHEET changed id; new boxes may remain"; mark_exit_failed; return; }
+    now=$(db_col "select id from TextBox where sheetId = $id") || { echo "FAIL: Text box clean-up: could not read the Text boxes of $TRACK_TEXT_SHEET; new boxes may remain"; mark_exit_failed; return; }
+    new=$(grep -vxFf <(echo "$TRACK_TEXT_START") <<<"$now" | grep . | paste -sd,)
+    [ -n "$new" ] || return 0
+    delete_text_boxes "$TRACK_TEXT_SHEET" "$new" || { echo "FAIL: could not delete Text boxes $new"; mark_exit_failed; }
+}
+
 # `clear_staff_spaces "<Sheet name>"`: drops the Sheet's cached staff spaces so its Pages are detected again.
 # Returns non-zero unless the test passed.
 clear_staff_spaces() {

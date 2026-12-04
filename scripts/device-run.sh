@@ -4,6 +4,7 @@ if [ -z "${DEVICE_EXIT_SET:-}" ]; then
     DEVICE_EXIT_CMDS=()
     DEVICE_EXIT_CODE=0
     on_exit() { DEVICE_EXIT_CMDS=("$1" "${DEVICE_EXIT_CMDS[@]}"); }
+    mark_exit_failed() { [ "$DEVICE_EXIT_CODE" -ne 0 ] || DEVICE_EXIT_CODE=1; }
     run_on_exit() {
         DEVICE_EXIT_CODE=$?
         set +e
@@ -59,7 +60,7 @@ begin_check() {
     rot=$(adb shell settings get system user_rotation | tr -d '\r')
     [[ "$acc" =~ ^[01]$ && "$rot" =~ ^[0-3]$ ]] || { fail "begin_check: rotation settings unreadable ('$acc' '$rot')"; exit 1; }
     density=$(density_override) || { fail "begin_check: could not read the density"; exit 1; }
-    on_exit 'guard_end || { [ "$DEVICE_EXIT_CODE" -ne 0 ] || DEVICE_EXIT_CODE=1; }'
+    on_exit 'guard_end || mark_exit_failed'
     on_exit 'testing_label false'
     on_exit "put_back_density $density"
     on_exit "adb shell settings put system user_rotation $rot; adb shell settings put system accelerometer_rotation $acc"

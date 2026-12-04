@@ -14,6 +14,13 @@ enabled_of() {
     [ -n "$out" ] && echo "$out"
 }
 
+select_tool() {
+    case "$1" in Pen|Highlighter|Symbol|Cover|Text|Eraser|Lasso) ;; *) echo "usage: select_tool Pen|Highlighter|Symbol|Cover|Text|Eraser|Lasso" >&2; return 2 ;; esac
+    try_tap_text "$1" 1 || return 1
+    ui_clear
+    selected | grep -qxF "$1" || { echo "select_tool: $1 not selected" >&2; return 1; }
+}
+
 shot_still() {
     testing_label false
     sleep 1
