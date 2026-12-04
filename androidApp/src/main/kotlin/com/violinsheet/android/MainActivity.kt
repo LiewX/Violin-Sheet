@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                         SheetListScreen(
                             viewModel,
                             onImport = { importPicker.launch(PDF_MIME_TYPES) },
-                            onOpen = { nav.navigate("sheet/${it.id}/${Uri.encode(it.pdfFile)}") },
+                            onOpen = { nav.navigate("sheet/${it.id}/${Uri.encode(it.pdfFile)}/${Uri.encode(it.name)}") },
                             onReattach = {
                                 reattachId = it.id
                                 reattachPicker.launch(PDF_MIME_TYPES)
@@ -71,9 +71,10 @@ class MainActivity : ComponentActivity() {
                     composable("settings") {
                         SettingsScreen(app.settingsRegistry, app.settingsStore, onBack = { nav.popBackStack() })
                     }
-                    composable("sheet/{id}/{pdfFile}") { entry ->
+                    composable("sheet/{id}/{pdfFile}/{name}") { entry ->
                         val sheetId = entry.arguments?.getString("id")?.toLongOrNull() ?: 0
                         val pdfFile = entry.arguments?.getString("pdfFile").orEmpty()
+                        val sheetName = entry.arguments?.getString("name").orEmpty()
                         // The list only opens Sheets whose PDF exists (a missing one shows the re-import prompt).
                         val viewModel = viewModel { SheetViewModel(openPdf(sheetPdf(app, pdfFile)), app.settingsStore) }
                         val annotations = viewModel {
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
                         val panel = remember { ToolPanelState() }
                         SheetScreen(
                             viewModel,
+                            sheetName = sheetName,
                             overlay = { placements -> AnnotationOverlay(annotations, placements) },
                             toolbar = { AnnotationBar(annotations, panel) { barHeight = it } },
                             toolbarHeight = barHeight,

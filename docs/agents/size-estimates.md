@@ -31,6 +31,7 @@ additive items (+10k per `## For later parts`, +20k per unknown) stay as they ar
 | v5 | 2026-11-29 | Base ×1.5 before the margins; split at 120k (was 150k); a bundle of 4+ unrelated fixes in 2 parts | ideas 125, 127 |
 | v6 | 2026-11-29 | Each part gets a class and its drivers in this table; +20k per unknown on top of the factor | idea 138 |
 | v7 | 2026-12-03 | Base ×1.8 for the gestures class (11 rows under v6, median ratio 1.18), ×1.5 for the others; 3 or more earlier `## For later parts` sections are quoted in the plan (no +10k), and a part over 120k is split whatever took it over | ideas 154, 159, 160 |
+| v8 | 2026-12-04 | A part with 10 or more test files, or whose own work reruns earlier parts' scripts, is split whatever its estimate; the full script run before the review is its own sonnet step, outside the estimates | ideas 205, 206 |
 
 ## Parts
 
@@ -105,3 +106,6 @@ backfilled rows were assigned afterwards from the issue's content.
 | #36 | 6 | opus | gestures | 8 / 3 / 1 / 0 | 96 | 165 | | 1.72 | v7 | two earlier scripts rerun |
 | #36 | 7 | opus | gestures | 8 / 2 / 1 / 0 | 101 | 190 | | 1.88 | v7 | three earlier scripts rerun, and the tablet incident |
 | #36 | 8 | opus | UI | 8 / 2 / 3 / 0 | 102 | 213 | 236 | 2.09 | v7 | 213k is code and scripts only (nothing run); the tablet run was a fresh agent, 117k, then 236k with the fix round |
+| rules | 1 | opus | logic/storage | 2 / 1 / 0 / 0 | 45 | | | | v8 | comment hook |
+| rules | 2 | opus | logic/storage | 3 / 1 / 2 / 1 | 80 | | | | v8 | lock, begin_check, full-row guard |
+| rules | 3 | opus | UI | 3 / 1 / 3 / 0 | 83 | | | | v8 | Sheet name content-desc, open_test_sheet, stroke refusal |

@@ -7,6 +7,8 @@ APP=com.violinsheet
 
 adb() { "$ADB" "$@"; }
 
+source "$(dirname "${BASH_SOURCE[0]}")/device-run.sh"
+
 install_app() { ./gradlew :androidApp:installDebug -q --console=plain 2>&1 | grep -vE "^\[=|^$|SDK XML|strip the following"; }
 
 # The user's screen settings, saved on the tablet by the first `dim` so any agent or session can `undim`.
@@ -58,6 +60,7 @@ undim() {
 }
 
 launch() {
+    PROVED_SHEET=
     dim # stay awake on AC/USB power while testing, dimmed
     adb shell am force-stop $APP
     adb logcat -c
@@ -79,8 +82,9 @@ bounds_of() {
 # Centre of the first node matching regex $1 (empty unless all four bounds were found, so tap_text fails cleanly).
 center_of() { bounds_of "$1" | awk '{ print int(($1+$3)/2), int(($2+$4)/2) }'; }
 
-# Taps the node matching regex $1 with a finger; fails if there is none.
-tap_text() {
+# Taps the node matching regex $1 with a finger; returns 1 if there is none. Drops the proof: a label tap may leave the Sheet.
+try_tap_text() {
+    PROVED_SHEET=
     local xy
     xy=$(center_of "$1")
     [ -n "$xy" ] || { echo "not on screen: $1" >&2; return 1; }
@@ -88,10 +92,13 @@ tap_text() {
     sleep "${2:-1}"
 }
 
+# Like try_tap_text, but a miss stops the script. Never call it inside $( ): exit would only leave the subshell.
+tap_text() { try_tap_text "$@" || { echo "FAIL: aborted, nothing to tap: $1"; exit 1; }; }
+
 # Replaces the text of the field matching regex $1 with $2: taps it first (keys sent before focus are lost),
 # then clears it with MOVE_END plus DELs, since ctrl+A doesn't select over adb.
 type_into() {
-    tap_text "$1" || return 1
+    try_tap_text "$1" || return 1
     adb shell input keyevent KEYCODE_MOVE_END
     adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 80))
     adb shell input text "${2// /%s}" # input text takes %s for a space
@@ -100,10 +107,15 @@ type_into() {
 # Pattern is anchored like center_of's.
 has_text() { ui | grep -qE "(text|content-desc)=\"$1\""; }
 
-# Copies the app's database (debug build) into a temp folder and prints the folder.
+# Copies the app's database (debug build) into folder $1 (made fresh), or a temp folder, and prints the folder.
 pull_db() {
     local dir
-    dir=$(cygpath -m "$(mktemp -d)") # Windows Python needs a Windows path
+    # Windows Python needs a Windows path
+    if [ -n "$1" ]; then
+        rm -rf "$1"; mkdir -p "$1" || return 1; dir=$(cygpath -m "$1")
+    else
+        dir=$(cygpath -m "$(mktemp -d)")
+    fi
     for f in violinsheet.db violinsheet.db-wal violinsheet.db-shm; do adb exec-out run-as $APP cat databases/$f >"$dir/$f" 2>/dev/null; done
     echo "$dir"
 }
@@ -144,6 +156,7 @@ settings_file_ok() {
 # Puts the rows saved in $1 back through RestoreSettingsDeviceTest (deletes the current keys, stores the saved ones),
 # relaunches, and diffs a fresh dump against the file. Refuses an empty or malformed file before touching the tablet.
 restore_settings() {
+    PROVED_SHEET=
     settings_file_ok "$1" || return 1
     local keys put out
     keys=$(db_col "select key from SettingValue" | paste -sd,)
@@ -168,6 +181,7 @@ check_db() {
 # One pen stroke through the points: `stroke 100 200 300 200 300 400` (screen pixels). Draws lassos too.
 stroke() {
     [ $# -ge 4 ] && [ $(($# % 2)) -eq 0 ] || { echo "usage: stroke x1 y1 x2 y2 ..." >&2; return 2; }
+    require_proved_sheet
     local cmd="input stylus motionevent DOWN $1 $2"
     shift 2
     while [ $# -gt 2 ]; do cmd+="; input stylus motionevent MOVE $1 $2"; shift 2; done
@@ -179,6 +193,7 @@ stroke() {
 # Installs the app and test APKs and runs them with `am instrument`, so the app's data stays
 # (connectedAndroidTest would uninstall the app afterwards).
 device_test() {
+    PROVED_SHEET=
     ./gradlew :androidApp:installDebug :androidApp:installDebugAndroidTest -q --console=plain 2>&1 | grep -vE "^\[=|^$|SDK XML|strip the following"
     [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "build failed; not running $1" >&2; return 1; }
     # The instrumentation restarts the app process, which loses the label: send it again once the app is up.
@@ -193,6 +208,7 @@ device_test() {
 
 # Runs device_test, prints its output, and returns non-zero unless it ended with `OK (1 test)`.
 device_test_ok() {
+    PROVED_SHEET=
     local out; out=$(device_test "$@")
     echo "$out"
     grep -q '^OK (1 test)' <<<"$out"
@@ -232,6 +248,7 @@ selected() { ui | grep 'checked="true"' | grep -oE 'content-desc="[^"]*"' | sed 
 
 # Long press then drag with the pen: `hold_drag x1 y1 x2 y2`. Repeated `input` calls can't hold (~70 ms per process).
 hold_drag() {
+    require_proved_sheet
     adb shell "input stylus motionevent DOWN $1 $2; sleep 1; for i in 1 2 3 4 5; do input stylus motionevent MOVE \$(( $1 + ($3 - $1) * i / 5 )) \$(( $2 + ($4 - $2) * i / 5 )); done; input stylus motionevent UP $3 $4"
 }
 
@@ -250,5 +267,6 @@ expect() {
     if [ -n "$2" ] && [ "$2" = "$3" ]; then ok "$1 = $2"; else fail "$1: got '$2', expected '$3'"; fi
 }
 
-# Sheet helpers (ids_same, sheet_id, guard_start/guard_end, delete_strokes, clear_staff_spaces, the test-Sheet names).
+# Sheet helpers (ids_same, sheet_id, guard_start/guard_end, delete_strokes, clear_staff_spaces, the test-Sheet names,
+# open_test_sheet, expect_empty, rotate).
 source "$(dirname "${BASH_SOURCE[0]}")/device-sheets.sh"

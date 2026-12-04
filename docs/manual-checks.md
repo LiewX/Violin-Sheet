@@ -298,3 +298,4 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] Changing the target by tapping the selected Eraser or Lasso again feels right, and doesn't happen by accident.
 - [ ] TalkBack says "Selected, Target: Ink" on the selected Eraser or Lasso and "Target: Ink" on the other.
 - [ ] Misfit (Lasso on Symbols, Undo of an Ink move): a pen down just above it, where the rotate handle would be, or near a corner ends it instead of moving it.
+- [ ] With TalkBack on, opening a Sheet announces "Sheet <name>" and the Page and toolbar controls are still reachable one by one.

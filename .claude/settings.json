@@ -9,6 +9,15 @@
             "command": "python -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_inline_edits.py\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_new_comments.py\""
+          }
+        ]
       }
     ]
   },

@@ -63,6 +63,7 @@ private const val SETTLE_MILLIS = 150L
 @Composable
 fun SheetScreen(
     viewModel: SheetViewModel,
+    sheetName: String = "",
     overlay: @Composable (List<PagePlacement>) -> Unit = {},
     toolbar: @Composable () -> Unit = {},
     toolbarHeight: Int? = 0,
@@ -74,7 +75,10 @@ fun SheetScreen(
     val pageSizes by viewModel.pageSizes.collectAsState()
     val advanceByOne by viewModel.advanceByOne.collectAsState()
     val openFailed by viewModel.openFailed.collectAsState()
-    BoxWithConstraints(modifier.fillMaxSize().background(Surround).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(Surround).windowInsetsPadding(WindowInsets.safeDrawing)
+            .semantics { contentDescription = "Sheet $sheetName" },
+    ) {
         if (openFailed) {
             Text("Couldn't open this Sheet: the PDF is damaged", Modifier.align(Alignment.Center), color = Color.White)
             return@BoxWithConstraints

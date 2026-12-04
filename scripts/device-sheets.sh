@@ -1,5 +1,5 @@
 # Sheet helpers for the tablet checks, sourced by device.sh (so `source scripts/device.sh` gives all of them).
-# They use db_col, device_test_ok, ok and fail from device.sh.
+# They use db_col, pull_db, ui, tap_text, device_test_ok, ok and fail from device.sh.
 
 # The test Sheets: every other Sheet is the user's and is guarded by guard_start/guard_end. The same three names are in
 # androidApp/src/androidTest/.../DeleteStrokesDeviceTest.kt and DeleteCoversDeviceTest.kt (`testSheets`): change all together.
@@ -47,49 +47,70 @@ clear_staff_spaces() {
     device_test_ok ClearStaffSpacesDeviceTest -e sheet "$id"
 }
 
-# Prints "id<TAB>name" for every Sheet that is not a test Sheet (names looked up now, so new user Sheets are included).
-user_sheets() {
-    local n list=""
-    for n in "${TEST_SHEETS[@]}"; do list+="${list:+,}'${n//\'/\'\'}'"; done
-    db_col "select id || char(9) || name from Sheet where name not in ($list) order by id"
+is_test_sheet() { local n; for n in "${TEST_SHEETS[@]}"; do [ "$n" = "$1" ] && return 0; done; return 1; }
+
+proved_in() {
+    grep -qF "content-desc=\"Sheet $2\"" <<<"$1" && grep -qE 'content-desc="Page [0-9]+ of [0-9]+' <<<"$1" &&
+        ! grep -q 'content-desc="Options for ' <<<"$1"
 }
 
-# `guard_start`: saves $IDS_DIR/ids-<id>.txt (stroke ids) for every user Sheet, plus ids-manifest.txt (id TAB name).
-# `guard_end` checks each still has the same ids. IDS_DIR defaults to handoffs/ (git-ignored), so nothing lands in the tree.
-guard_start() {
-    [ $# -eq 0 ] || { fail "guard_start takes no arguments now: it guards every Sheet that is not a test Sheet"; return 1; }
-    local dir="${IDS_DIR:-handoffs}" sheets id name n count bad=0
-    mkdir -p "$dir"; rm -f "$dir/ids-manifest.txt"
-    # A test name on two Sheets would hide a user Sheet from the guard: refuse, as sheet_id does.
-    for n in "${TEST_SHEETS[@]}"; do
-        count=$(db_col "select count(*) from Sheet where name = '${n//\'/\'\'}'") || { fail "guard_start: reading the Sheets failed"; return 1; }
-        [ "$count" -le 1 ] || { fail "guard_start: $count Sheets named '$n' (a test Sheet name): rename or delete the extra one"; return 1; }
+open_test_sheet() {
+    is_test_sheet "$1" || { echo "FAIL: aborted, not a test Sheet: $1"; exit 1; }
+    grep -qF "content-desc=\"Options for $1\"" <<<"$(ui)" || { echo "FAIL: aborted, the Sheet list with $1 is not on screen"; exit 1; }
+    tap_text "$1" 2
+    local try dump
+    for try in 1 2 3; do
+        dump=$(ui)
+        if proved_in "$dump" "$1"; then PROVED_SHEET=$1; echo "proved: $1 is open"; return 0; fi
+        sleep 1
     done
-    sheets=$(user_sheets) || { fail "guard_start: reading the Sheets failed"; return 1; }
-    printf '%s\n' "$sheets" | grep . >"$dir/ids-manifest.txt"
-    while IFS=$'\t' read -r id name; do
-        [ -n "$id" ] || continue
-        rm -f "$dir/ids-$id.txt"
-        ids_same "$dir/ids-$id.txt" "$id" >/dev/null || { fail "Sheet '$name': guard_start could not read ids"; bad=1; }
-    done <"$dir/ids-manifest.txt"
-    n=$(grep -c . "$dir/ids-manifest.txt")
-    [ "$n" -gt 0 ] || { fail "guard_start: found no user Sheets to guard"; return 1; }
-    echo "guarding $n user Sheets"
-    return $bad
+    echo "FAIL: aborted, the Sheet on screen is not proved to be $1"; exit 1
+}
+
+require_proved_sheet() {
+    [ -n "$PROVED_SHEET" ] && return 0
+    local dump n; dump=$(ui)
+    for n in "${TEST_SHEETS[@]}"; do proved_in "$dump" "$n" && { PROVED_SHEET=$n; return 0; }; done
+    echo "FAIL: aborted, no test Sheet proved open"; exit 1
+}
+
+expect_empty() {
+    is_test_sheet "$1" || { echo "FAIL: aborted, not a test Sheet: $1"; exit 1; }
+    local dir rc; dir=$(pull_db)
+    python -I "$DEVICE_ROOT/scripts/compare_user_rows.py" --empty "$dir" "$1" | tr -d '\r'; rc=${PIPESTATUS[0]}
+    rm -rf "$dir"
+    [ "$rc" -eq 0 ] || { echo "FAIL: aborted, $1 is not proved empty (exit $rc)"; exit 1; }
+}
+
+rotate() {
+    [ "$1" = landscape ] || [ "$1" = portrait ] || { echo "usage: rotate landscape|portrait" >&2; exit 1; }
+    PROVED_SHEET=
+    local r
+    adb shell settings put system accelerometer_rotation 0
+    for r in 0 1; do
+        adb shell settings put system user_rotation $r
+        sleep 3
+        SCREEN=$(ui | grep -oE 'bounds="\[0,0\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tail -2 | paste -sd' ')
+        [[ "$SCREEN" =~ ^[0-9]+\ [0-9]+$ ]] || continue
+        if [ "$1" = landscape ]; then [ "${SCREEN% *}" -gt "${SCREEN#* }" ] && return 0
+        else [ "${SCREEN% *}" -lt "${SCREEN#* }" ] && return 0; fi
+    done
+    echo "FAIL: aborted, the screen is not $1 ('$SCREEN')"
+    exit 1
+}
+
+# IDS_DIR defaults to the repo's handoffs/ (git-ignored), so the baseline never lands in the tree.
+guard_start() {
+    local base="${IDS_DIR:-$DEVICE_ROOT/handoffs}/guard-baseline"
+    pull_db "$base" >/dev/null || { fail "guard_start: pulling the database failed"; return 1; }
+    python -I "$DEVICE_ROOT/scripts/compare_user_rows.py" --baseline "$base" "${TEST_SHEETS[@]}" | tr -d '\r'
+    [ "${PIPESTATUS[0]}" -eq 0 ] || { fail "guard_start: the baseline is not usable"; return 1; }
 }
 guard_end() {
-    [ $# -eq 0 ] || { fail "guard_end takes no arguments now: it checks every Sheet saved by guard_start"; return 1; }
-    local dir="${IDS_DIR:-handoffs}" now id name out
-    [ -f "$dir/ids-manifest.txt" ] || { fail "guard_end: no manifest (guard_start failed?)"; return 1; }
-    now=$(user_sheets) || { fail "guard_end: reading the Sheets failed"; return 1; }
-    while IFS=$'\t' read -r id name; do
-        [ -n "$id" ] || continue
-        if ! grep -qxF "$id"$'\t'"$name" <<<"$now"; then fail "Sheet '$name': gone or renamed"; continue; fi
-        [ -f "$dir/ids-$id.txt" ] || { fail "Sheet '$name': no saved ids (guard_start failed?)"; continue; }
-        if out=$(ids_same "$dir/ids-$id.txt" "$id"); then ok "$name: $out"; else fail "$name: $out"; fi
-    done <"$dir/ids-manifest.txt"
-    while IFS=$'\t' read -r id name; do
-        [ -n "$id" ] || continue
-        grep -qxF "$id"$'\t'"$name" "$dir/ids-manifest.txt" || echo "note: new Sheet '$name' appeared since guard_start (not checked)"
-    done <<<"$now"
+    local base="${IDS_DIR:-$DEVICE_ROOT/handoffs}/guard-baseline" now rc
+    [ -f "$base/violinsheet.db" ] || { fail "guard_end: no baseline (guard_start failed?)"; return 1; }
+    now=$(pull_db) || { fail "guard_end: pulling the database failed"; return 1; }
+    python -I "$DEVICE_ROOT/scripts/compare_user_rows.py" "$base" "$now" "${TEST_SHEETS[@]}" | tr -d '\r'; rc=${PIPESTATUS[0]}
+    rm -rf "$now"
+    if [ "$rc" -eq 0 ]; then ok "the user's rows are unchanged"; else fail "the user's rows changed or could not be read (exit $rc)"; return 1; fi
 }
