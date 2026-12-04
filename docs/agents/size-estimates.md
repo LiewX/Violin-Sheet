@@ -135,4 +135,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #37 | 5 | opus | gestures | 8 / 2 / 0 / 0 | 87 | 112 | 126 (open-group answer) | 1.29 | v10 | group move of a misfit/mixed selection, one undo step with Covers; drivers as built (then-callback through EditPress, SymbolEditing, EditModeState, AllTarget) |
 | #37 | 6 | opus | UI | 4 / 1 / 3 / 0 | 105 | 151 | | 1.44 | v10 | union frame, Text measuring hook, Lasso slot; scripts cover parts 4–6 |
 | #37 | 7 | opus | gestures | 6 / 2 / 2 / 0 | 112 | 201 | 125 (fresh fix-round implementer) | 1.79 | v10 | pure-Edit layer on All, drag-loops rule in EditPress; + group-frame gap rule (GroupFrame, MisfitPen) from part 6's open question |
-| #42 | 1 | sonnet | logic/storage | 8 / 0 / 4 / 0 | 120 | | | | v10 | install skip, seed_text_box, delete_symbols, side-button runs, enabled_of swatch, speed comparison |
+| #42 | 1 | sonnet | logic/storage | 8 / 0 / 4 / 0 | 120 | 138 | 153 | 1.15 | v10 | install skip, seed_text_box, delete_symbols, side-button runs, enabled_of swatch, speed comparison; Final includes a stop and resume after auto mode denied a script (idea 297) |
