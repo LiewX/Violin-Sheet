@@ -35,9 +35,72 @@ class UndoStack {
 
     /** Records [command], already applied as it happened (an erase gesture), without applying it again. */
     fun record(command: Command) {
+        gathered?.let {
+            it += command
+            return
+        }
         done.addLast(command)
         undone.clear()
         changed()
+    }
+
+    private var gathered: MutableList<Command>? = null
+
+    private var waitingGroups = 0
+
+    val groupOpen: Boolean get() = gathered != null || waitingGroups > 0
+
+    fun openGroup(): Group {
+        check(gathered == null)
+        val commands = mutableListOf<Command>()
+        gathered = commands
+        return Group(commands)
+    }
+
+    fun together(block: () -> Unit) {
+        val group = openGroup()
+        try {
+            block()
+        } finally {
+            group.close()
+        }
+    }
+
+    inner class Group internal constructor(private val commands: MutableList<Command>) {
+        private var waiting = false
+        private var closed = false
+
+        fun stopGathering() {
+            if (gathered !== commands) return
+            gathered = null
+            waiting = true
+            waitingGroups++
+        }
+
+        fun finish(block: () -> Unit) {
+            if (closed) return block()
+            val outer = gathered
+            gathered = commands
+            try {
+                block()
+            } finally {
+                gathered = outer
+                close()
+            }
+        }
+
+        fun close() {
+            if (closed) return
+            closed = true
+            if (gathered === commands) gathered = null
+            if (waiting) waitingGroups--
+            waiting = false
+            when (commands.size) {
+                0 -> Unit
+                1 -> record(commands.single())
+                else -> record(Steps(commands.toList()))
+            }
+        }
     }
 
     fun undo() {
@@ -58,4 +121,10 @@ class UndoStack {
         _canUndo.value = done.isNotEmpty()
         _canRedo.value = undone.isNotEmpty()
     }
+}
+
+class Steps(private val commands: List<Command>) : Command {
+    override fun apply() = commands.forEach { it.apply() }
+
+    override fun revert() = commands.asReversed().forEach { it.revert() }
 }

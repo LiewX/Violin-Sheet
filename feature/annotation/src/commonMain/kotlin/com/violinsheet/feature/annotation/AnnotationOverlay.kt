@@ -5,17 +5,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalDensity
 import com.violinsheet.core.ink.InkLayer
 import com.violinsheet.core.ink.PagePlacement
-import com.violinsheet.core.ink.drawSelectionFrame
-import com.violinsheet.feature.annotation.edit.EDIT_FRAME_GAP
 import com.violinsheet.feature.annotation.edit.EditPenLayer
 import com.violinsheet.feature.annotation.edit.cover.CoverLayer
 import com.violinsheet.feature.annotation.edit.symbol.SymbolLayer
@@ -23,6 +26,7 @@ import com.violinsheet.feature.annotation.edit.symbol.symbolSpace
 import com.violinsheet.feature.annotation.text.TextLayer
 import com.violinsheet.feature.annotation.text.TextPenLayer
 import com.violinsheet.feature.annotation.text.rememberTextLayouts
+import com.violinsheet.feature.annotation.text.typedRect
 
 @Composable
 fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlacement>) {
@@ -47,8 +51,21 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     val selectionColour = MaterialTheme.colorScheme.primary
     val shownPages = remember(placements) { placements.associate { it.pageIndex to it.pageSize } }
     LaunchedEffect(shownPages) { viewModel.onVisiblePages(shownPages) }
-    val misfit = misfitOf(toolState, selection, editSelection)
+    val textIds by viewModel.text.lasso.ids.collectAsState()
     val currentPlacements by rememberUpdatedState(placements)
+    SideEffect {
+        viewModel.text.lasso.shown = { box -> currentPlacements.firstOrNull { it.pageIndex == box.pageIndex }?.let { textLayouts.typedRect(box, it) } }
+    }
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.text.lasso.shown = null }
+    }
+    val misfit = misfitOf(toolState, selection, editSelection, textIds)
+    val lassoOnAll = toolState.tool == Tool.Lasso && toolState.target == Target.All
+    var editPenHeld by remember { mutableStateOf(false) }
+    val editPenOnAll = lassoOnAll && (editPenHeld || editSelection != null && selection == null && textIds.isEmpty())
+    val group = misfit?.let { viewModel.misfit.groupFrame(it, placements) }
+    val density = LocalDensity.current
+    val inkSelection = selection?.let { selected -> group?.asInkSelection(selected, density) ?: selected }
     val framePath = remember { Path() }
     Box(Modifier.fillMaxSize().misfitPen(viewModel.misfit, { currentPlacements }, viewModel::onPenDown)) {
         CoverLayer(placements, covers, coverDrawing, editSelection, selectionColour, Modifier.fillMaxSize())
@@ -56,11 +73,14 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
         TextLayer(placements, textBoxes, typing?.draft?.id, textLayouts, Modifier.fillMaxSize())
         InkLayer(
             placements, strokes, tools.current(toolState.tool), tools.eraser, viewModel::addStrokes, viewModel,
-            selection, viewModel, selectionColour, viewModel::onPenDown,
-            penEnabled = toolState.inkActive, frameHandles = misfit != Misfit.Ink, modifier = Modifier.fillMaxSize(),
+            inkSelection, viewModel, selectionColour, viewModel::onPenDown,
+            penEnabled = toolState.inkActive && !editPenOnAll, frameHandles = misfit == null, modifier = Modifier.fillMaxSize(),
         )
-        toolState.editTool?.let { tool ->
-            EditPenLayer(placements, viewModel.edit, tool, editSelection, selectionColour, viewModel::onPenDown, Modifier.fillMaxSize())
+        toolState.editTool?.takeIf { !lassoOnAll || editPenOnAll }?.let { tool ->
+            EditPenLayer(
+                placements, viewModel.edit, tool, editSelection, selectionColour, viewModel::onPenDown, tools.eraser,
+                toolState.allTarget, { editPenHeld = it }, Modifier.fillMaxSize(),
+            )
         }
         if (toolState.textActive) {
             TextPenLayer(
@@ -68,15 +88,8 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
                 Modifier.fillMaxSize(),
             )
         }
-        if (misfit == Misfit.Edit) {
-            Canvas(Modifier.fillMaxSize()) {
-                val selected = editSelection ?: return@Canvas
-                val page = placements.firstOrNull { it.pageIndex == selected.pageIndex } ?: return@Canvas
-                drawSelectionFrame(
-                    selected.frame, selected.preview, page, selectionColour, framePath,
-                    rotatable = false, handles = false, gap = EDIT_FRAME_GAP,
-                )
-            }
+        if (group != null && selection == null) {
+            Canvas(Modifier.fillMaxSize()) { drawGroupFrame(group, selectionColour, framePath) }
         }
     }
 }

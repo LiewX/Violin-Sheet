@@ -19,10 +19,16 @@ internal data class LassoEnabled(
     val recolour: Boolean = false,
 )
 
-internal fun lassoEnabled(state: ToolState, selection: Selection?, editSelection: EditSelection?, canPaste: Boolean): LassoEnabled {
-    val fits = misfitOf(state, selection, editSelection) == null
+internal fun lassoEnabled(
+    state: ToolState,
+    selection: Selection?,
+    editSelection: EditSelection?,
+    textIds: Set<Long>,
+    canPaste: Boolean,
+): LassoEnabled {
+    val fits = misfitOf(state, selection, editSelection, textIds) == null
     return LassoEnabled(
-        delete = selection != null || editSelection != null,
+        delete = selection != null || editSelection != null || textIds.isNotEmpty(),
         copy = fits && selection != null,
         paste = canPaste,
         recolour = fits && editSelection?.ids?.isNotEmpty() == true,

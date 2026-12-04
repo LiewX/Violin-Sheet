@@ -52,6 +52,12 @@ class TapCycleTest {
         assertEquals(listOf(symbol, cover), List(2) { tap(items = listOf(symbol, cover)) })
     }
 
+    @Test fun aTextBoxWithTheSameIdAsAStrokeIsAnotherItem() {
+        val ink = TapItem(TapItem.Kind.Ink, 3)
+        val text = TapItem(TapItem.Kind.Text, 3)
+        assertEquals(listOf(ink, text, symbol, ink), List(4) { tap(items = listOf(ink, text, symbol)) })
+    }
+
     @Test fun anEmptyStackPicksNothingAndResets() {
         tap()
         assertNull(tap(items = emptyList()))

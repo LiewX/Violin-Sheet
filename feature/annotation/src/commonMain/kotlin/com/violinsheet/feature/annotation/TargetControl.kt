@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 
-private val SEGMENTS = listOf(Target.Ink to 46.dp, Target.Symbols to 78.dp)
+private val SEGMENTS = listOf(Target.Ink to 46.dp, Target.Symbols to 78.dp, Target.All to 46.dp)
 private val PILL = RoundedCornerShape(18.dp)
 
 @Composable

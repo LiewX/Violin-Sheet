@@ -1,6 +1,8 @@
 package com.violinsheet.android
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -9,6 +11,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.hypot
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,7 +23,11 @@ import org.junit.runner.RunWith
  * Holding the S Pen side button erases, and the pen draws again once it is released. adb can't hold the button, so
  * this injects stylus events carrying BUTTON_STYLUS_PRIMARY. It only drives the pen: check the result in the database
  * (the stroke under the first swipe is erased or cut, a new pen stroke from the second swipe is there).
- * Arguments: `sheet` (default "Test Etude"), `eraseX`, `eraseFromY`, `eraseToY`, `drawY` in screen pixels.
+ * Arguments: `sheet` (default "Test Etude"), `eraseX` (or `eraseFromX`, `eraseToX`), `eraseFromY`, `eraseToY`, `drawY`
+ * in screen pixels; `target` (All, Symbols or Ink, set with the Eraser); `undoAfterMs` to tap Undo that long after the
+ * erase; `tool` (default Pen; any other tool skips the second swipe); `selectX`, `selectY` (default `eraseFromY`) to
+ * pen-tap there after the tool is chosen; `hover` true to measure the size circle into
+ * `/sdcard/Android/data/com.violinsheet/files/side-button/results.txt`.
  * Run with `source scripts/device.sh; device_test SideButtonEraseDeviceTest`.
  */
 @RunWith(AndroidJUnit4::class)
@@ -26,6 +35,8 @@ class SideButtonEraseDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
     private val args = InstrumentationRegistry.getArguments()
+    private val out = File(instrumentation.targetContext.getExternalFilesDir(null), "side-button").apply { mkdirs() }
+    private val results = StringBuilder()
 
     private fun arg(name: String, default: Float) = args.getString(name)?.toFloat() ?: default
 
@@ -38,20 +49,118 @@ class SideButtonEraseDeviceTest {
         )
         device.wait(Until.findObject(By.text(sheet)), 5_000)?.click() ?: error("Sheet \"$sheet\" not in the list")
         assertNotNull(device.wait(Until.findObject(By.descStartsWith("Page 1 of")), 5_000))
-        device.findObject(By.desc("Pen")).click()
-        device.waitForIdle()
-
+        val tool = args.getString("tool") ?: "Pen"
+        val target = args.getString("target")
+        val measuring = args.getString("hover") == "true"
         val x = arg("eraseX", 1650f)
-        stylusSwipe(x, arg("eraseFromY", 450f), x, arg("eraseToY", 550f), MotionEvent.BUTTON_STYLUS_PRIMARY)
-        Thread.sleep(500)
-        val y = arg("drawY", 300f)
-        stylusSwipe(1000f, y, 1400f, y, buttons = 0)
-        Thread.sleep(500)
-        // The toolbar shows the pen again after the button is released (Compose reports a selected Choice as checked).
-        assertTrue("pen not chosen after release", device.findObject(By.desc("Pen")).isChecked)
+        val fromX = arg("eraseFromX", x)
+        val fromY = arg("eraseFromY", 450f)
+        val toX = arg("eraseToX", x)
+        val toY = arg("eraseToY", 550f)
+        if (target != null) {
+            device.findObject(By.desc("Eraser")).click()
+            repeat(3) {
+                device.waitForIdle()
+                if (device.findObject(By.desc("Target $target"))?.isChecked != true) device.findObject(By.desc("Eraser")).click()
+            }
+            device.waitForIdle()
+            assertTrue("target $target not reached", device.findObject(By.desc("Target $target"))?.isChecked == true)
+            if (measuring) {
+                hover(fromX, fromY, exit = true)
+                val base = shot("eraser-base")
+                hover(fromX, fromY)
+                measure("eraser-hover", base, shot("eraser-hover"), fromX + 8f, fromY)
+                hover(fromX, fromY, exit = true)
+            }
+        }
+        device.findObject(By.desc(tool)).click()
+        device.waitForIdle()
+        args.getString("selectX")?.toFloat()?.let { sx ->
+            val sy = arg("selectY", fromY)
+            stylusSwipe(sx, sy, sx, sy, buttons = 0)
+            Thread.sleep(1_000)
+            shot("selected")
+        }
+
+        try {
+            var base: Bitmap? = null
+            var radius = 0f
+            if (measuring) {
+                hover(fromX, fromY, exit = true)
+                base = shot("base")
+                hover(fromX, fromY, buttons = MotionEvent.BUTTON_STYLUS_PRIMARY)
+                radius = measure("button-hover", base, shot("button-hover"), fromX + 8f, fromY)
+                hover(fromX, fromY, exit = true)
+                measure("button-hover-exit", base, shot("button-hover-exit"), fromX + 8f, fromY)
+            }
+            stylusSwipe(fromX, fromY, toX, toY, MotionEvent.BUTTON_STYLUS_PRIMARY) { midX, midY ->
+                if (base != null) measure("mid-erase", base, shot("mid-erase"), midX, midY, ring = radius)
+            }
+            Thread.sleep(500)
+            if (base != null) measure("after-lift", base, shot("after-lift"), toX, toY, ring = radius)
+            val undoAfter = arg("undoAfterMs", 0f).toLong()
+            if (undoAfter > 0) {
+                Thread.sleep(undoAfter)
+                device.findObject(By.desc("Undo")).click()
+                Thread.sleep(1_000)
+            }
+            if (tool == "Pen") {
+                val y = arg("drawY", 300f)
+                stylusSwipe(1000f, y, 1400f, y, buttons = 0)
+                Thread.sleep(500)
+            }
+            // The toolbar shows the pen again after the button is released (Compose reports a selected Choice as checked).
+            assertTrue("$tool not chosen after release", device.findObject(By.desc(tool)).isChecked)
+        } finally {
+            if (measuring) File(out, "results.txt").writeText(results.toString())
+        }
     }
 
-    private fun stylusSwipe(fromX: Float, fromY: Float, toX: Float, toY: Float, buttons: Int) {
+    private fun hover(x: Float, y: Float, buttons: Int = 0, exit: Boolean = false) {
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int, at: Long, dx: Float = 8f) {
+            val properties = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS }
+            val coords = MotionEvent.PointerCoords().apply { this.x = x + dx; this.y = y; pressure = 0f; size = 0.01f }
+            val event = MotionEvent.obtain(
+                start, at, action, 1, arrayOf(properties), arrayOf(coords), 0, buttons, 1f, 1f, 0, 0,
+                InputDevice.SOURCE_STYLUS, 0,
+            )
+            instrumentation.uiAutomation.injectInputEvent(event, true)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_HOVER_EXIT, start)
+        if (!exit) {
+            send(MotionEvent.ACTION_HOVER_ENTER, start + 5, 0f)
+            for (i in 1..8) send(MotionEvent.ACTION_HOVER_MOVE, start + 5 + i * 20L, i.toFloat())
+        }
+        Thread.sleep(400)
+    }
+
+    private fun shot(name: String): Bitmap {
+        val file = File(out, "$name.png")
+        device.takeScreenshot(file)
+        return BitmapFactory.decodeFile(file.path)
+    }
+
+    private fun measure(label: String, base: Bitmap, now: Bitmap, x: Float, y: Float, ring: Float = 0f): Float {
+        var far = 0.0
+        var count = 0
+        val reach = 300
+        for (py in (y.toInt() - reach)..(y.toInt() + reach)) for (px in (x.toInt() - reach)..(x.toInt() + reach)) {
+            if (px !in 0 until now.width || py !in 0 until now.height) continue
+            val d = hypot(px - x.toDouble(), py - y.toDouble())
+            // On a ring, only its top and bottom arcs count: the erased stroke runs through its sides.
+            if (ring > 0f && (abs(d - ring) > 3 || abs(py - y) < ring / 2)) continue
+            if (base.getPixel(px, py) != now.getPixel(px, py)) {
+                count++
+                far = maxOf(far, d)
+            }
+        }
+        results.appendLine("$label radius=${"%.1f".format(far)} pixels=$count")
+        return far.toFloat()
+    }
+
+    private fun stylusSwipe(fromX: Float, fromY: Float, toX: Float, toY: Float, buttons: Int, atMiddle: (Float, Float) -> Unit = { _, _ -> }) {
         val down = SystemClock.uptimeMillis()
         val steps = 20
         fun send(action: Int, at: Long, x: Float, y: Float) {
@@ -74,10 +183,19 @@ class SideButtonEraseDeviceTest {
             event.recycle()
         }
         send(MotionEvent.ACTION_DOWN, down, fromX, fromY)
+        var at = down
         for (i in 1..steps) {
             val t = i / steps.toFloat()
-            send(MotionEvent.ACTION_MOVE, down + i * 10L, fromX + (toX - fromX) * t, fromY + (toY - fromY) * t)
+            val x = fromX + (toX - fromX) * t
+            val y = fromY + (toY - fromY) * t
+            at += 10L
+            send(MotionEvent.ACTION_MOVE, at, x, y)
+            if (i == steps / 2) {
+                Thread.sleep(300)
+                atMiddle(x, y)
+                at = SystemClock.uptimeMillis()
+            }
         }
-        send(MotionEvent.ACTION_UP, down + (steps + 1) * 10L, toX, toY)
+        send(MotionEvent.ACTION_UP, at + 10L, toX, toY)
     }
 }

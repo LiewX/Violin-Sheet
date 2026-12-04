@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -26,6 +29,8 @@ import com.violinsheet.core.ink.TAP_SLOP
 import com.violinsheet.core.ink.beyondSlop
 import com.violinsheet.core.ink.drawLasso
 import com.violinsheet.core.ink.drawSelectionFrame
+import com.violinsheet.core.ink.drawSizeCircle
+import com.violinsheet.core.ink.Eraser
 import com.violinsheet.core.ink.isEraseHeld
 import com.violinsheet.core.ink.isSystemCancel
 import com.violinsheet.core.ink.HANDLE_DRAWN_RADIUS
@@ -48,8 +53,8 @@ private sealed interface Gesture {
  * Edit mode's pen input over the Pages at [placements], sent to [edit] in Page coordinates, the Lasso's loop drawn as
  * it goes, and the frame of [selection] drawn on top in [frameColour] (corner handles for one Symbol only, no rotate
  * handle). Only the pen counts: a finger's change is never consumed, so navigation still gets it. The S Pen side
- * button held at pen down erases Symbols, whatever the tool; Ink is never erased here (the Ink layer takes no pen
- * input in Edit mode).
+ * button held at pen down erases Symbols, whatever the tool; on the All target [edit] erases Ink too, and the
+ * [eraser]'s size circle shows under the pen while the side button is held.
  */
 @Composable
 internal fun EditPenLayer(
@@ -59,12 +64,19 @@ internal fun EditPenLayer(
     selection: EditSelection?,
     frameColour: Color,
     onPenDown: (pageIndex: Int) -> Unit,
+    eraser: Eraser,
+    allTarget: Boolean,
+    onGesture: (open: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val currentOnPenDown by rememberUpdatedState(onPenDown)
+    val currentOnGesture by rememberUpdatedState(onGesture)
     val currentPlacements by rememberUpdatedState(placements)
     val currentTool by rememberUpdatedState(tool)
     val currentSelection by rememberUpdatedState(selection)
+    val currentEraser by rememberUpdatedState(eraser)
+    val currentAllTarget by rememberUpdatedState(allTarget)
+    var sizeCircle by remember { mutableStateOf<Pair<Offset, Float>?>(null) }
     val framePath = remember { Path() }
     val loopPath = remember { Path() }
     val density = LocalDensity.current
@@ -80,10 +92,16 @@ internal fun EditPenLayer(
         val gap = EDIT_FRAME_GAP.toPx()
         fun placementOf(pageIndex: Int) = currentPlacements.firstOrNull { it.pageIndex == pageIndex }
         fun pageAt(screen: Offset) = currentPlacements.firstOrNull { it.holds(screen) }
+        fun circleAt(screen: Offset) = pageAt(screen)?.let { screen to currentEraser.size / 2 * it.scale }
         awaitPointerEventScope {
             var penPointer: PointerId? = null
             var gesture: Gesture? = null
+            var eraseCircle = false
             val erase = EditEraseGesture(edit, ::pageAt, eraseReach)
+            fun eraseAt(screen: Offset) {
+                erase.at(screen)
+                if (eraseCircle) sizeCircle = circleAt(screen)
+            }
             // Ends the open gesture with no lift seen (a lost lift, or leaving the screen): a drag, a placement and an
             // erase are kept as done so far; a placement lands where it was last shown (#27 design 7a.2), so a slur
             // goes from the down point to lastOnPage (a first tap that never left the slop leaves its start pending,
@@ -97,6 +115,8 @@ internal fun EditPenLayer(
                 }
                 gesture = null
                 penPointer = null
+                sizeCircle = null
+                currentOnGesture(false)
             }
             try {
                 while (true) {
@@ -115,7 +135,10 @@ internal fun EditPenLayer(
                                 if (editToolForGesture(currentTool, event.isEraseHeld()) == EditTool.Eraser) {
                                     penPointer = change.id
                                     gesture = Gesture.Erase
+                                    currentOnGesture(true)
+                                    eraseCircle = currentAllTarget
                                     erase.begin(change.position)
+                                    if (eraseCircle) sizeCircle = circleAt(change.position)
                                     change.consume()
                                     continue
                                 }
@@ -123,6 +146,7 @@ internal fun EditPenLayer(
                                     ?: continue
                                 val point = page.toPage(change.position)
                                 penPointer = change.id
+                                currentOnGesture(true)
                                 val startsLoop = edit.penDown(page.pageIndex, point, page.pageSize, page.pagePoints(tapReach), hit, page.pagePoints(minSide), page.pagePoints(gap))
                                 gesture = if (startsLoop) {
                                     loop.begin(page.pageIndex, change.position)
@@ -131,6 +155,10 @@ internal fun EditPenLayer(
                                     Gesture.Press(page.pageIndex, change.position, point)
                                 }
                                 change.consume()
+                            }
+                            !change.pressed && open == null -> {
+                                val held = currentAllTarget && event.type != PointerEventType.Exit && event.isEraseHeld()
+                                sizeCircle = if (held) circleAt(change.position) else null
                             }
                             open == null || change.id != penPointer -> Unit
                             change.pressed -> {
@@ -150,8 +178,8 @@ internal fun EditPenLayer(
                                         loop.to(change.position)
                                     }
                                     Gesture.Erase -> {
-                                        for (h in change.historical) erase.at(h.position)
-                                        erase.at(change.position)
+                                        for (h in change.historical) eraseAt(h.position)
+                                        eraseAt(change.position)
                                     }
                                 }
                                 change.consume()
@@ -176,6 +204,8 @@ internal fun EditPenLayer(
                                 }
                                 gesture = null
                                 penPointer = null
+                                sizeCircle = null
+                                currentOnGesture(false)
                                 change.consume()
                             }
                         }
@@ -190,6 +220,9 @@ internal fun EditPenLayer(
         Canvas(Modifier.fillMaxSize()) {
             val page = loop.pageIndex?.let { index -> placements.firstOrNull { it.pageIndex == index } } ?: return@Canvas
             drawLasso(page, loop.points, loopPath, loopDash)
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            sizeCircle?.let { (center, radius) -> drawSizeCircle(center, radius) }
         }
         Canvas(Modifier.fillMaxSize()) {
             val selected = selection ?: return@Canvas

@@ -50,6 +50,8 @@ internal class LassoSelection(
     /** A drag on the selection is in progress: it is not in the history yet. */
     val dragging: Boolean get() = drag != null
 
+    val dragBox: Rect? get() = drag?.box
+
     /** The Pages on screen, with their sizes (Page points): a selection lasts only while its Page is shown. */
     private var visiblePages = emptyMap<Int, Size>()
 
@@ -103,14 +105,15 @@ internal class LassoSelection(
     }
 
     override fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float, near: Float) {
-        if (!tapPending) return
-        tapPending = false
+        if (!takeTap()) return
         val selected = _selection.value?.ids.orEmpty()
         if (selected.size > 1) return
         val stack = strokesAt(strokes.value, pageIndex, pagePoint, slop).map { TapItem(TapItem.Kind.Ink, it) }
         val pick = cycle.next(pageIndex, pagePoint, near, stack) ?: return
         if (selected.singleOrNull() != pick.id) select(pageIndex, listOf(pick.id))
     }
+
+    fun takeTap(): Boolean = tapPending.also { tapPending = false }
 
     override fun penDownOutside() {
         clearKeepingCycle()

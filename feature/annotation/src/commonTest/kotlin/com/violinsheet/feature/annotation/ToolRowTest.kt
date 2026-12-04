@@ -30,9 +30,15 @@ class ToolRowTest {
         assertEquals(Target.Ink, ToolState().picked(Tool.Cover).picked(Tool.Highlighter).badgeOf(Tool.Lasso))
     }
 
-    @Test fun theNextTargetStepsFromInkToSymbolsAndBack() {
+    @Test fun theNextTargetStepsFromInkToSymbolsToAllAndBack() {
         assertEquals(Target.Symbols, nextTarget(Target.Ink))
-        assertEquals(Target.Ink, nextTarget(Target.Symbols))
+        assertEquals(Target.All, nextTarget(Target.Symbols))
+        assertEquals(Target.Ink, nextTarget(Target.All))
+    }
+
+    @Test fun theBadgeNamesAllAfterADrawingTool() {
+        val onAll = ToolState(Tool.Lasso, Target.All)
+        for (tool in Tool.entries) assertEquals(Target.All, onAll.picked(tool).badgeOf(Tool.Eraser), "$tool")
     }
 
     @Test fun onlyTappingTheSelectedEraserOrLassoAgainStepsTheTarget() {
@@ -48,6 +54,8 @@ class ToolRowTest {
         assertEquals("Target: Symbols", targetDescription(Target.Symbols, selected = false))
         assertEquals("Selected, Target: Ink", targetDescription(Target.Ink, selected = true))
         assertEquals("Selected, Target: Symbols", targetDescription(Target.Symbols, selected = true))
+        assertEquals("Target: All", targetDescription(Target.All, selected = false))
+        assertEquals("Selected, Target: All", targetDescription(Target.All, selected = true))
     }
 
     @Test fun thePaletteIsAsWideAsItsSwatchesAfterPixelRounding() {
@@ -65,10 +73,23 @@ class ToolRowTest {
         val both = symbol.copy(coverIds = setOf(2))
         val onInk = ToolState(Tool.Lasso, Target.Ink)
         val onSymbols = ToolState(Tool.Lasso, Target.Symbols)
+        val onAll = ToolState(Tool.Lasso, Target.All)
         val deleteOnly = LassoEnabled(delete = true)
+        val text = setOf(3L)
         for (canPaste in listOf(false, true)) {
-            fun check(expected: LassoEnabled, state: ToolState, selection: Selection?, edit: EditSelection?) =
-                assertEquals(expected.copy(paste = canPaste), lassoEnabled(state, selection, edit, canPaste), "$state, $selection, $edit")
+            fun check(expected: LassoEnabled, state: ToolState, selection: Selection?, edit: EditSelection?, textIds: Set<Long> = emptySet()) =
+                assertEquals(
+                    expected.copy(paste = canPaste), lassoEnabled(state, selection, edit, textIds, canPaste), "$state, $selection, $edit, $textIds",
+                )
+            for (state in listOf(onInk, onSymbols, onAll)) check(deleteOnly, state, null, null, text)
+            check(LassoEnabled(delete = true, copy = true), onAll, ink, null)
+            check(LassoEnabled(delete = true, recolour = true), onAll, null, symbol)
+            check(LassoEnabled(delete = true), onAll, null, cover)
+            check(deleteOnly, onAll, ink, symbol)
+            check(deleteOnly, onAll, ink, both, text)
+            check(deleteOnly, onAll, null, symbol, text)
+            check(deleteOnly, onAll, ink, null, text)
+            check(LassoEnabled(), onAll, null, null)
             check(LassoEnabled(), onInk, null, null)
             check(LassoEnabled(), onSymbols, null, null)
             check(LassoEnabled(delete = true, copy = true), onInk, ink, null)

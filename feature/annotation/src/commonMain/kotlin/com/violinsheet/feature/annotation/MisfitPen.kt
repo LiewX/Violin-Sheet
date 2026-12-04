@@ -8,7 +8,6 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.violinsheet.core.ink.FRAME_MIN_SIDE
 import com.violinsheet.core.ink.FrameHit
 import com.violinsheet.core.ink.INK_TAP_REACH
@@ -20,7 +19,6 @@ import com.violinsheet.core.ink.beyondSlop
 import com.violinsheet.core.ink.hitTest
 import com.violinsheet.core.ink.isEraseHeld
 import com.violinsheet.core.ink.isSystemCancel
-import com.violinsheet.feature.annotation.edit.EDIT_FRAME_GAP
 
 private class MisfitPress(val pageIndex: Int, val down: Offset, val downOnPage: Offset) {
     var lastOnPage = downOnPage
@@ -103,9 +101,10 @@ internal fun MisfitEditing.pageHit(position: Offset, placements: List<PagePlacem
             rotatable = false, gapPx = gap.toPx(),
         ) != FrameHit.Outside
     }
-    when (current) {
-        Misfit.Ink -> selection?.let { onFrame(it.pageIndex, it.frame, 0.dp) }
-        Misfit.Edit -> editSelection?.let { onFrame(it.pageIndex, it.frame, EDIT_FRAME_GAP) }
+    when (val misfit = current) {
+        Misfit.Ink -> selection?.let { onFrame(it.pageIndex, it.frame, misfit.frameGap) }
+        Misfit.Edit -> editSelection?.let { onFrame(it.pageIndex, it.frame, misfit.frameGap) }
         null -> null
+        else -> unionFrame()?.let { (pageIndex, frame) -> onFrame(pageIndex, frame, misfit.frameGap) }
     }
 }

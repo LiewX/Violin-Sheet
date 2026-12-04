@@ -91,4 +91,80 @@ class UndoStackTest {
         stack.redo()
         assertEquals(listOf("b"), list)
     }
+
+    private val log = mutableListOf<String>()
+
+    private inner class Logged(private val name: String) : Command {
+        override fun apply() {
+            log += "apply $name"
+        }
+
+        override fun revert() {
+            log += "revert $name"
+        }
+    }
+
+    @Test fun anEmptyGroupRecordsNothing() {
+        stack.together { }
+
+        assertFalse(stack.canUndo.value)
+    }
+
+    @Test fun aGroupOfOneRecordsItBare() {
+        val one = Logged("a")
+        stack.together { stack.perform(one) }
+        stack.perform(Logged("b"))
+        log.clear()
+
+        stack.undo()
+        stack.undo()
+        assertEquals(listOf("revert b", "revert a"), log)
+        assertFalse(stack.canUndo.value)
+    }
+
+    @Test fun aGroupOfTwoIsOneStepRevertedInReverseAndRedoneInOrder() {
+        stack.together {
+            stack.perform(Logged("a"))
+            stack.record(Logged("b"))
+        }
+        assertEquals(listOf("apply a"), log, "perform applies once, record not at all")
+        log.clear()
+
+        stack.undo()
+        assertEquals(listOf("revert b", "revert a"), log)
+        assertFalse(stack.canUndo.value)
+        log.clear()
+
+        stack.redo()
+        assertEquals(listOf("apply a", "apply b"), log)
+        assertFalse(stack.canRedo.value)
+    }
+
+    @Test fun nothingInAGroupReachesTheHistoryBeforeItCloses() {
+        stack.perform(Add("a"))
+        stack.undo()
+        val group = stack.openGroup()
+        stack.record(Add("b"))
+
+        assertFalse(stack.canUndo.value)
+        assertTrue(stack.canRedo.value)
+        group.close()
+        assertTrue(stack.canUndo.value)
+        assertFalse(stack.canRedo.value, "closing drops the redo")
+    }
+
+    @Test fun groupOpenOnlyBetweenOpenAndClose() {
+        assertFalse(stack.groupOpen)
+        val group = stack.openGroup()
+        assertTrue(stack.groupOpen)
+        group.close()
+        assertFalse(stack.groupOpen)
+    }
+
+    @Test fun togetherClosesAfterAThrow() {
+        runCatching { stack.together { stack.record(Add("a")); error("boom") } }
+
+        assertFalse(stack.groupOpen)
+        assertTrue(stack.canUndo.value)
+    }
 }

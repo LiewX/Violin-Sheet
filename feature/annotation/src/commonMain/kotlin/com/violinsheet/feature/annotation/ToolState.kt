@@ -4,7 +4,7 @@ import com.violinsheet.feature.annotation.edit.EditTool
 
 enum class Tool { Pen, Highlighter, Symbol, Cover, Text, Eraser, Lasso }
 
-enum class Target { Ink, Symbols }
+enum class Target { Ink, Symbols, All }
 
 internal val TARGET_TOOLS = listOf(Tool.Eraser, Tool.Lasso)
 
@@ -16,23 +16,30 @@ data class ToolState(val tool: Tool = Tool.Pen, val target: Target = Target.Ink)
 
     fun picked(tool: Tool): ToolState = ToolState(
         tool,
-        when (tool) {
+        if (target == Target.All) target else when (tool) {
             Tool.Pen, Tool.Highlighter -> Target.Ink
             Tool.Symbol, Tool.Cover -> Target.Symbols
             Tool.Text, Tool.Eraser, Tool.Lasso -> target
         },
     )
 
-    val inkActive: Boolean get() = tool != Tool.Text && target == Target.Ink
+    val inkActive: Boolean
+        get() = when (tool) {
+            Tool.Pen, Tool.Highlighter -> true
+            Tool.Eraser, Tool.Lasso -> target != Target.Symbols
+            Tool.Symbol, Tool.Cover, Tool.Text -> false
+        }
 
     val textActive: Boolean get() = tool == Tool.Text
 
+    val allTarget: Boolean get() = target == Target.All && tool != Tool.Text
+
     val editTool: EditTool?
-        get() = if (target != Target.Symbols) null else when (tool) {
+        get() = when (tool) {
             Tool.Symbol -> EditTool.Symbol
             Tool.Cover -> EditTool.Cover
-            Tool.Eraser -> EditTool.Eraser
-            Tool.Lasso -> EditTool.Lasso
+            Tool.Eraser -> EditTool.Eraser.takeIf { target == Target.Symbols }
+            Tool.Lasso -> EditTool.Lasso.takeIf { target != Target.Ink }
             Tool.Pen, Tool.Highlighter, Tool.Text -> null
         }
 }

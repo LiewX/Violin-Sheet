@@ -1,6 +1,7 @@
 package com.violinsheet.feature.annotation.edit.symbol
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
@@ -42,13 +43,15 @@ internal class SymbolEditing(
     private val space: SymbolSpace,
     sampling: CoverSampling,
     private val cycle: TapCycle,
+    allTarget: () -> Boolean,
+    allTap: (pageIndex: Int, point: Offset, reach: Float) -> Unit,
 ) : EditInput {
     private val _symbols = MutableStateFlow(emptyList<Symbol>())
 
     /** The Symbols on screen, sorted by id (= placing order, so the last is on top). */
     val symbols: StateFlow<List<Symbol>> = _symbols.asStateFlow()
 
-    private val selecting =
+    val selecting =
         EditSelecting(_symbols, tool, editTool, editTools, space, cycle, { coverEditing.waitingSymbols }) { coverEditing.covers.value }
     private val _selection = selecting.selection
     val selection: StateFlow<EditSelection?> = _selection.asStateFlow()
@@ -81,7 +84,7 @@ internal class SymbolEditing(
 
     private val press = EditPress(
         history, editTool, editTools, newId, colour, space, _symbols, selecting, _selection, placement, drag, coverEditing,
-        cycle, ::clearSelection, ::clearKeepingCycle, ::refreshSelection,
+        cycle, ::clearSelection, ::clearKeepingCycle, ::refreshSelection, allTarget, allTap,
     ) { before, after -> ReplaceSymbols(before, after, this) }
 
     /** A pen gesture is in progress (a drag, a placement or an erase): it is not in the history yet. */
@@ -113,8 +116,16 @@ internal class SymbolEditing(
 
     override fun penUp(upPoint: Offset, moved: Boolean, cancelled: Boolean) = press.penUp(upPoint, moved, cancelled)
 
+    val dragBox: Rect? get() = drag.box
+
+    fun endMove(upPoint: Offset, moved: Boolean, cancelled: Boolean, group: UndoStack.Group?) = press.penUp(upPoint, moved, cancelled, group)
+
     override fun beginErase() {
         if (editTool() == null) return
+        beginEraseAny()
+    }
+
+    internal fun beginEraseAny() {
         clearSelection()
         erasing.begin()
     }

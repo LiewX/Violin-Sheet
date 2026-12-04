@@ -129,3 +129,9 @@ backfilled rows were assigned afterwards from the issue's content.
 | #40 | 1 | opus | gestures | 3 / 2 / 2 / 0 | 98 | 99 | 104 | 1.01 | v10 | finger taps on Text boxes; Final from the hand-back before the test-only fix round |
 | #41 | 1 | sonnet | logic/storage | 4 / 0 / 2 / 1 | 85 | 75 | 86 | 0.88 | v10 | check-script helpers (ui cache, enabled_of, shot_still, test counts); Final from the first hand-back |
 | #37 | 1 | opus | UI | 5 / 4 / 1 / 0 | 102 | 84 | | 0.82 | v10 | target All, control, badge; drivers as built (5 source files, 4 test files) |
+| #37 | 2 | opus | logic/storage | 6 / 2 / 1 / 0 | 90 | 139 | | 1.54 | v10 | one-step erase on All: UndoStack groups, TargetErasing; drivers as built (+ SideButtonEraseDeviceTest args); script reinstalls the app per device-test run (306 s) |
+| #37 | 3 | opus | gestures | 5 / 1 / 1 / 0 | 108 | 139 | | 1.29 | v10 | side button and size circle on All in EditPenLayer; drivers as planned + SideButtonEraseDeviceTest hover args; script rerun after a clean-up gap |
+| #37 | 4 | opus | logic/storage | 9 / 3 / 0 / 0 | 102 | 154 | | 1.51 | v10 | Lasso on All selection model: AllTarget, TextLassoSelection, fit rule, reselect; earlier items quoted |
+| #37 | 5 | opus | gestures | 4 / 2 / 0 / 0 | 87 | 112 | | 1.29 | v10 | group move of a misfit/mixed selection, one undo step with Covers |
+| #37 | 6 | opus | UI | 4 / 1 / 3 / 0 | 105 | 152 | | 1.45 | v10 | union frame, Text measuring hook, Lasso slot; scripts cover parts 4–6 |
+| #37 | 7 | opus | gestures | 6 / 2 / 2 / 0 | 112 | 195 | 126 (fresh fix-round implementer) | 1.74 | v10 | pure-Edit layer on All, drag-loops rule in EditPress; + group-frame gap rule (GroupFrame, MisfitPen) from part 6's open question |

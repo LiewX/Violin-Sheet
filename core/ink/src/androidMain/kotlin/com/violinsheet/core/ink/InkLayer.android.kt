@@ -20,7 +20,6 @@ import androidx.ink.authoring.InProgressStrokesFinishedListener
 import androidx.ink.authoring.InProgressStrokesView
 import androidx.ink.strokes.Stroke
 import androidx.ink.strokes.StrokeInput
-import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
 /** Far longer than the strokes list takes to show a handed-over stroke (a frame), short enough for an undone one. */
 private const val UNDONE_WET_STROKE_MILLIS = 300L
@@ -92,10 +91,7 @@ actual fun InkLayer(
         }
         // Its own Canvas, so moving the circle doesn't redraw the strokes.
         Canvas(Modifier.fillMaxSize()) {
-            state.sizeCircle?.let { (center, radius) ->
-                drawCircle(Color.White, radius, center, style = Outline(width = 3f))
-                drawCircle(Color.DarkGray, radius, center, style = Outline(width = 1.5f))
-            }
+            state.sizeCircle?.let { (center, radius) -> drawSizeCircle(center, radius) }
         }
         // The lasso being drawn: a dashed outline, never a stroke, so it never reaches onStrokes.
         Canvas(Modifier.fillMaxSize()) {

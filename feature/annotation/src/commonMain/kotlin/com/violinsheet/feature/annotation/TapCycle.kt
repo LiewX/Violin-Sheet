@@ -3,7 +3,7 @@ package com.violinsheet.feature.annotation
 import androidx.compose.ui.geometry.Offset
 
 internal data class TapItem(val kind: Kind, val id: Long) {
-    enum class Kind { Ink, Symbol, Cover }
+    enum class Kind { Ink, Text, Symbol, Cover }
 }
 
 internal class TapCycle {

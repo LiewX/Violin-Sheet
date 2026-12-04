@@ -45,6 +45,8 @@ internal class TextModeState(
 
     private var visiblePages = emptySet<Int>()
 
+    val lasso = TextLassoSelection(boxes, { visiblePages }, ::replace, ::show)
+
     private var drag: TextDrag? = null
 
     val style = TextStyle(this, settings, colours, staffSpace, scope)
@@ -262,6 +264,7 @@ internal class TextModeState(
     fun onVisiblePages(pages: Set<Int>) {
         visiblePages = pages
         if (selectedBox()?.let { it.pageIndex !in pages } == true) clearSelection()
+        lasso.onVisiblePages(pages)
     }
 
     fun swap(out: List<TextBox>, into: List<TextBox>) {
@@ -274,9 +277,11 @@ internal class TextModeState(
     }
 
     fun reselect(back: List<TextBox>) {
-        val box = back.singleOrNull()
-        if (tool() != Tool.Text || box == null) return
-        select(box.id)
+        when (tool()) {
+            Tool.Lasso -> lasso.reselect(back)
+            Tool.Text -> back.singleOrNull()?.let { select(it.id) }
+            Tool.Pen, Tool.Highlighter, Tool.Symbol, Tool.Cover, Tool.Eraser -> Unit
+        }
     }
 
     fun selectedBox(): TextBox? = _selection.value?.let { id -> _boxes.value.firstOrNull { it.id == id } }

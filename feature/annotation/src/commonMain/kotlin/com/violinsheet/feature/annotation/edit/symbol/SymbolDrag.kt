@@ -24,6 +24,8 @@ internal class SymbolDrag(private val space: SymbolSpace, private val drawn: (Sy
     /** A drag is in progress: it is not in the history yet. */
     val active: Boolean get() = drag != null || reshape != null
 
+    val box: Rect? get() = drag?.box
+
     /**
      * A drag of [symbol]'s [handle] dot on [page] from [start]: a slur's (#16 Q3, Q17, Q20) or a hairpin's end dot
      * (#17); not a transform, see [reshapeAt].

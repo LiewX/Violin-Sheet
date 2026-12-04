@@ -43,6 +43,10 @@ internal class EditSelecting(
 
     fun loopDone(pageIndex: Int, loop: List<Offset>) {
         if (editTool() == null) return
+        selectInLoop(pageIndex, loop)
+    }
+
+    fun selectInLoop(pageIndex: Int, loop: List<Offset>) {
         cycle.reset()
         val caught = symbolsInLoop(symbols.value.map(::drawn), pageIndex, loop, space)
         val caughtCovers = coversInLoop(covers(), pageIndex, loop)
@@ -57,15 +61,23 @@ internal class EditSelecting(
     fun tapped(pageIndex: Int, point: Offset, reach: Float) {
         val now = selection.value
         if (now != null && now.ids.size + now.coverIds.size > 1) return
+        selectTapped(cycle.next(pageIndex, point, reach, tapStack(pageIndex, point, reach)) ?: return)
+    }
+
+    fun tapStack(pageIndex: Int, point: Offset, reach: Float): List<TapItem> {
         val waiting = waitingSymbols()
         val caught = symbols.value
             .filter { it.pageIndex == pageIndex && it.id !in waiting && tapTouches(drawn(it), point, reach, space) }
             .sortedByDescending { it.id }
-        val caughtCovers = coversAt(covers(), pageIndex, point, reach)
-        val stack = caught.map { TapItem(TapItem.Kind.Symbol, it.id) } + caughtCovers.map { TapItem(TapItem.Kind.Cover, it.id) }
-        val pick = cycle.next(pageIndex, point, reach, stack) ?: return
-        val symbol = caught.firstOrNull { pick == TapItem(TapItem.Kind.Symbol, it.id) }
-        val cover = caughtCovers.firstOrNull { pick == TapItem(TapItem.Kind.Cover, it.id) }
+        return caught.map { TapItem(TapItem.Kind.Symbol, it.id) } +
+            coversAt(covers(), pageIndex, point, reach).map { TapItem(TapItem.Kind.Cover, it.id) }
+    }
+
+    fun selectTapped(pick: TapItem) {
+        val now = selection.value
+        val symbol = symbols.value.firstOrNull { pick == TapItem(TapItem.Kind.Symbol, it.id) }
+        val cover = covers().firstOrNull { pick == TapItem(TapItem.Kind.Cover, it.id) }
+        if (symbol == null && cover == null) return
         if (symbol != null && now?.ids?.singleOrNull() == symbol.id) return
         if (cover != null && now?.coverIds?.singleOrNull() == cover.id) return
         selection.value = selectionWith(listOfNotNull(symbol), listOfNotNull(cover))

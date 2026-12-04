@@ -37,6 +37,8 @@ internal class EditPress(
     private val clearSelection: () -> Unit,
     private val clearKeepingCycle: () -> Unit,
     private val refreshSelection: () -> Unit,
+    private val allTarget: () -> Boolean,
+    private val allTap: (pageIndex: Int, point: Offset, reach: Float) -> Unit,
     private val replace: (List<Symbol>, List<Symbol>) -> ReplaceSymbols,
 ) {
     private var symbolOverCover: Symbol? = null
@@ -53,7 +55,8 @@ internal class EditPress(
         placement.drop()
         dropTap()
         val tool = editTool()
-        if (tool == EditTool.Lasso) lassoTap = LassoTap(pageIndex, point, reach)
+        val all = tool == EditTool.Lasso && allTarget()
+        if (tool == EditTool.Lasso) lassoTap = LassoTap(pageIndex, point, reach, all)
         if (tool == EditTool.Cover) {
             coverPenDown(pageIndex, point, pageSize, reach, frameHit)
             return false
@@ -101,7 +104,7 @@ internal class EditPress(
         }
         // With the Symbol tool the selected ones catch only on their frame (#32): next to it, a new Symbol is placed;
         // only the chosen group's Symbols are found, another group's is empty Page (#34).
-        val hit = selecting.symbolAt(
+        val hit = if (all) null else selecting.symbolAt(
             pageIndex, point, reach,
             skip = if (missSkipsSelected(tool)) selection?.ids.orEmpty() else emptySet(),
             group = if (tool == EditTool.Symbol) editTools.value.group else null,
@@ -130,17 +133,26 @@ internal class EditPress(
         selectionState.update { it?.copy(preview = transform) }
     }
 
-    fun penUp(upPoint: Offset, moved: Boolean, cancelled: Boolean) {
-        if (symbolOverCover != null && !moved && !cancelled) return clearSelection()
+    fun penUp(upPoint: Offset, moved: Boolean, cancelled: Boolean, group: UndoStack.Group? = null) {
+        if (symbolOverCover != null && !moved && !cancelled) {
+            clearSelection()
+            return group?.close() ?: Unit
+        }
         val tap = lassoTap?.takeIf { !moved && !cancelled && (drag.active || coverEditing.active) }
         val changed = if (cancelled) lassoTap?.selectedAnother == true else moved
         lassoTap = null
         if (changed) cycle.reset()
-        endGesture(upPoint, moved, cancelled)
-        if (tap != null) selecting.tapped(tap.pageIndex, tap.point, tap.reach)
+        var waits = false
+        endGesture(upPoint, moved, cancelled) {
+            waits = true
+            group
+        }
+        if (!waits) group?.close()
+        if (tap == null) return
+        if (tap.all) allTap(tap.pageIndex, tap.point, tap.reach) else selecting.tapped(tap.pageIndex, tap.point, tap.reach)
     }
 
-    private fun endGesture(upPoint: Offset, moved: Boolean, cancelled: Boolean) {
+    private fun endGesture(upPoint: Offset, moved: Boolean, cancelled: Boolean, coverGroup: () -> UndoStack.Group?) {
         if (coverEditing.active) return coverEditing.penUp(upPoint, moved, cancelled)
         drag.end()?.let { held ->
             val transform = selectionState.value?.preview
@@ -159,7 +171,7 @@ internal class EditPress(
             // From the drawn place, so a Symbol pushed inside saves the pushed place; Undo restores the stored one (#33).
             val after = held.drawn.map { transformed(it, transform) }
             if (held.covers.isNotEmpty()) {
-                coverEditing.moved(held.stored, after, held.covers, held.covers.map { it.transformed(transform) }, held.page.size)
+                coverEditing.moved(held.stored, after, held.covers, held.covers.map { it.transformed(transform) }, held.page.size, coverGroup())
             } else {
                 history.perform(replace(held.stored, after))
             }
@@ -205,7 +217,7 @@ internal class EditPress(
         placement.start(Symbol(newId(), pageIndex, kind.stored, point.x, point.y, 1f, colour()), kind, pageIndex, page, point, reach)
     }
 
-    private class LassoTap(val pageIndex: Int, val point: Offset, val reach: Float) {
+    private class LassoTap(val pageIndex: Int, val point: Offset, val reach: Float, val all: Boolean) {
         var selectedAnother = false
     }
 }

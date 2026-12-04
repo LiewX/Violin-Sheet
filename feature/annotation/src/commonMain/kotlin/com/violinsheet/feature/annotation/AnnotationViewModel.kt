@@ -51,7 +51,7 @@ class AnnotationViewModel(
     /** Gives the id of a placed Symbol, a pasted stroke, or a piece that can't keep its stroke's place (pieceIds). */
     private val newStrokeId: () -> Long = strokeIds::next,
 ) : ViewModel(), EraseInput, LassoInput {
-    private val history = UndoStack()
+    internal val history = UndoStack()
 
     /** Whether the history has a step to undo. The toolbar's Undo is also enabled while a slur's or hairpin's first tap waits ([slurStart]). */
     val canUndo: StateFlow<Boolean> = history.canUndo
@@ -80,12 +80,24 @@ class AnnotationViewModel(
     /** Something has been copied, so Paste has something to do. */
     val canPaste: StateFlow<Boolean> = inkState.canPaste
 
-    private val editState = EditModeState(
+    private val editState: EditModeState = EditModeState(
         sheetId, symbolRepository, settings, history, toolState, newStrokeId, viewModelScope, ::watch, scaleRepository,
         detectStaffSpace, samplePaper, tapCycle,
+    ) { pageIndex, point, reach -> all.tapAt(pageIndex, point, reach, reach, reach) }
+
+    internal val text = TextModeState(
+        sheetId, symbolRepository, history, { toolState.value.tool },
+        { lasso.clearSelection(); editState.clearSelection() }, viewModelScope, ::watch, newStrokeId, editState::symbolSpace,
+        settings, editState.symbolColours,
     )
 
-    internal val misfit = MisfitEditing(toolState, lasso, editState)
+    internal val misfit: MisfitEditing = MisfitEditing(toolState, history, lasso, editState, { text.lasso }) { pageIndex, point, inkReach, near ->
+        all.tapAt(pageIndex, point, inkReach, near, near)
+    }
+
+    private val erasing = TargetErasing(history, inkState, editState) { toolState.value.allTarget }
+
+    private val all = AllTarget(toolState, history, lasso, strokes, tools, editState, text, misfit, tapCycle)
 
     /** Edit mode's toolbar choices, kept only while this Sheet is open. */
     val editTools: StateFlow<EditTools> = editState.editTools
@@ -118,17 +130,7 @@ class AnnotationViewModel(
     val fadedSymbols: StateFlow<Set<Long>> = editState.fadedSymbols
 
     /** Edit mode's pen input: see [EditModeState.edit]. */
-    val edit: EditInput = object : EditInput by editState.edit {
-        override fun loopDone(pageIndex: Int, loop: List<Offset>) {
-            misfit.clear()
-            editState.edit.loopDone(pageIndex, loop)
-        }
-
-        override fun loopTapped(pageIndex: Int, point: Offset, reach: Float) {
-            misfit.clear()
-            editState.edit.loopTapped(pageIndex, point, reach)
-        }
-    }
+    val edit: EditInput = all.editInput(erasing.editInput({ tools.value.eraser }, ::clearSelection))
 
     /** For the overlay's Symbol sizes: see [EditModeState.pageSpaces] and [EditModeState.sheetScale]. */
     internal val pageSpaces: StateFlow<Map<Int, Float>> = editState.pageSpaces
@@ -139,12 +141,6 @@ class AnnotationViewModel(
     internal fun setSheetScale(scale: Float) = editState.setSheetScale(scale)
 
     internal fun saveSheetScale() = editState.saveSheetScale()
-
-    internal val text = TextModeState(
-        sheetId, symbolRepository, history, { toolState.value.tool },
-        { lasso.clearSelection(); editState.clearSelection() }, viewModelScope, ::watch, newStrokeId, editState::symbolSpace,
-        settings, editState.symbolColours,
-    )
 
     init {
         inkState.load(viewModelScope)
@@ -195,19 +191,20 @@ class AnnotationViewModel(
     fun paste() {
         // Like undo: a paste waits for the pen to lift, as an erase or a drag in progress is not in the history yet.
         if (gestureRunning) return
-        if (canPaste.value) editState.clearSelection()
+        if (canPaste.value) {
+            editState.clearSelection()
+            text.lasso.clear()
+        }
         lasso.paste()
     }
 
-    override fun lassoDone(pageIndex: Int, pagePoints: List<Offset>) {
-        misfit.clear()
-        lasso.lassoDone(pageIndex, pagePoints)
-    }
+    override fun lassoDone(pageIndex: Int, pagePoints: List<Offset>) = all.inkLoop(pageIndex, pagePoints)
 
-    override fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float, near: Float) = lasso.tapAt(pageIndex, pagePoint, slop, near)
+    override fun tapAt(pageIndex: Int, pagePoint: Offset, slop: Float, near: Float) = all.inkTap(pageIndex, pagePoint, slop, near)
 
     override fun penDownOutside() {
         editState.clearKeepingCycle()
+        text.lasso.clear()
         lasso.penDownOutside()
     }
 
@@ -220,22 +217,14 @@ class AnnotationViewModel(
 
     override fun endDrag(cancelled: Boolean) = lasso.endDrag(cancelled)
 
-    override fun deleteSelection() {
-        lasso.deleteSelection()
-        editState.deleteSelection()
-        text.deleteSelection()
-    }
+    override fun deleteSelection() = all.delete()
 
     /** The Edit selection's Symbols take the colour [argb], as one undo step (none if they all have it). */
     fun recolourSymbols(argb: Int) {
         if (misfit.current == null) editState.recolourSymbols(argb)
     }
 
-    override fun clearSelection() {
-        lasso.clearSelection()
-        editState.clearSelection()
-        text.clearSelection()
-    }
+    override fun clearSelection() = all.clear()
 
     val isTyping: Boolean get() = text.typing.value != null
 
@@ -257,26 +246,26 @@ class AnnotationViewModel(
         // After a slur's or hairpin's first tap, or on a new Text box with no words, Undo only drops it (clearSelection does).
         val cancelsFirstTap = editState.slurStart.value != null || text.typing.value?.dropsOnly == true
         clearSelection()
-        if (!cancelsFirstTap) history.undo()
+        if (!cancelsFirstTap) all.reselectAfter(history::undo)
     }
 
     fun redo() {
         if (gestureRunning) return
         clearSelection()
-        history.redo()
+        all.reselectAfter(history::redo)
     }
 
     override fun beginErase(eraser: Eraser) {
         // The side button may erase selected strokes, which would leave the selection pointing at nothing.
-        clearSelection()
-        inkState.beginErase(eraser)
+        if (!history.groupOpen) clearSelection()
+        erasing.begin(eraser)
     }
 
-    override fun eraseAt(pageIndex: Int, at: Offset) = inkState.eraseAt(pageIndex, at)
+    override fun eraseAt(pageIndex: Int, at: Offset) = erasing.at(pageIndex, at)
 
-    override fun eraserOffPage() = inkState.eraserOffPage()
+    override fun eraserOffPage() = erasing.offPage()
 
-    override fun endErase(cancelled: Boolean) = inkState.endErase(cancelled)
+    override fun endErase(cancelled: Boolean) = erasing.end(cancelled)
 
     override fun onCleared() = text.endTyping()
 

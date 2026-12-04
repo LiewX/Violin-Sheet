@@ -63,7 +63,9 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
     val hasEditSelection by remember(viewModel) { viewModel.editSelection.map { it != null }.distinctUntilChanged() }
         .collectAsState(initial = false)
     val lassoEnabled by remember(viewModel) {
-        combine(viewModel.toolState, viewModel.selection, viewModel.editSelection, viewModel.canPaste, ::lassoEnabled).distinctUntilChanged()
+        combine(
+            viewModel.toolState, viewModel.selection, viewModel.editSelection, viewModel.text.lasso.ids, viewModel.canPaste, ::lassoEnabled,
+        ).distinctUntilChanged()
     }.collectAsState(initial = LassoEnabled())
     val symbolColour by viewModel.symbolColour.collectAsState()
     // The Lasso swatch to ring: the bar recomposes only when the ring changes (the combine reruns on every Symbol change, its output is deduped).
@@ -113,7 +115,7 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
             Tool.Eraser -> {
                 TargetControl(toolState.target, viewModel::setTarget)
                 ToolbarDivider()
-                EraserPresets(tools.eraser, tools.sizes.eraser, panel, enabled = toolState.target == Target.Ink) {
+                EraserPresets(tools.eraser, tools.sizes.eraser, panel, enabled = toolState.target != Target.Symbols) {
                     viewModel.setTools(tools.copy(eraser = it))
                 }
             }

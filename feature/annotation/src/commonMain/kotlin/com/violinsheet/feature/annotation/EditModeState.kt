@@ -9,6 +9,7 @@ import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.data.symbol.SymbolScaleRepository
 import com.violinsheet.feature.annotation.edit.EditInput
+import com.violinsheet.feature.annotation.edit.EditSelecting
 import com.violinsheet.feature.annotation.edit.EditTools
 import com.violinsheet.feature.annotation.edit.cover.CoverDraft
 import com.violinsheet.feature.annotation.edit.cover.CoverSampling
@@ -44,6 +45,7 @@ internal class EditModeState(
     detectStaffSpace: suspend (pageIndex: Int, pageSize: Size) -> Float?,
     samplePaper: suspend (pageIndex: Int, pageSize: Size, rect: Rect) -> Int,
     tapCycle: TapCycle,
+    allTap: (pageIndex: Int, point: Offset, reach: Float) -> Unit,
 ) {
     private val _editTools = MutableStateFlow(EditTools())
 
@@ -72,7 +74,7 @@ internal class EditModeState(
         history, { toolState.value.tool }, { toolState.value.editTool }, editTools,
         { remove, add, removeCovers, addCovers -> watch(symbolRepository.replace(sheetId, remove, add, removeCovers, addCovers)) },
         newStrokeId, { symbolColours.state.value.current }, ::symbolSpace,
-        CoverSampling(scope, samplePaper) { symbolRepository.holdReads(sheetId) }, tapCycle,
+        CoverSampling(scope, samplePaper) { symbolRepository.holdReads(sheetId) }, tapCycle, { toolState.value.allTarget }, allTap,
     )
 
     private val coverEditing = symbolEditing.coverEditing
@@ -144,8 +146,12 @@ internal class EditModeState(
      */
     val edit: EditInput = symbolEditing
 
+    val selecting: EditSelecting get() = symbolEditing.selecting
+
     /** A Symbol gesture is in progress that is not in the history yet. */
     val busy: Boolean get() = symbolEditing.busy
+
+    fun beginSymbolErase() = symbolEditing.beginEraseAny()
 
     /**
      * Loads the saved Symbols (those placed before the load finishes are kept: placedHere in SymbolEditing), and starts
@@ -181,6 +187,10 @@ internal class EditModeState(
     val dragging: Boolean get() = symbolEditing.dragging
 
     fun moveSelection(pageIndex: Int, point: Offset, pageSize: Size): Boolean = symbolEditing.moveSelection(pageIndex, point, pageSize)
+
+    val dragBox: Rect? get() = symbolEditing.dragBox
+
+    fun endMove(upPoint: Offset, moved: Boolean, cancelled: Boolean, group: UndoStack.Group?) = symbolEditing.endMove(upPoint, moved, cancelled, group)
 
     /** The Edit selection's Symbols take the colour [argb], as one undo step (none if they all have it). #14 adds the swatches. */
     fun recolourSymbols(argb: Int) = symbolEditing.recolourSelection(argb)

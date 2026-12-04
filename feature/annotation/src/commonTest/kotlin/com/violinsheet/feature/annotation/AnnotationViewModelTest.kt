@@ -7,6 +7,7 @@ import com.violinsheet.core.data.settings.SettingDao
 import com.violinsheet.core.data.settings.SettingValue
 import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.core.data.symbol.SymbolRepository
+import com.violinsheet.core.data.text.TextBoxRow
 import com.violinsheet.feature.annotation.edit.symbol.NO_STAFF
 import com.violinsheet.feature.annotation.edit.symbol.noScales
 import com.violinsheet.feature.annotation.edit.symbol.FakeSymbolDao
@@ -42,6 +43,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -103,6 +105,7 @@ class AnnotationViewModelTest {
     private var settingsDao = FakeSettings()
 
     private val dao = FakeInkDao()
+    private val symbolDao = FakeSymbolDao()
     private val sheetId = 7L
 
     @BeforeTest fun mainDispatcher() = Dispatchers.setMain(StandardTestDispatcher())
@@ -134,7 +137,7 @@ class AnnotationViewModelTest {
     private fun TestScope.viewModel(store: ViewModelStore = ViewModelStore()): AnnotationViewModel {
         val repository = ink ?: InkRepository(dao, backgroundScope).also { ink = it }
         val factory = viewModelFactory {
-            initializer { AnnotationViewModel(sheetId, repository, SymbolRepository(FakeSymbolDao(), backgroundScope), SettingsStore(settingsDao, backgroundScope), EraserMemory(), noScales(backgroundScope), NO_STAFF) { nextFallbackId++ } }
+            initializer { AnnotationViewModel(sheetId, repository, SymbolRepository(symbolDao, backgroundScope), SettingsStore(settingsDao, backgroundScope), EraserMemory(), noScales(backgroundScope), NO_STAFF) { nextFallbackId++ } }
         }
         return ViewModelProvider.create(store, factory)[AnnotationViewModel::class]
     }
@@ -1106,6 +1109,8 @@ class AnnotationViewModelTest {
         vm.tapTool(Tool.Eraser)
         assertEquals(ToolState(Tool.Eraser, Target.Symbols), vm.toolState.value, "not selected before: only picked")
         vm.tapTool(Tool.Eraser)
+        assertEquals(ToolState(Tool.Eraser, Target.All), vm.toolState.value)
+        vm.tapTool(Tool.Eraser)
         assertEquals(ToolState(Tool.Eraser, Target.Ink), vm.toolState.value)
     }
 
@@ -1346,5 +1351,223 @@ class AnnotationViewModelTest {
         vm.endDrag(cancelled = true)
         vm.paste()
         assertEquals(4, vm.strokes.value.size)
+    }
+
+    private val acrossAll = listOf(Offset(0f, 200f), Offset(199f, 200f))
+
+    private fun TestScope.allOnOneLine(): AnnotationViewModel {
+        symbolDao.textBoxRows += TextBoxRow(9L, sheetId, 0, 150f, 195f, null, "dolce", true, 9f, 0xFF000000.toInt(), null)
+        val vm = viewModel()
+        settle()
+        vm.onVisiblePages(pages(0))
+        vm.pickTool(Tool.Cover)
+        vm.editDrag(Offset(110f, 190f), Offset(140f, 210f))
+        vm.pickTool(Tool.Symbol)
+        vm.editDown(Offset(50f, 200f))
+        vm.edit.penUp(Offset(50f, 200f), moved = false, cancelled = false)
+        settle()
+        vm.addStrokes(listOf(line(4000, y = 200f)))
+        vm.pickTool(Tool.Eraser)
+        vm.setTarget(Target.All)
+        settle()
+        assertEquals(1, vm.symbols.value.size)
+        assertEquals(1, vm.covers.value.size)
+        assertEquals(1, vm.text.boxes.value.size)
+        return vm
+    }
+
+    private fun AnnotationViewModel.assertCoverAndTextBoxStay() {
+        assertEquals(1, covers.value.size)
+        assertEquals(1, text.boxes.value.size)
+    }
+
+    @Test fun theEraserOnAllTakesInkAndSymbolsAsOneStep() = runTest {
+        val vm = allOnOneLine()
+        vm.eraseThrough(Eraser(EraseMode.Stroke, 4f), acrossAll)
+        settle()
+        assertEquals(emptyList(), vm.ids())
+        assertTrue(vm.symbols.value.isEmpty())
+        assertTrue(4000L !in savedIds())
+        assertTrue(symbolDao.rows.isEmpty())
+        vm.assertCoverAndTextBoxStay()
+
+        vm.undo()
+        settle()
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(1, vm.symbols.value.size)
+        assertEquals(1, symbolDao.rows.size)
+
+        vm.redo()
+        assertEquals(emptyList(), vm.ids())
+        assertTrue(vm.symbols.value.isEmpty())
+        vm.assertCoverAndTextBoxStay()
+    }
+
+    @Test fun theAreaEraserOnAllCutsTheStrokeAndTakesTheSymbolWhole() = runTest {
+        val vm = allOnOneLine()
+        vm.eraseThrough(Eraser(EraseMode.Area, 4f), listOf(Offset(50f, 195f), Offset(50f, 205f)))
+        assertEquals(listOf(4000L, 4001L), vm.ids(), "the first piece keeps the stroke's id")
+        assertTrue(vm.strokes.value.first().points.size < 101)
+        assertTrue(vm.symbols.value.isEmpty())
+
+        vm.undo()
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(101, vm.strokes.value.single().points.size)
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    @Test fun anEraseOnAllThatTakesOnlyInkIsUndoneAlone() = runTest {
+        val vm = allOnOneLine()
+        vm.addStrokes(listOf(line(5000, y = 100f)))
+        vm.eraseThrough(Eraser(EraseMode.Stroke, 4f), listOf(Offset(0f, 100f), Offset(199f, 100f)))
+        assertEquals(listOf(4000L), vm.ids())
+
+        vm.undo()
+        assertEquals(listOf(4000L, 5000L), vm.ids())
+        vm.undo()
+        assertEquals(listOf(4000L), vm.ids(), "the next undo is the stroke's drawing")
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    @Test fun aCancelledEraseOnAllPutsBothBackAndRecordsNothing() = runTest {
+        val vm = allOnOneLine()
+        vm.eraseThrough(Eraser(EraseMode.Stroke, 4f), acrossAll, cancelled = true)
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(1, vm.symbols.value.size)
+
+        vm.undo()
+        assertEquals(emptyList(), vm.ids(), "the last step is still the stroke's drawing")
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    @Test fun theEraserOnInkLeavesTheSymbol() = runTest {
+        val vm = allOnOneLine()
+        vm.setTarget(Target.Ink)
+        vm.eraseThrough(Eraser(EraseMode.Stroke, 4f), acrossAll)
+        assertEquals(emptyList(), vm.ids())
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    @Test fun noEraseStartsWhileAGroupIsOpen() = runTest {
+        val vm = allOnOneLine()
+        val group = vm.history.openGroup()
+        vm.eraseThrough(Eraser(EraseMode.Stroke, 4f), acrossAll)
+        group.close()
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(1, vm.symbols.value.size)
+        assertFalse(vm.canRedo.value)
+        vm.undo()
+        assertEquals(emptyList(), vm.ids(), "the last step is still the stroke's drawing")
+    }
+
+    @Test fun undoWaitsForAnEraseOnAllThatTookOnlyASymbol() = runTest {
+        val vm = allOnOneLine()
+        vm.beginErase(Eraser(EraseMode.Stroke, 4f))
+        vm.eraseAt(0, Offset(50f, 220f))
+        vm.eraseAt(0, Offset(50f, 203f))
+        assertTrue(vm.symbols.value.isEmpty())
+        vm.undo()
+        assertEquals(listOf(4000L), vm.ids(), "undo waits for the lift")
+        vm.endErase(cancelled = false)
+        vm.undo()
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    @Test fun theSideButtonWithThePenOnAllErasesBoth() = runTest {
+        val vm = allOnOneLine()
+        vm.pickTool(Tool.Pen)
+        assertEquals(ToolState(Tool.Pen, Target.All), vm.toolState.value)
+        vm.eraseThrough(Eraser(EraseMode.Stroke, 4f), acrossAll)
+        assertEquals(emptyList(), vm.ids())
+        assertTrue(vm.symbols.value.isEmpty())
+
+        vm.undo()
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    private val belowTheLine = Offset(50f, 225f)
+
+    private fun AnnotationViewModel.sideButtonEdit(tool: Tool, at: Offset) {
+        pickTool(tool)
+        setTools(tools.value.copy(eraser = Eraser(EraseMode.Stroke, 60f)), save = false)
+        edit.beginErase()
+        edit.eraseAt(0, at, 0.5f)
+        edit.endErase(cancelled = false)
+    }
+
+    @Test fun theSideButtonWithTheSymbolToolOnAllErasesBothWithTheEraserRadius() = runTest {
+        val vm = allOnOneLine()
+        vm.sideButtonEdit(Tool.Symbol, belowTheLine)
+        settle()
+        assertEquals(emptyList(), vm.ids())
+        assertTrue(vm.symbols.value.isEmpty())
+        assertTrue(symbolDao.rows.isEmpty())
+        vm.assertCoverAndTextBoxStay()
+
+        vm.undo()
+        settle()
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(1, vm.symbols.value.size)
+        assertEquals(1, symbolDao.rows.size)
+    }
+
+    @Test fun theSideButtonWithTheCoverToolOnAllErasesBoth() = runTest {
+        val vm = allOnOneLine()
+        vm.sideButtonEdit(Tool.Cover, belowTheLine)
+        assertEquals(emptyList(), vm.ids())
+        assertTrue(vm.symbols.value.isEmpty())
+        vm.assertCoverAndTextBoxStay()
+        vm.undo()
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    @Test fun theSideButtonOnAllClearsTheEditSelection() = runTest {
+        val vm = allOnOneLine()
+        vm.pickTool(Tool.Symbol)
+        vm.editDown(Offset(50f, 200f))
+        vm.edit.penUp(Offset(50f, 200f), moved = false, cancelled = false)
+        assertNotNull(vm.editSelection.value)
+        vm.sideButtonEdit(Tool.Symbol, Offset(150f, 100f))
+        assertNull(vm.editSelection.value)
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    @Test fun theSideButtonOnSymbolsErasesOnlySymbolsWithThePassedReach() = runTest {
+        val vm = allOnOneLine()
+        vm.setTarget(Target.Symbols)
+        vm.sideButtonEdit(Tool.Symbol, belowTheLine)
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(1, vm.symbols.value.size, "the eraser's radius is not used on Symbols")
+
+        vm.edit.beginErase()
+        vm.edit.eraseAt(0, Offset(50f, 200f), 0.5f)
+        vm.edit.endErase(cancelled = false)
+        assertEquals(listOf(4000L), vm.ids())
+        assertTrue(vm.symbols.value.isEmpty())
+    }
+
+    @Test fun theTextToolOnAllIsNotAnAllTarget() = runTest {
+        val vm = allOnOneLine()
+        vm.pickTool(Tool.Text)
+        assertEquals(Target.All, vm.toolState.value.target)
+        assertFalse(vm.toolState.value.allTarget)
+        vm.sideButtonEdit(Tool.Text, belowTheLine)
+        assertEquals(listOf(4000L), vm.ids())
+        assertEquals(1, vm.symbols.value.size)
+    }
+
+    @Test fun theTargetIsReadOnceAtTheEditErasesStart() = runTest {
+        val vm = allOnOneLine()
+        vm.pickTool(Tool.Symbol)
+        vm.setTools(vm.tools.value.copy(eraser = Eraser(EraseMode.Stroke, 60f)), save = false)
+        vm.edit.beginErase()
+        vm.pickTool(Tool.Text)
+        assertFalse(vm.toolState.value.allTarget)
+        vm.edit.eraseAt(0, belowTheLine, 0.5f)
+        vm.edit.endErase(cancelled = false)
+        assertEquals(emptyList(), vm.ids())
+        assertTrue(vm.symbols.value.isEmpty())
     }
 }

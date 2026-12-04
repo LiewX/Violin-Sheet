@@ -173,16 +173,25 @@ class MisfitEditingTest {
     private fun AnnotationViewModel.assertOneSelection() =
         assertFalse(selection.value != null && editSelection.value != null, "two selections")
 
-    @Test fun onlyTheLassoHasAMisfitAndOnlyOnTheOtherTarget() {
+    @Test fun onlyTheLassoHasAMisfitAndOnlyForKindsOutsideItsTarget() {
         val frame = SelectionFrame(Offset(50f, 50f), Size(10f, 10f), 0f)
         val ink = Selection(0, listOf(1), frame, null)
-        val edit = EditSelection(0, setOf(1), frame, null)
+        val symbol = EditSelection(0, setOf(1), frame, null)
+        val cover = EditSelection(0, emptySet(), frame, null, coverIds = setOf(2))
+        val both = EditSelection(0, setOf(1), frame, null, coverIds = setOf(2))
+        val text = setOf(9L)
+        val fitting = mapOf(Target.Ink to "ink", Target.Symbols to "edit", Target.All to "ink edit")
         for (tool in Tool.entries) for (target in Target.entries) {
             val state = ToolState(tool, target)
-            val lasso = tool == Tool.Lasso
+            fun misfit(kinds: Set<Selected>, fits: Boolean) = if (tool != Tool.Lasso || fits) null else Misfit(kinds)
+            val fits = fitting.getValue(target).split(" ")
             assertNull(misfitOf(state, null, null), "$state")
-            assertEquals(Misfit.Ink.takeIf { lasso && target == Target.Symbols }, misfitOf(state, ink, null), "ink, $state")
-            assertEquals(Misfit.Edit.takeIf { lasso && target == Target.Ink }, misfitOf(state, null, edit), "edit, $state")
+            assertEquals(misfit(setOf(Selected.Ink), "ink" in fits), misfitOf(state, ink, null), "ink, $state")
+            for (edit in listOf(symbol, cover, both)) {
+                assertEquals(misfit(setOf(Selected.Edit), "edit" in fits), misfitOf(state, null, edit), "edit, $state")
+            }
+            assertEquals(misfit(setOf(Selected.Text), false), misfitOf(state, null, null, text), "text, $state")
+            assertEquals(misfit(setOf(Selected.Ink, Selected.Edit), false), misfitOf(state, ink, symbol), "ink and edit, $state")
         }
     }
 

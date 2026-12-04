@@ -341,3 +341,17 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] #40 With the Text tool, finger tap a box (it shows the selection frame), tap it again: the keyboard opens with the cursor at the end.
 - [ ] #40 With the Text tool, pen tap a selected box once: it opens for typing; a pen tap on its width handle opens it too (say if that's wrong).
 - [ ] #40 With the Text tool, edge taps, swipes and pinches still turn and zoom, and place no box.
+- [ ] #37: The "all" badge on the Eraser and Lasso is legible at the badge's size and looks like the Ink/Symbols badges' weight.
+- [ ] #37: TalkBack says "Selected, Target: All" on the selected Eraser or Lasso and "Target All" on the control's third segment.
+- [ ] #37: with the Eraser on All, one stroke across Ink and a Symbol erases both; one Undo brings both back
+- [ ] #37: with the Pen on All, holding the S Pen side button and stroking across Ink and a Symbol erases both; the Pen draws again after release
+- [ ] #37: Symbol or Cover tool, target All, real S Pen: hold the side button while hovering over the Page: the eraser's circle shows under the tip at the eraser's size; release the button or lift the pen away: it goes.
+- [ ] #37: same, then press the pen down with the button held and drag across Ink and a Symbol: the circle follows the pen, both go, the circle goes at the lift; one Undo brings both back.
+- [ ] #37: Lasso tool, target Symbols, side button held while hovering: no circle.
+- [ ] #37: with a mixed Lasso selection on All (stroke, Symbol, Cover, Text box), drag it inside the frame: all move together and stop together at the Page edge; one Undo puts all back, Redo moves all again (part 6 draws the union frame).
+- [ ] #37: On Test Spread with the Lasso on All, loop around a stroke, a Symbol, a Cover and a Text box: one frame around all of them, no handles; drag it: the frame moves with the items while dragging and stops at the Page edge.
+- [ ] #37: Delete a Text box with the Text tool, pick the Lasso, Undo: the box is back with a plain frame (no handles); Copy and the swatches are greyed.
+- [ ] #37: Lasso on All, tap a fingering, then drag its corner handle with the real pen. It resizes, and the Ink under it doesn't move.
+- [ ] #37: Lasso on All with a Symbol selected: hold the side button and erase across it and a stroke in one gesture. Both go, the circle shows the whole way, and one Undo restores both.
+- [ ] #37: Lasso on All: start a loop on a Cover just outside a selected Symbol's frame. A dashed loop is drawn (nothing moves), and the Symbol's frame disappears at pen down.
+- [ ] #37: Lasso on All, a Text box alone selected: its frame keeps a small gap around the text, like a Symbol's.

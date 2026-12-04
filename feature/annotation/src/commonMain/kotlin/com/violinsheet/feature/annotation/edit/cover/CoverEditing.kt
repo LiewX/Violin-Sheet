@@ -100,7 +100,7 @@ internal class CoverEditing(
         }
     }
 
-    fun moved(before: List<Symbol>, after: List<Symbol>, beforeCovers: List<Cover>, afterCovers: List<Cover>, page: Size) {
+    fun moved(before: List<Symbol>, after: List<Symbol>, beforeCovers: List<Cover>, afterCovers: List<Cover>, page: Size, group: UndoStack.Group? = null) {
         val movedIds = before.mapTo(HashSet()) { it.id }
         symbols.update { list -> (list.filter { it.id !in movedIds } + after).sortedBy { it.id } }
         swap(beforeCovers, afterCovers)
@@ -108,7 +108,7 @@ internal class CoverEditing(
         waitingSymbols = movedIds
         sampling.sample(afterCovers, page, { it.colour }) { sampled ->
             waitingSymbols = emptySet()
-            record(before, after, beforeCovers, sampled)
+            if (group == null) record(before, after, beforeCovers, sampled) else group.finish { record(before, after, beforeCovers, sampled) }
         }
     }
 
