@@ -231,7 +231,7 @@ class AnnotationViewModelTest {
      * [putBack] directly, below.
      */
     @Test fun redoKeepsPlaceWhenSavedStrokesLoadInBetween() = runTest {
-        dao.rows += InkStrokeRow(100, sheetId, 0, 0, 1f, encodeInkPoints(stroke(100).points), "pen")
+        dao.rows += storedRow(sheetId, stroke(100))
         dao.readAfterMillis = 50
         val vm = viewModel()
         vm.addStrokes(listOf(stroke(1)))

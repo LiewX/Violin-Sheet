@@ -16,8 +16,10 @@ import com.violinsheet.core.data.symbol.SymbolRepository
 import com.violinsheet.core.data.text.TextBox
 import com.violinsheet.core.data.text.TextBoxRow
 import com.violinsheet.core.ink.FrameHit
-import com.violinsheet.core.ink.encodeInkPoints
 import com.violinsheet.core.ink.InkPoint
+import com.violinsheet.core.ink.InkStroke
+import com.violinsheet.core.ink.StrokeTool
+import com.violinsheet.feature.annotation.storedRow
 import com.violinsheet.feature.annotation.AnnotationViewModel
 import com.violinsheet.feature.annotation.EraserMemory
 import com.violinsheet.feature.annotation.Tool
@@ -168,7 +170,7 @@ class TextStepsTest {
     }
 
     @Test fun theLassoLeavesTextBoxesUnselectedButReselectsInk() = runTest {
-        inkDao.rows += InkStrokeRow(9L, sheetId, 0, black, 1f, encodeInkPoints(listOf(InkPoint(10f, 10f, 0.5f, 0), InkPoint(30f, 10f, 0.5f, 1))), "pen")
+        inkDao.rows += storedRow(sheetId, InkStroke(9L, 0, black, 1f, listOf(InkPoint(10f, 10f, 0.5f, 0), InkPoint(30f, 10f, 0.5f, 1)), StrokeTool.Pen))
         val vm = opened()
         vm.text.select(boxA.id)
         vm.deleteSelection()
@@ -226,7 +228,7 @@ class TextStepsTest {
     }
 
     @Test fun selectingATextBoxClearsAnInkSelectionAndTheReverse() = runTest {
-        inkDao.rows += InkStrokeRow(9L, sheetId, 0, black, 1f, encodeInkPoints(listOf(InkPoint(10f, 10f, 0.5f, 0), InkPoint(30f, 10f, 0.5f, 1))), "pen")
+        inkDao.rows += storedRow(sheetId, InkStroke(9L, 0, black, 1f, listOf(InkPoint(10f, 10f, 0.5f, 0), InkPoint(30f, 10f, 0.5f, 1)), StrokeTool.Pen))
         val vm = opened(tool = Tool.Lasso)
         vm.select(0, listOf(9L))
         vm.text.select(boxA.id)
