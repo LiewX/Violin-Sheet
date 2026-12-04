@@ -106,6 +106,6 @@ backfilled rows were assigned afterwards from the issue's content.
 | #36 | 6 | opus | gestures | 8 / 3 / 1 / 0 | 96 | 165 | | 1.72 | v7 | two earlier scripts rerun |
 | #36 | 7 | opus | gestures | 8 / 2 / 1 / 0 | 101 | 190 | | 1.88 | v7 | three earlier scripts rerun, and the tablet incident |
 | #36 | 8 | opus | UI | 8 / 2 / 3 / 0 | 102 | 213 | 236 | 2.09 | v7 | 213k is code and scripts only (nothing run); the tablet run was a fresh agent, 117k, then 236k with the fix round |
-| rules | 1 | opus | logic/storage | 2 / 1 / 0 / 0 | 45 | | | | v8 | comment hook |
-| rules | 2 | opus | logic/storage | 3 / 1 / 2 / 1 | 80 | | | | v8 | lock, begin_check, full-row guard |
-| rules | 3 | opus | UI | 3 / 1 / 3 / 0 | 83 | | | | v8 | Sheet name content-desc, open_test_sheet, stroke refusal |
+| rules | 1 | opus | logic/storage | 2 / 1 / 0 / 0 | 45 | 41 | | 0.91 | v8 | comment hook; ran alongside part 2 |
+| rules | 2 | opus | logic/storage | 3 / 1 / 3 / 1 | 80 | 94 | | 1.17 | v8 | lock, begin_check, full-row guard; a fourth source file (device-run.sh) for the 300-line cap |
+| rules | 3 | opus | UI | 4 / 1 / 3 / 0 | 83 | 96 | 121 | 1.15 | v8 | content-desc needed MainActivity too (4 files); mid-issue change Q28 inside the 96k; full script run was a sonnet agent, 38k |
