@@ -126,4 +126,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #19 | 11 | opus | gestures | 4 / 0 / 2 / 0 | 108 | 130 | | 1.20 | v9 | pen layer drag, frame, handles, double-tap |
 | #19 | 13 | opus | UI | 3 / 0 / 3 / 0 | 105 | 134 | | 1.28 | v9 | toolbar slot |
 | #19 | 14 | opus | UI | 4 / 0 / 1 / 1 | 103 | 102 | 185 | 0.99 | v9 | Aa vertical slider |
-| #40 | 1 | opus | gestures | 3 / 2 / 2 / 0 | 98 | | | | v10 | finger taps on Text boxes |
+| #40 | 1 | opus | gestures | 3 / 2 / 2 / 0 | 98 | 99 | 104 | 1.01 | v10 | finger taps on Text boxes; Final from the hand-back before the test-only fix round |
