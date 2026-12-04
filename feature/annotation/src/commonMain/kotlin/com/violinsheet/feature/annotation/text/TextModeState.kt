@@ -148,8 +148,20 @@ internal class TextModeState(
         if (_typing.value != null) _cursorLine.value = line
     }
 
+    internal var fingerPress: ((Offset) -> TextPress?)? = null
+
+    fun fingerTap(position: Offset): Boolean {
+        val at = fingerPress?.invoke(position) ?: return false
+        penTap(at.page.pageIndex, at.point, at.id)
+        return true
+    }
+
     fun penTap(pageIndex: Int, point: Offset, hit: Long?) {
+        val selected = selectedBox()
         when {
+            hit != null && _typing.value == null && selected?.id == hit -> {
+                if (selected.pageIndex in visiblePages) startTyping(selected)
+            }
             hit != null -> {
                 if (_typing.value?.draft?.id != hit) endTyping()
                 select(hit)

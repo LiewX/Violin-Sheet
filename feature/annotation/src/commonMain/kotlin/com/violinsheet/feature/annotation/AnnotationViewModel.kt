@@ -237,20 +237,14 @@ class AnnotationViewModel(
         text.clearSelection()
     }
 
-    /**
-     * A finger tapped the Sheet (palm rules already applied by the viewer): a tap between the edges ends the
-     * selection, Ink lasso's or Edit's. An edge tap ([atEdge]) only turns the Page, and the turn clears a selection only
-     * when its Page leaves the screen ([onVisiblePages]). Not while a pen gesture runs, as clearing would drop its drag,
-     * placement or erase midway.
-     */
     val isTyping: Boolean get() = text.typing.value != null
 
     fun onFingerTap(atEdge: Boolean = false, position: Offset = Offset.Unspecified): Boolean {
         if (text.typing.value != null) {
-            if (!text.requestCursor(position)) clearSelection()
+            if (!text.requestCursor(position) && (atEdge || !text.fingerTap(position))) clearSelection()
             return true
         }
-        if (!atEdge && !gestureRunning) clearSelection()
+        if (!atEdge && !gestureRunning && !text.fingerTap(position)) clearSelection()
         return false
     }
 

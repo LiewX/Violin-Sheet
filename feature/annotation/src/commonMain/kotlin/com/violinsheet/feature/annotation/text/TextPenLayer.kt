@@ -3,6 +3,8 @@ package com.violinsheet.feature.annotation.text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -12,6 +14,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import com.violinsheet.core.data.text.TextBox
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.core.ink.TAP_SLOP
@@ -40,6 +43,18 @@ internal fun TextPenLayer(
     val currentSelection by rememberUpdatedState(selection)
     val currentTyping by rememberUpdatedState(typing)
     val currentOnPenDown by rememberUpdatedState(onPenDown)
+    val density = LocalDensity.current
+    SideEffect {
+        val reach = density.textReach()
+        text.fingerPress = { position ->
+            textPressAt(position, currentPlacements, currentBoxes, currentSelection, currentTyping != null, reach) { b, p ->
+                layouts.typedRect(b, p)
+            }?.also { currentOnPenDown(it.page.pageIndex) }
+        }
+    }
+    DisposableEffect(text) {
+        onDispose { text.fingerPress = null }
+    }
     Box(modifier.pointerInput(text, layouts) {
         val tapSlop = TAP_SLOP.toPx()
         val reach = textReach()

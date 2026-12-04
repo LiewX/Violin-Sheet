@@ -337,3 +337,7 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] While typing, press Back to hide the keyboard, then tap the S Pen in the typed text: the keyboard comes back and the cursor moves to the tap.
 - [ ] At fit zoom with a small Text box: type, swipe Back (the keyboard hides), then tap the S Pen on the text, also on its edge: the keyboard comes back, the cursor moves there and typing goes on. Repeat with a finger tap on the text.
 - [ ] With the keyboard up, switch Samsung Keyboard to its handwriting mode and write a word with the S Pen: it is typed into the box.
+- [ ] #40 With the Text tool, a real finger tap on empty paper places a Text box and the keyboard opens; a palm resting while you write places nothing.
+- [ ] #40 With the Text tool, finger tap a box (it shows the selection frame), tap it again: the keyboard opens with the cursor at the end.
+- [ ] #40 With the Text tool, pen tap a selected box once: it opens for typing; a pen tap on its width handle opens it too (say if that's wrong).
+- [ ] #40 With the Text tool, edge taps, swipes and pinches still turn and zoom, and place no box.
