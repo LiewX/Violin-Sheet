@@ -332,3 +332,8 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] The font switch shows "Italic" and "Regular" each on one line, in their Edwin styles.
 - [ ] While typing in a Text box, tap with the S Pen between two letters: the cursor moves there and no handle or copy/paste bar appears. Then swipe with a finger just under the text: the Page navigates as usual.
 - [ ] While typing "pizz molto", drag the S Pen across "molto": the highlight follows the pen live, no handles or copy/paste bar appear; typing "poco" replaces it, and backspace deletes the highlighted words.
+- [ ] With the Text tool, tap empty Page with the S Pen: a box opens and the on-screen keyboard comes up.
+- [ ] Double-tap an existing Text box with the S Pen: it opens for typing and the keyboard comes up.
+- [ ] While typing, press Back to hide the keyboard, then tap the S Pen in the typed text: the keyboard comes back and the cursor moves to the tap.
+- [ ] At fit zoom with a small Text box: type, swipe Back (the keyboard hides), then tap the S Pen on the text, also on its edge: the keyboard comes back, the cursor moves there and typing goes on. Repeat with a finger tap on the text.
+- [ ] With the keyboard up, switch Samsung Keyboard to its handwriting mode and write a word with the S Pen: it is typed into the box.

@@ -74,7 +74,8 @@ internal fun TextEditor(
     val selectRequest by text.selectRequest.collectAsState()
     val shown = layouts.typedRect(box.copy(text = value.text), page)
     fun TextLayoutResult.offsetAt(at: Offset) = getOffsetForPosition((page.toPage(at) - shown.topLeft) * LAYOUT_PX_PER_POINT)
-    SideEffect { text.typedRect = Rect(page.toScreen(shown.topLeft), page.toScreen(shown.bottomRight)) }
+    val tapReach = with(LocalDensity.current) { textReach().tap }
+    SideEffect { text.typedRect = Rect(page.toScreen(shown.topLeft), page.toScreen(shown.bottomRight)).inflate(tapReach) }
     LaunchedEffect(Unit) {
         focus.requestFocus()
         keyboard?.show()
@@ -84,12 +85,14 @@ internal fun TextEditor(
         val measured = layout ?: return@LaunchedEffect
         update(value.copy(selection = TextRange(measured.offsetAt(at))))
         text.takeCursorRequest()
+        keyboard?.show()
     }
     LaunchedEffect(selectRequest, layout) {
         val (from, to) = selectRequest ?: return@LaunchedEffect
         val measured = layout ?: return@LaunchedEffect
         update(value.copy(selection = TextRange(measured.offsetAt(from), measured.offsetAt(to))))
         text.takeSelectRequest()
+        keyboard?.show()
     }
     LaunchedEffect(value.selection, layout, shown) {
         val measured = layout ?: return@LaunchedEffect
@@ -107,26 +110,28 @@ internal fun TextEditor(
         LocalDensity provides textLayoutDensity,
         LocalTextSelectionColors provides TextSelectionColors(Color.Transparent, selectionColors.backgroundColor),
     ) {
-        BasicTextField(
-            value = value,
-            onValueChange = { new ->
-                update(new)
-                text.typing.value?.draft?.let { draft -> text.editDraft(draft.copy(text = new.text)) }
-            },
-            modifier = Modifier
-                .scaledAt(page.toScreen(shown.topLeft), page.scale / LAYOUT_PX_PER_POINT)
-                // The field clips an italic glyph's overhang, so its text is transparent and drawn here unclipped.
-                .drawBehind { layout?.let { drawText(it, color = Color(box.colour)) } }
-                .focusRequester(focus)
-                .layout { measurable, _ ->
-                    val placeable = measurable.measure(constraints)
-                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        KeyboardInput {
+            BasicTextField(
+                value = value,
+                onValueChange = { new ->
+                    update(new)
+                    text.typing.value?.draft?.let { draft -> text.editDraft(draft.copy(text = new.text)) }
                 },
-            textStyle = layouts.style(box.italic, box.size).copy(color = Color.Transparent),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
-            cursorBrush = SolidColor(Color(box.colour)),
-            onTextLayout = { layout = it },
-        )
+                modifier = Modifier
+                    .scaledAt(page.toScreen(shown.topLeft), page.scale / LAYOUT_PX_PER_POINT)
+                    // The field clips an italic glyph's overhang, so its text is transparent and drawn here unclipped.
+                    .drawBehind { layout?.let { drawText(it, color = Color(box.colour)) } }
+                    .focusRequester(focus)
+                    .layout { measurable, _ ->
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    },
+                textStyle = layouts.style(box.italic, box.size).copy(color = Color.Transparent),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
+                cursorBrush = SolidColor(Color(box.colour)),
+                onTextLayout = { layout = it },
+            )
+        }
     }
     // The field's own touch handling shows a cursor handle popup that catches touches, so no touch may reach it.
     Box(Modifier.fillMaxSize().pointerInput(Unit) {})
