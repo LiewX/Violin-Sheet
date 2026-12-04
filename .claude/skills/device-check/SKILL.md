@@ -76,8 +76,10 @@ Implementers check with text: `db` rows, the `ui` dump, and `pixels` for colours
 
 - The Sheet list purges Sheets deleted earlier (past their Undo window) when it starts. If the user deleted a Sheet and the app was killed before the purge, a script's first `launch` purges it and the guard reports it `gone`: a false FAIL. Check `Sheet` rows before and after with the user before treating it as data loss.
 - Snackbar text doesn't show in uiautomator dumps: check the message with `pixels`, or leave it to the orchestrator's screenshot look.
+- A node's `stateDescription` (a tool button's "Target: All") doesn't show in uiautomator dumps either: only `checked`, `enabled` and content-desc do. Read the target from the target control's checked segment.
+- A selection frame is never smaller than `FRAME_MIN_SIDE`: for a seeded item smaller than that, a pixel probe a few dp outside the item's edge lands inside the frame. Measure the frame's size instead, or seed a bigger item.
 - Compose reports a `selectable` choice as **checked** (`checked="true"`), not selected, to UiAutomator.
-- `device_test` ends by killing the app, which clears the undo history. Run undo/redo checks, and clean up test Ink by undo, **before** any `device_test` run, and before closing the Sheet.
+- `device_test` ends by killing the app, which clears the undo history. Run undo/redo checks, and clean up test Ink by undo, **before** any `device_test` run, and before closing the Sheet. For an Undo after a device-test gesture, give the test an `undoAfterMs` extra (as `SideButtonEraseDeviceTest` has) and read the db while the test runs in the background.
 - The eraser's Stroke/Area mode chips both report `checked="false"`: tap the mode you need instead of reading it.
 - The `ui` dump reports `enabled="true"` on an Icon node always; the `IconButton` node one line above holds the real value: use `enabled_of`.
 - Clean up test Ink on the test Sheet before closing it (`begin_check` guards the user's Sheets). Clean up with `delete_strokes "<test Sheet name>" [id,id]` (refuses non-test Sheets and ids not on the Sheet).
