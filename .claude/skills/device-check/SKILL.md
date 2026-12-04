@@ -1,6 +1,6 @@
 ---
 name: device-check
-description: How to check the app on the Galaxy Tab S9+ over adb from Git Bash. Helpers in scripts/device.sh (lock, begin_check, install, launch, tap, open_test_sheet, db, check_db, sheet_id, guard_start/guard_end, stroke, pixels, shot, device_test, delete_strokes, delete_covers, delete_text_boxes, clear_staff_spaces, diffbox), running one script at a time in the background, one script per tablet step, screenshots without reading them, and the traps found so far. Load when a plan has tablet steps.
+description: How to check the app on the Galaxy Tab S9+ over adb from Git Bash. Helpers in scripts/device.sh (lock, begin_check, install, launch, tap, open_test_sheet, db, check_db, sheet_id, guard_start/guard_end, stroke, pixels, shot, shot_still, enabled_of, device_test, delete_strokes, delete_covers, delete_text_boxes, clear_staff_spaces, diffbox), running one script at a time in the background, one script per tablet step, screenshots without reading them, and the traps found so far. Load when a plan has tablet steps.
 ---
 
 # Device checks
@@ -32,7 +32,11 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 | `diffbox <a.png> <b.png> x0 y0 x1 y1` | Size and corners of the pixels that differ between two screenshots inside a rectangle, or `none` (local, no device) |
 | `device_test <Class> [-e key value …]` | Run an androidTest class from `androidApp/src/androidTest`, keeping the app's data; extras without spaces (Traps) |
 | `crashes` | The crash log |
-| `bounds_of <regex>`, `selected` | `x1 y1 x2 y2` of the first matching node (empty if none); content-desc of every `checked="true"` node |
+| `bounds_of <regex>`, `selected` | `x1 y1 x2 y2` of the first matching node (empty if none); content-desc of every `checked="true"` node. Cached like `has_text` (below) |
+| `ui_cached`, `ui_clear` | `ui_cached` prints the last dump if it is under ~1 s old and no `adb` call came since, else dumps. `bounds_of`, `has_text`, `selected`, `enabled_of` (so `tap_text`, `center_of`) read it; `ui` always dumps fresh. Every `adb` call clears the cache; `ui_clear` clears it by hand. `UI_DEBUG=1` prints `ui dump` to stderr per real dump |
+| `enabled_of <desc regex>` | The real `enabled` (`true`/`false`) of the IconButton above the first node with that content-desc; prints nothing and returns 1 if there is no match or it isn't clickable |
+| `shot_still <path>` | Like `shot`, with the Hands off label hidden for the shot and shown again |
+| `python -I scripts/test-counts.py [module path …]` | Test totals (`tests failures errors skipped`) per module and Gradle test task from `build/test-results`, then a total; for the report's Verification |
 | `hold_drag x1 y1 x2 y2` | Pen long press (1 s), then a drag. Like `stroke`, refuses unless a test Sheet is proved open |
 | `rotate landscape\|portrait` | Turn the screen (auto-rotate off) and check it really turned; stops the script otherwise. Clears the open-Sheet proof; `begin_check` puts the rotation back |
 | `setting <key>`, `save_settings <file>`, `restore_settings <file>` | One stored Setting value; dump all Settings; put them back via `RestoreSettingsDeviceTest`, relaunch, diff |
@@ -45,7 +49,7 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 
 - **Pen strokes:** `stroke` (built on `input stylus motionevent DOWN|MOVE|UP x y`) draws any polyline with tool type STYLUS; `input stylus swipe` only draws straight lines. Fingers: `adb shell input touchscreen tap|swipe`.
 - **Gestures `adb shell input` can't do** (pinch, multi-finger, the S Pen side button) go in a UiAutomator test under `androidApp/src/androidTest`, run with `device_test`. `sendevent` is blocked by SELinux.
-- **Each dump takes about 2 s:** for timed checks (an Undo window), read every position first and tap by coordinates without dumping in between, and read positions again after the screen changes.
+- **Each dump takes about 2 s:** lookups on one screen share one dump (`ui_cached`). A cache older than ~1 s (counted from when the dump was saved) is ignored, so a lookup after a `sleep 1` or longer dumps again; a shorter wait with no `adb` call between still reads the old dump: `ui_clear` before such a lookup. A child script that sources `device.sh` shares the cache (`UI_CACHE` is exported). For timed checks (an Undo window), read every position first and tap by coordinates without dumping in between, and read positions again after the screen changes.
 
 ## Running a script
 
@@ -73,7 +77,7 @@ Implementers check with text: `db` rows, the `ui` dump, and `pixels` for colours
 - Compose reports a `selectable` choice as **checked** (`checked="true"`), not selected, to UiAutomator.
 - `device_test` ends by killing the app, which clears the undo history. Run undo/redo checks, and clean up test Ink by undo, **before** any `device_test` run, and before closing the Sheet.
 - The eraser's Stroke/Area mode chips both report `checked="false"`: tap the mode you need instead of reading it.
-- The `ui` dump reports `enabled="true"` on an Icon node always; the `IconButton` node one line above holds the real value.
+- The `ui` dump reports `enabled="true"` on an Icon node always; the `IconButton` node one line above holds the real value: use `enabled_of`.
 - Clean up test Ink on the test Sheet before closing it (`begin_check` guards the user's Sheets). Clean up with `delete_strokes "<test Sheet name>" [id,id]` (refuses non-test Sheets and ids not on the Sheet).
 - A pattern for `tap_text`/`center_of`/`has_text` is already anchored inside `text="…"`: don't add `^`/`$`.
 - Samsung's S Pen Air command icon floats over every app (bottom left): check `ui` before calling a floating control the app's.
@@ -94,7 +98,7 @@ Implementers check with text: `db` rows, the `ui` dump, and `pixels` for colours
 - A script that changes the screen brightness or `dim` itself backs up `/data/local/tmp/violinsheet-screen.txt` and the brightness first and restores both at its end, so it never overwrites the user's saved screen settings.
 - The tablet's density is 2.125 (340 dpi), not 2: plans give sizes in dp, and scripts convert with 2.125, unless the script itself changes the density (workflow idea 192).
 - A `ui` dump gives a small control's 48 dp touch bounds, not its drawn size, and a scrolled neighbour's touch area can shrink a fixed button's bounds: measure drawn edges from the node's centre or with `pixels`, and compare fixed buttons by `diffbox` or by left/top/bottom, not exact bounds (ideas 203, 245).
-- The **Hands off: testing** label blinks at y 81–161 (portrait) and lands in screenshots: start full-screen `diffbox` regions below y 170 until #41's `shot_still` lands (ideas 222, 230, 232).
+- The **Hands off: testing** label blinks at y 81–161 (portrait) and lands in screenshots: take screenshots for `diffbox` with `shot_still` (ideas 222, 230, 232).
 - Portrait scrolls the Symbol and Text slots: controls past ~220 dp are off screen, so run slot-tap checks in landscape (idea 239).
 - With the keyboard up in landscape it covers the lower half: finger input goes in the top ~40% of the screen (idea 231).
 - After `rotate`, the Sheet stays open and `open_test_sheet` (which expects the Sheet list) fails: use `has_text 'Sheet X' || open_test_sheet "<test Sheet>"` (idea 241).

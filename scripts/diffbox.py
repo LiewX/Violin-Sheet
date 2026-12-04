@@ -71,4 +71,5 @@ def main():
     print(f"{max(xs) - min(xs) + 1} x {max(ys) - min(ys) + 1} at ({min(xs)},{min(ys)})-({max(xs)},{max(ys)})")
 
 
-main()
+if __name__ == "__main__":
+    main()

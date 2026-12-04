@@ -53,6 +53,7 @@ begin_check() {
     [ "$DEVICE_LOCK_OWNER" = "$$" ] || { echo "FAIL: begin_check in a child shell would overwrite the owner's guard baseline"; exit 1; }
     CHECK_START=$SECONDS
     on_exit check_time_line
+    on_exit 'rm -f "$UI_CACHE" "$UI_CACHE.tmp"'
     guard_start || exit 1
     acc=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
     rot=$(adb shell settings get system user_rotation | tr -d '\r')

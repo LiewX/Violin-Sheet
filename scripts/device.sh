@@ -5,7 +5,10 @@ export MSYS_NO_PATHCONV=1 # Git Bash would otherwise rewrite device paths like /
 ADB="${ANDROID_HOME:-$HOME/scoop/apps/android-clt/current}/platform-tools/adb.exe"
 APP=com.violinsheet
 
-adb() { "$ADB" "$@"; }
+export UI_CACHE="${UI_CACHE:-${TMPDIR:-/tmp}/violinsheet-ui-$$.xml}"
+rm -f "$UI_CACHE"
+
+adb() { rm -f "$UI_CACHE"; "$ADB" "$@"; }
 
 source "$(dirname "${BASH_SOURCE[0]}")/device-run.sh"
 
@@ -70,12 +73,20 @@ launch() {
 }
 
 # Current screen as uiautomator XML, one node per line.
-ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null && adb exec-out cat /sdcard/ui.xml | sed 's/<node/\n<node/g'; }
+ui() {
+    [ -z "${UI_DEBUG:-}" ] || echo "ui dump" >&2
+    rm -f "$UI_CACHE"
+    "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null || return 1
+    "$ADB" exec-out cat /sdcard/ui.xml | sed 's/<node/\n<node/g' >"$UI_CACHE.tmp"
+    [ -s "$UI_CACHE.tmp" ] || { rm -f "$UI_CACHE.tmp"; return 1; }
+    cat "$UI_CACHE.tmp"
+    mv "$UI_CACHE.tmp" "$UI_CACHE"
+}
 
 # "x1 y1 x2 y2" of the first node whose text or content-desc matches the regex $1 (empty if none or no full bounds).
 # The regex sits inside text="..." so it is already anchored: no ^ or $.
 bounds_of() {
-    ui | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' |
+    ui_cached | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' |
         grep -oE '[0-9]+' | paste -sd' ' | awk 'NF==4'
 }
 
@@ -105,7 +116,7 @@ type_into() {
 }
 
 # Pattern is anchored like center_of's.
-has_text() { ui | grep -qE "(text|content-desc)=\"$1\""; }
+has_text() { ui_cached | grep -qE "(text|content-desc)=\"$1\""; }
 
 # Copies the app's database (debug build) into folder $1 (made fresh), or a temp folder, and prints the folder.
 pull_db() {
@@ -245,7 +256,7 @@ pixels() {
 }
 
 # Content-desc of every checked node (toolbar choices).
-selected() { ui | grep 'checked="true"' | grep -oE 'content-desc="[^"]*"' | sed 's/^content-desc="//;s/"$//'; }
+selected() { ui_cached | grep 'checked="true"' | grep -oE 'content-desc="[^"]*"' | sed 's/^content-desc="//;s/"$//'; }
 
 # Long press then drag with the pen: `hold_drag x1 y1 x2 y2`. Repeated `input` calls can't hold (~70 ms per process).
 hold_drag() {
@@ -271,3 +282,4 @@ expect() {
 # Sheet helpers (ids_same, sheet_id, guard_start/guard_end, delete_strokes, clear_staff_spaces, the test-Sheet names,
 # open_test_sheet, expect_empty, rotate).
 source "$(dirname "${BASH_SOURCE[0]}")/device-sheets.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/device-ui.sh"
