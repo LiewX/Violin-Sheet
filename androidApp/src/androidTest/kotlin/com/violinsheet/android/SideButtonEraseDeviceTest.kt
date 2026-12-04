@@ -28,6 +28,9 @@ import org.junit.runner.RunWith
  * erase; `tool` (default Pen; any other tool skips the second swipe); `selectX`, `selectY` (default `eraseFromY`) to
  * pen-tap there after the tool is chosen; `hover` true to measure the size circle into
  * `/sdcard/Android/data/com.violinsheet/files/side-button/results.txt`.
+ * `runs` replaces tool, target and the swipe with several runs in one launch: `tool/target/fromX,fromY,toX,toY`
+ * joined by `+` (no spaces, no `;`: adb shell splits there; target `-` leaves the Eraser alone), e.g.
+ * `Symbol/All/1000,500,1100,500+Cover/All/900,600,1000,600`.
  * Run with `source scripts/device.sh; device_test SideButtonEraseDeviceTest`.
  */
 @RunWith(AndroidJUnit4::class)
@@ -49,14 +52,31 @@ class SideButtonEraseDeviceTest {
         )
         device.wait(Until.findObject(By.text(sheet)), 5_000)?.click() ?: error("Sheet \"$sheet\" not in the list")
         assertNotNull(device.wait(Until.findObject(By.descStartsWith("Page 1 of")), 5_000))
-        val tool = args.getString("tool") ?: "Pen"
-        val target = args.getString("target")
+        val runs = args.getString("runs")
+        if (runs == null) {
+            val x = arg("eraseX", 1650f)
+            val fromY = arg("eraseFromY", 450f)
+            erase(
+                args.getString("tool") ?: "Pen", args.getString("target"), arg("eraseFromX", x), fromY,
+                arg("eraseToX", x), arg("eraseToY", 550f), args.getString("selectX")?.toFloat(), arg("selectY", fromY),
+            )
+            return
+        }
+        for (run in runs.split("+")) {
+            val parts = run.split("/")
+            check(parts.size == 3) { "run '$run' is not tool/target/fromX,fromY,toX,toY" }
+            val p = parts[2].split(",").map { it.toFloat() }
+            check(p.size == 4) { "run '$run' needs four numbers in the swipe" }
+            try {
+                erase(parts[0], parts[1].takeIf { it != "-" }, p[0], p[1], p[2], p[3], null, p[1])
+            } catch (e: Throwable) {
+                throw AssertionError("run '$run': $e", e)
+            }
+        }
+    }
+
+    private fun erase(tool: String, target: String?, fromX: Float, fromY: Float, toX: Float, toY: Float, selectX: Float?, selectY: Float) {
         val measuring = args.getString("hover") == "true"
-        val x = arg("eraseX", 1650f)
-        val fromX = arg("eraseFromX", x)
-        val fromY = arg("eraseFromY", 450f)
-        val toX = arg("eraseToX", x)
-        val toY = arg("eraseToY", 550f)
         if (target != null) {
             device.findObject(By.desc("Eraser")).click()
             repeat(3) {
@@ -75,9 +95,8 @@ class SideButtonEraseDeviceTest {
         }
         device.findObject(By.desc(tool)).click()
         device.waitForIdle()
-        args.getString("selectX")?.toFloat()?.let { sx ->
-            val sy = arg("selectY", fromY)
-            stylusSwipe(sx, sy, sx, sy, buttons = 0)
+        selectX?.let { sx ->
+            stylusSwipe(sx, selectY, sx, selectY, buttons = 0)
             Thread.sleep(1_000)
             shot("selected")
         }

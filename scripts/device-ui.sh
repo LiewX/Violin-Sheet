@@ -9,7 +9,11 @@ ui_clear() { rm -f "$UI_CACHE"; }
 enabled_of() {
     local out
     out=$(ui_cached | re="content-desc=\"$1\"" awk '
-        $0 ~ ENVIRON["re"] { if (prev ~ / clickable="true"/ && match(prev, / enabled="[a-z]+"/)) print substr(prev, RSTART + 10, RLENGTH - 11); exit }
+        $0 ~ ENVIRON["re"] {
+            line = ($0 ~ / clickable="true"/) ? $0 : (($0 ~ / checkable="true"/) ? "" : prev)
+            if (line ~ / clickable="true"/ && match(line, / enabled="[a-z]+"/)) print substr(line, RSTART + 10, RLENGTH - 11)
+            exit
+        }
         { prev = $0 }')
     [ -n "$out" ] && echo "$out"
 }

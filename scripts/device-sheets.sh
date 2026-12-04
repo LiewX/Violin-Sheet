@@ -3,7 +3,8 @@
 
 # The test Sheets: every other Sheet is the user's and is guarded by guard_start/guard_end. The same names are in
 # androidApp/src/androidTest/.../DeleteStrokesDeviceTest.kt, DeleteCoversDeviceTest.kt, DeleteTextBoxesDeviceTest.kt,
-# TextZoomDeviceTest.kt (`testSheets`) and scripts/test_compare_user_rows.py (`TESTS`): change all together.
+# DeleteSymbolsDeviceTest.kt, SeedTextBoxDeviceTest.kt, TextZoomDeviceTest.kt (`testSheets`) and
+# scripts/test_compare_user_rows.py (`TESTS`): change all together.
 TEST_SHEETS=("Test Etude" "Test Spread" "Test Music" "Test Paper")
 
 # Guards the user's own Ink: `ids_same <file> <sheet id>`. The first call saves the Sheet's stroke ids to the
@@ -46,6 +47,21 @@ delete_covers() {
 delete_text_boxes() {
     local id; id=$(sheet_id "$1") || return 1
     device_test_ok DeleteTextBoxesDeviceTest -e sheet "$id" -e expectName "'$1'" ${2:+-e ids "${2// /}"}
+}
+
+delete_symbols() {
+    is_test_sheet "$1" || { echo "not a test Sheet: $1" >&2; return 1; }
+    local id; id=$(sheet_id "$1") || return 1
+    device_test_ok DeleteSymbolsDeviceTest -e sheet "$id" -e expectName "'$1'" ${2:+-e ids "${2// /}"}
+}
+
+seed_text_box() {
+    [ $# -ge 4 ] || { echo "usage: seed_text_box <test Sheet> x y text [page]" >&2; return 2; }
+    is_test_sheet "$1" || { echo "not a test Sheet: $1" >&2; return 1; }
+    local id out; id=$(sheet_id "$1") || return 1
+    out=$(device_test_ok SeedTextBoxDeviceTest -e sheet "$id" -e expectName "'$1'" -e x "$2" -e y "$3" -e text "${4// /_}" -e page "${5:-0}") || { PROVED_SHEET=; echo "$out" >&2; return 1; }
+    PROVED_SHEET=
+    tr -d '\r' <<<"$out" | grep -oE 'seededId=[0-9]+' | head -1 | cut -d= -f2 | grep .
 }
 
 # Call after begin_check: on_exit runs the newest first, so the clean-up runs before guard_end.

@@ -12,7 +12,9 @@ adb() { rm -f "$UI_CACHE"; "$ADB" "$@"; }
 
 source "$(dirname "${BASH_SOURCE[0]}")/device-run.sh"
 
-install_app() { ./gradlew :androidApp:installDebug -q --console=plain 2>&1 | grep -vE "^\[=|^$|SDK XML|strip the following"; }
+source "$(dirname "${BASH_SOURCE[0]}")/device-install.sh"
+
+install_app() { install_if_changed app; }
 
 # The user's screen settings, saved on the tablet by the first `dim` so any agent or session can `undim`.
 SCREEN_SAVED=/data/local/tmp/violinsheet-screen.txt
@@ -172,7 +174,7 @@ restore_settings() {
     local keys put out
     keys=$(db_col "select key from SettingValue" | paste -sd,)
     put=$(paste -sd'~' "$1")
-    ./gradlew :androidApp:installDebugAndroidTest -q --console=plain 2>&1 | grep -vE "^\[=|^$|SDK XML|strip the following"
+    install_if_changed test || { echo "restore_settings: install failed" >&2; return 1; }
     out=$(adb shell "am instrument -w -e class $APP.android.RestoreSettingsDeviceTest -e keys '$keys' -e put '$put' $APP.test/androidx.test.runner.AndroidJUnitRunner")
     echo "$out" | tail -3
     echo "$out" | grep -q '^OK (' || { echo "restore_settings: instrumentation failed" >&2; return 1; }
@@ -206,8 +208,7 @@ stroke() {
 # (connectedAndroidTest would uninstall the app afterwards).
 device_test() {
     PROVED_SHEET=
-    ./gradlew :androidApp:installDebug :androidApp:installDebugAndroidTest -q --console=plain 2>&1 | grep -vE "^\[=|^$|SDK XML|strip the following"
-    [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "build failed; not running $1" >&2; return 1; }
+    install_if_changed both || { echo "build or install failed; not running $1" >&2; return 1; }
     # The instrumentation restarts the app process, which loses the label: send it again once the app is up.
     # The receiver exists only once the test has opened the Activity, so send it every second for a while,
     # and stop as soon as the test ends, so a late "on" can't land after the script's `finish`.

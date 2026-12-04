@@ -13,7 +13,8 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 
 | Helper | Does |
 |---|---|
-| `install_app`, `launch` | Install the debug build; dim, force-stop and start the app |
+| `install_app`, `launch` | Install the debug build; dim, force-stop and start the app. `install_app`, `device_test` and `restore_settings` skip an APK whose hash and the tablet's `lastUpdateTime` match `handoffs/.install-stamp` (prints `install: app skipped (unchanged)` or `installed`); a failed install leaves no stamp; `rm handoffs/.install-stamp` forces an install |
+| `seed_text_box "<test Sheet>" x y text [page]`, `delete_symbols "<test Sheet>" [ids]` | Insert one Text box at Page coordinates (spaces in text become `_`; prints its id; `track_new_text_boxes` cleans it up); delete a test Sheet's Symbols like `delete_covers`. Both refuse non-test Sheets |
 | `dim`, `undim` | Screen on at minimum brightness, saving the user's screen settings once; put them back |
 | `begin_check` | First line of every check script after `source`: runs `guard_start`, saves the rotation and density, and registers exit work (`on_exit`) that runs `guard_end` (a fail makes the exit code 1 if it was 0), puts them back, hides the testing label and appends `<script>  <s>s  exit <code>  <date time>` to `times.txt` next to the script. Stops the script if the guard can't start |
 | `tap_text <label regex> [sleep]` | Tap the first matching node; **stops the script** (exit 1, `EXIT` trap runs) when nothing matches |
@@ -32,11 +33,11 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 | `select_tool <Pen\|Highlighter\|Symbol\|Cover\|Text\|Eraser\|Lasso>` | Tap that tool button (labels from `ToolbarIcons.kt`), then dump fresh; returns 0 only when `selected` lists it, 1 if the tap missed or it stayed unselected, 2 (no tap) for any other name; the script decides whether to stop |
 | `track_new_text_boxes "<test Sheet>"` | After `begin_check`: stops unless a test Sheet; records its Text box ids and, at exit before `guard_end`, deletes only those added since through `delete_text_boxes` (none new: no device test). A failed read or delete prints a `FAIL:` line and makes the exit code 1 if it was 0 (`mark_exit_failed`). One Sheet per script: a second call stops it |
 | `diffbox <a.png> <b.png> x0 y0 x1 y1` | Size and corners of the pixels that differ between two screenshots inside a rectangle, or `none` (local, no device) |
-| `device_test <Class> [-e key value …]` | Run an androidTest class from `androidApp/src/androidTest`, keeping the app's data; extras without spaces (Traps) |
+| `device_test <Class> [-e key value …]` | Run an androidTest class from `androidApp/src/androidTest`, keeping the app's data; extras without spaces (Traps). `SideButtonEraseDeviceTest` takes `-e runs 'Symbol/All/x1,y1,x2,y2+Cover/All/…'` for several tool runs in one launch |
 | `crashes` | The crash log |
 | `bounds_of <regex>`, `selected` | `x1 y1 x2 y2` of the first matching node (empty if none); content-desc of every `checked="true"` node. Cached like `has_text` (below) |
 | `ui_cached`, `ui_clear` | `ui_cached` prints the last dump if it is under ~1 s old and no `adb` call came since, else dumps. `bounds_of`, `has_text`, `selected`, `enabled_of` (so `tap_text`, `center_of`) read it; `ui` always dumps fresh. Every `adb` call clears the cache; `ui_clear` clears it by hand. `UI_DEBUG=1` prints `ui dump` to stderr per real dump |
-| `enabled_of <desc regex>` | The real `enabled` (`true`/`false`) of the IconButton above the first node with that content-desc; prints nothing and returns 1 if there is no match or it isn't clickable |
+| `enabled_of <desc regex>` | The real `enabled` (`true`/`false`) of the first node with that content-desc when it is itself clickable (a Choice such as a Lasso `Recolour <colour>` swatch), else of the IconButton above it (a checkable node that isn't clickable, such as the ringed current Recolour swatch, prints nothing: read another colour); prints nothing and returns 1 if there is no match or it isn't clickable |
 | `shot_still <path>` | Like `shot`, with the Hands off label hidden for the shot and shown again |
 | `python -I scripts/test-counts.py [module path …]` | Test totals (`tests failures errors skipped`) per module and Gradle test task from `build/test-results`, then a total; for the report's Verification |
 | `hold_drag x1 y1 x2 y2` | Pen long press (1 s), then a drag. Like `stroke`, refuses unless a test Sheet is proved open |
