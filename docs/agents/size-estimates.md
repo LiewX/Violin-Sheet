@@ -128,3 +128,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #19 | 14 | opus | UI | 4 / 0 / 1 / 1 | 103 | 102 | 185 | 0.99 | v9 | Aa vertical slider |
 | #40 | 1 | opus | gestures | 3 / 2 / 2 / 0 | 98 | 99 | 104 | 1.01 | v10 | finger taps on Text boxes; Final from the hand-back before the test-only fix round |
 | #41 | 1 | sonnet | logic/storage | 4 / 0 / 2 / 1 | 85 | 75 | 86 | 0.88 | v10 | check-script helpers (ui cache, enabled_of, shot_still, test counts); Final from the first hand-back |
+| #37 | 1 | opus | UI | 5 / 4 / 1 / 0 | 102 | 84 | | 0.82 | v10 | target All, control, badge; drivers as built (5 source files, 4 test files) |
