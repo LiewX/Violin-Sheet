@@ -54,7 +54,7 @@ Cross-platform violin sheet music app. V1.0 ships on **Samsung Galaxy Tab S9+ (A
 - **Undo/redo:** command-pattern undo stack from day one, covering Ink (including lasso actions), Symbols, Covers and Text boxes. Annotation editing without solid undo is unusable, and adding it later is costly.
 - **Layers:** Ink, Edit mode content (Covers under Symbols) and Text boxes live on three separate layers, each with its own visibility toggle.
 - **Coordinates:** Annotations and stroke sizes are stored in Page coordinates, never screen pixels, so they stay put across zoom, rotation and layout.
-- **Comments:** the user doesn't read code comments, so new and changed source code gets none: no KDoc, no comment saying what code does. The one exception is a one-line *why* where the code would otherwise look wrong and be undone (e.g. why a derived state can't use `stateIn`). Existing comments stay; remove one only when you rewrite the code it describes or it goes stale. Plans, reports, reviews, commit messages and docs are not code and are unaffected.
+- **Comments:** the user doesn't read code comments, so new and changed source code (Kotlin, shell and Python alike) gets none: no KDoc, no docstring, no comment saying what code does. The one exception is a one-line *why* where the code would otherwise look wrong and be undone (e.g. why a derived state can't use `stateIn`). Existing comments stay; remove one only when you rewrite the code it describes or it goes stale. Plans, reports, reviews, commit messages and docs are not code and are unaffected.
 
 ## Directory layout
 
@@ -79,6 +79,7 @@ Rules:
 - When graphify-out/graph.json exists, run `graphify query "<question>" --budget 1500` in Bash before your first grep, search or source-file read for a codebase question. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - Run these as commands, not through the `/graphify` skill, whose instructions cost about 6k tokens (workflow idea 269); load the skill only for a build or `--update`, or when the `graphify` command is missing or errors.
 - Search order: graphify always comes first. After it, use Grep.
+- graphify only partly reads some Kotlin files (its parser hits syntax errors in them): if its answer lacks a symbol you expected in a file, Grep that file (workflow idea 185).
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - Only the orchestrator updates the graph, after each commit that changes code (`orchestrate` skill).

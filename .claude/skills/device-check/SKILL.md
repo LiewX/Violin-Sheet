@@ -26,7 +26,7 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 | `ids_same <file> <sheet id>` (sheet required) | Guard the user's Ink: the first call saves the Sheet's stroke ids, later calls print `same N ids` or the `+`/`-` ids and return 1 |
 | `stroke x1 y1 x2 y2 …` | One pen stroke through the points (screen pixels); also draws lassos. Refuses (stops the script) unless a test Sheet is proved open: the proof `open_test_sheet` records, or, when `launch`, `restore_settings`, `device_test`, `rotate` or a label tap has cleared it, one `ui` dump showing a test Sheet's `Sheet <name>` content-desc. Coordinate taps don't clear it |
 | `shot <path>` | Save a screenshot as `<path>.png` plus a 1000 px wide `<path>-small.png` |
-| `pixels <png> x,y …` | Print the RGB at each point (full-size screenshot coordinates) |
+| `pixels <png> x,y …` | Print the RGB at each point (full-size screenshot coordinates), one line per point: `x,y (r, g, b)` |
 | `sheet_id "<name>"` | Id of the one Sheet with that exact name (fails on none or several); find Sheets by name, not number |
 | `delete_strokes "<test Sheet>" [ids]`, `delete_covers "<test Sheet>" [ids]`, `delete_text_boxes "<test Sheet>" [ids]`, `clear_staff_spaces "<Sheet>"` | Delete a test Sheet's strokes, Covers or Text boxes (all or the given comma-separated ids); drop a Sheet's cached staff spaces. Non-zero unless the test printed `OK (1 test)` |
 | `diffbox <a.png> <b.png> x0 y0 x1 y1` | Size and corners of the pixels that differ between two screenshots inside a rectangle, or `none` (local, no device) |
@@ -98,7 +98,7 @@ Implementers check with text: `db` rows, the `ui` dump, and `pixels` for colours
 - A script that changes the screen brightness or `dim` itself backs up `/data/local/tmp/violinsheet-screen.txt` and the brightness first and restores both at its end, so it never overwrites the user's saved screen settings.
 - The tablet's density is 2.125 (340 dpi), not 2: plans give sizes in dp, and scripts convert with 2.125, unless the script itself changes the density (workflow idea 192).
 - A `ui` dump gives a small control's 48 dp touch bounds, not its drawn size, and a scrolled neighbour's touch area can shrink a fixed button's bounds: measure drawn edges from the node's centre or with `pixels`, and compare fixed buttons by `diffbox` or by left/top/bottom, not exact bounds (ideas 203, 245).
-- The **Hands off: testing** label blinks at y 81–161 (portrait) and lands in screenshots: take screenshots for `diffbox` with `shot_still` (ideas 222, 230, 232).
+- The **Hands off: testing** label blinks at y 81–161 (portrait) and lands in screenshots: take screenshots for `diffbox` with `shot_still` (ideas 222, 230, 232). Its red shifts as it blinks: detect it with r − g > 40, not a fixed colour (idea 271).
 - Portrait scrolls the Symbol and Text slots: controls past ~220 dp are off screen, so run slot-tap checks in landscape (idea 239).
 - With the keyboard up in landscape it covers the lower half: finger input goes in the top ~40% of the screen (idea 231).
 - After `rotate`, the Sheet stays open and `open_test_sheet` (which expects the Sheet list) fails: use `has_text 'Sheet X' || open_test_sheet "<test Sheet>"` (idea 241).
