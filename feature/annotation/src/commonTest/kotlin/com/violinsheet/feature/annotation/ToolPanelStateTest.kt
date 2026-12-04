@@ -8,6 +8,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -35,6 +36,21 @@ class ToolPanelStateTest {
     }
 
     @Test fun fingerTapWithNoPanelOpenIsLeftToTheSheet() = assertFalse(ToolPanelState().fingerTapped())
+
+    @Test fun edgeTapNotTypingIsLeftToTheTurnWithThePanelOpen() {
+        val panel = openPanel()
+        assertFalse(panel.fingerTapped(atEdge = true, typing = false))
+        assertNotNull(panel.open)
+    }
+
+    @Test fun edgeTapWhileTypingOnlyClosesThePanel() {
+        val panel = openPanel()
+        assertTrue(panel.fingerTapped(atEdge = true, typing = true))
+        assertNull(panel.open)
+    }
+
+    @Test fun edgeTapWhileTypingWithNoPanelIsLeftToTheSheet() =
+        assertFalse(ToolPanelState().fingerTapped(atEdge = true, typing = true))
 
     @Test fun fingerNavigatingClosesThePanel() {
         val panel = openPanel()
@@ -95,5 +111,34 @@ class ToolPanelStateTest {
         panel.pressed(listOf(change(2, PointerType.Touch, inside, down = true))) // finger on the button
         panel.toggle(Panel.AddColour)
         assertEquals(Panel.AddColour, panel.open)
+    }
+
+    @Test
+    fun textSizeTogglesLikeOtherPanels() {
+        val panel = ToolPanelState()
+        panel.toggle(Panel.TextSize)
+        assertEquals(Panel.TextSize, panel.open)
+        panel.toggle(Panel.TextSize)
+        assertNull(panel.open)
+    }
+
+    @Test
+    fun panelCentresOnTheAnchor() {
+        val home = PanelHome(left = 1000f, width = 200f, rootWidth = 2800f)
+        assertEquals(400f, home.shiftTo(1500f))
+        assertEquals(0f, home.shiftTo(1100f))
+    }
+
+    @Test
+    fun panelShiftStaysOnScreen() {
+        val home = PanelHome(left = 1000f, width = 200f, rootWidth = 1600f)
+        assertEquals(-1000f, home.shiftTo(20f))
+        assertEquals(400f, home.shiftTo(1590f))
+    }
+
+    @Test
+    fun panelWiderThanScreenSitsAtTheLeftEdge() {
+        val home = PanelHome(left = 100f, width = 2000f, rootWidth = 1600f)
+        assertEquals(-100f, home.shiftTo(800f))
     }
 }

@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +51,8 @@ private val Surround = Color(0xFF3A3A3A)
 /** The gap under the toolbar; the Page's fit area stops above it too. */
 private val TOOLBAR_BOTTOM_PADDING = 8.dp
 
+private val LIFT_MARGIN = 16.dp
+
 /** How long a zoom or pan must rest before the sharp render of what is on screen starts. */
 private const val SETTLE_MILLIS = 150L
 
@@ -67,8 +72,9 @@ fun SheetScreen(
     overlay: @Composable (List<PagePlacement>) -> Unit = {},
     toolbar: @Composable () -> Unit = {},
     toolbarHeight: Int? = 0,
-    onFingerTap: (atEdge: Boolean) -> Unit = {},
+    onFingerTap: (atEdge: Boolean, position: Offset) -> Boolean = { _, _ -> false },
     onFingerNavigate: () -> Unit = {},
+    keepVisible: Pair<Int, Rect>? = null,
     modifier: Modifier = Modifier,
 ) {
     val index by viewModel.pageIndex.collectAsState()
@@ -76,7 +82,8 @@ fun SheetScreen(
     val advanceByOne by viewModel.advanceByOne.collectAsState()
     val openFailed by viewModel.openFailed.collectAsState()
     BoxWithConstraints(
-        modifier.fillMaxSize().background(Surround).windowInsetsPadding(WindowInsets.safeDrawing)
+        // Not safeDrawing: it holds the keyboard, which must not change the Page area (only the toolbar rises).
+        modifier.fillMaxSize().background(Surround).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
             .semantics { contentDescription = "Sheet $sheetName" },
     ) {
         if (openFailed) {
@@ -87,13 +94,15 @@ fun SheetScreen(
         val viewport = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         if (toolbarHeight == null) {
             // Only the toolbar, so it can be measured; no Page is laid out or rendered at a size that would change.
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = TOOLBAR_BOTTOM_PADDING)) { toolbar() }
+            Box(Modifier.align(Alignment.BottomCenter).toolbarPlace()) { toolbar() }
             return@BoxWithConstraints
         }
         val spread = viewport.width > viewport.height
         val shown = shownPages(index, spread, viewModel.pageCount)
         // Pages fit above the toolbar (its bar and bottom padding); zoomed content may still pass under it.
-        val reserve = if (toolbarHeight > 0) toolbarHeight + with(LocalDensity.current) { TOOLBAR_BOTTOM_PADDING.toPx() } else 0f
+        val density = LocalDensity.current
+        val toolbarGap = with(density) { TOOLBAR_BOTTOM_PADDING.toPx() }
+        val reserve = if (toolbarHeight > 0) toolbarHeight + toolbarGap else 0f
         val area = fitArea(viewport, reserve)
         val rects = remember(shown, area, sizes) { pageRects(area, shown.map { sizes[it] }) }
         val content = rects.reduce(Rect::union)
@@ -101,6 +110,16 @@ fun SheetScreen(
         // change of the bar's height resets it, so the bar must keep its height in every mode (SPECS: Modes).
         var zoom by remember(area) { mutableStateOf(Zoom()) }
         var gestureStart by remember { mutableStateOf(zoom) }
+        val imeAbove = (WindowInsets.ime.getBottom(density) - WindowInsets.systemBars.union(WindowInsets.displayCutout).getBottom(density))
+            .coerceAtLeast(0).toFloat()
+        val lift = keepVisible?.let { (page, line) ->
+            val slot = shown.indexOf(page).takeIf { it >= 0 } ?: return@let 0f
+            val placement = zoom.placement(page, sizes[page], rects[slot])
+            val onScreen = Rect(placement.toScreen(line.topLeft), placement.toScreen(line.bottomRight))
+            val toolbarTop = viewport.height - imeAbove - toolbarGap - toolbarHeight
+            keyboardLift(onScreen, toolbarTop, 0f, with(density) { LIFT_MARGIN.toPx() }, imeAbove)
+        } ?: 0f
+        val shownZoom = zoom.lifted(lift)
         val gestures = object : SheetGestureHandler {
             override val zoomed get() = zoom.isZoomed
             override val atLeftEdge get() = zoom.atLeftEdge(content)
@@ -115,7 +134,7 @@ fun SheetScreen(
             }
 
             override fun transform(centroid: Offset, pan: Offset, factor: Float) {
-                zoom = zoom.zoomedBy(factor, centroid, area, content).pannedBy(pan, area, content).first
+                zoom = zoom.zoomedBy(factor, centroid + Offset(0f, lift), area, content).pannedBy(pan, area, content).first
             }
 
             override fun pan(delta: Offset): Offset {
@@ -124,7 +143,7 @@ fun SheetScreen(
                 return overscroll
             }
 
-            override fun tapped(atEdge: Boolean) = onFingerTap(atEdge)
+            override fun tapped(atEdge: Boolean, position: Offset) = onFingerTap(atEdge, position)
 
             override fun navigated() = onFingerNavigate()
 
@@ -148,22 +167,22 @@ fun SheetScreen(
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
                     transformOrigin = TransformOrigin(0f, 0f)
-                    scaleX = zoom.scale
-                    scaleY = zoom.scale
-                    translationX = zoom.offset.x
-                    translationY = zoom.offset.y
+                    scaleX = shownZoom.scale
+                    scaleY = shownZoom.scale
+                    translationX = shownZoom.offset.x
+                    translationY = shownZoom.offset.y
                 },
             ) {
                 shown.forEachIndexed { slot, page -> FitPage(viewModel, page, rects[slot]) }
             }
-            if (zoom.isZoomed) SharpPages(viewModel, shown, rects, zoom, viewport)
-            overlay(shown.mapIndexed { slot, page -> zoom.placement(page, sizes[page], rects[slot]) })
+            if (zoom.isZoomed) SharpPages(viewModel, shown, rects, shownZoom, viewport)
+            overlay(shown.mapIndexed { slot, page -> shownZoom.placement(page, sizes[page], rects[slot]) })
             // Page labels for accessibility, above the overlay: Compose drops nodes that a later sibling (the
             // full-screen Ink view) covers. No input handling, so touches and the pen pass through.
             val zoomLabel = if (zoom.isZoomed) ", zoomed ${(zoom.scale * 100).roundToInt()}%" else ""
             shown.forEachIndexed { slot, page ->
                 // Only the on-screen part: labels far larger than the window stop being refreshed while zoomed.
-                val visible = zoom.toScreen(rects[slot]).intersect(Rect(Offset.Zero, viewport))
+                val visible = shownZoom.toScreen(rects[slot]).intersect(Rect(Offset.Zero, viewport))
                 if (visible.width > 0f && visible.height > 0f) {
                     Box(
                         Modifier.at(visible)
@@ -172,7 +191,7 @@ fun SheetScreen(
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = TOOLBAR_BOTTOM_PADDING)) { toolbar() }
+        Box(Modifier.align(Alignment.BottomCenter).toolbarPlace()) { toolbar() }
         // After the shown Pages, so their renders are queued first.
         LaunchedEffect(index, spread, area, advanceByOne) { viewModel.preRenderAround(index, spread, area) }
     }
@@ -226,6 +245,9 @@ private fun SharpPages(viewModel: SheetViewModel, shown: List<Int>, rects: List<
         Image(bitmap, null, Modifier.at(rect), contentScale = ContentScale.FillBounds)
     }
 }
+
+@Composable
+private fun Modifier.toolbarPlace() = windowInsetsPadding(WindowInsets.ime).padding(bottom = TOOLBAR_BOTTOM_PADDING)
 
 private fun Rect.roundToIntRect() = IntRect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
 

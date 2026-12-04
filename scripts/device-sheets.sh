@@ -2,7 +2,8 @@
 # They use db_col, pull_db, ui, tap_text, device_test_ok, ok and fail from device.sh.
 
 # The test Sheets: every other Sheet is the user's and is guarded by guard_start/guard_end. The same three names are in
-# androidApp/src/androidTest/.../DeleteStrokesDeviceTest.kt and DeleteCoversDeviceTest.kt (`testSheets`): change all together.
+# androidApp/src/androidTest/.../DeleteStrokesDeviceTest.kt, DeleteCoversDeviceTest.kt and DeleteTextBoxesDeviceTest.kt
+# (`testSheets`): change all together.
 TEST_SHEETS=("Test Etude" "Test Spread" "Test Music")
 
 # Guards the user's own Ink: `ids_same <file> <sheet id>`. The first call saves the Sheet's stroke ids to the
@@ -38,6 +39,13 @@ delete_strokes() {
 delete_covers() {
     local id; id=$(sheet_id "$1") || return 1
     device_test_ok DeleteCoversDeviceTest -e sheet "$id" -e expectName "'$1'" ${2:+-e ids "${2// /}"}
+}
+
+# `delete_text_boxes "<test Sheet name>" [id,id,...]`: deletes that test Sheet's Text boxes (or only the given ids),
+# with the same refusals and return code as delete_strokes.
+delete_text_boxes() {
+    local id; id=$(sheet_id "$1") || return 1
+    device_test_ok DeleteTextBoxesDeviceTest -e sheet "$id" -e expectName "'$1'" ${2:+-e ids "${2// /}"}
 }
 
 # `clear_staff_spaces "<Sheet name>"`: drops the Sheet's cached staff spaces so its Pages are detected again.

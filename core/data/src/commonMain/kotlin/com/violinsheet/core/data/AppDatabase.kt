@@ -14,10 +14,11 @@ import com.violinsheet.core.data.symbol.PageStaffSpaceRow
 import com.violinsheet.core.data.symbol.SymbolDao
 import com.violinsheet.core.data.symbol.SymbolRow
 import com.violinsheet.core.data.symbol.SymbolScaleDao
+import com.violinsheet.core.data.text.TextBoxRow
 
 @Database(
-    entities = [Sheet::class, SettingValue::class, InkStrokeRow::class, SymbolRow::class, PageStaffSpaceRow::class, CoverRow::class],
-    version = 9,
+    entities = [Sheet::class, SettingValue::class, InkStrokeRow::class, SymbolRow::class, PageStaffSpaceRow::class, CoverRow::class, TextBoxRow::class],
+    version = 10,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // Sheet.deletedAt
         AutoMigration(from = 2, to = 3), // Sheet.advanceByOne
@@ -27,6 +28,7 @@ import com.violinsheet.core.data.symbol.SymbolScaleDao
         AutoMigration(from = 6, to = 7), // Symbol
         AutoMigration(from = 7, to = 8), // PageStaffSpace, Sheet.symbolScale
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

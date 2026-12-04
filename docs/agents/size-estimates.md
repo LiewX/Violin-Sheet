@@ -111,3 +111,17 @@ backfilled rows were assigned afterwards from the issue's content.
 | rules | 1 | opus | logic/storage | 2 / 1 / 0 / 0 | 45 | 41 | | 0.91 | v8 | comment hook; ran alongside part 2 |
 | rules | 2 | opus | logic/storage | 3 / 1 / 3 / 1 | 80 | 94 | | 1.17 | v8 | lock, begin_check, full-row guard; a fourth source file (device-run.sh) for the 300-line cap |
 | rules | 3 | opus | UI | 4 / 1 / 3 / 0 | 83 | 96 | 121 | 1.15 | v8 | content-desc needed MainActivity too (4 files); mid-issue change Q28 inside the 96k; full script run was a sonnet agent, 38k |
+| #19 | 1 | opus | UI | 3 / 0 / 1 / 1 | 89 | | | | v9 | keyboard insets |
+| #19 | 2 | opus | logic/storage | 5 / 2 / 1 / 0 | 85 | | | | v9 | schema 10 |
+| #19 | 3 | opus | logic/storage | 6 / 1 / 1 / 0 | 100 | | | | v9 | Text state, helpers |
+| #19 | 4 | opus | UI | 4 / 1 / 0 / 0 | 76 | | | | v9 | font, measuring, drawing |
+| #19 | 5 | opus | logic/storage | 5 / 2 / 0 / 0 | 87 | | | | v9 | typing logic |
+| #19 | 6 | opus | gestures | 3 / 0 / 2 / 1 | 113 | | | | v9 | field, tap to place |
+| #19 | 7 | opus | UI | 4 / 1 / 1 / 0 | 91 | | | | v9 | keyboard lift |
+| #19 | 8 | opus | gestures | 3 / 1 / 1 / 0 | 93 | | | | v9 | viewer finger taps |
+| #19 | 9 | opus | gestures | 2 / 0 / 2 / 1 | 114 | | | | v9 | finger in field, Back, rotation; + no handles (Q4) |
+| #19 | 10 | opus | gestures | 3 / 2 / 0 / 0 | 73 | | | | v9 | move, width, double-tap logic |
+| #19 | 12 | opus | logic/storage | 6 / 2 / 0 / 0 | 75 | | | | v9 | style, palette, Setting logic |
+| #19 | 11 | opus | gestures | 4 / 0 / 2 / 0 | 108 | | | | v9 | pen layer drag, frame, handles, double-tap |
+| #19 | 13 | opus | UI | 3 / 0 / 3 / 0 | 105 | | | | v9 | toolbar slot |
+| #19 | 14 | opus | UI | 4 / 0 / 1 / 1 | 103 | | | | v9 | Aa vertical slider |

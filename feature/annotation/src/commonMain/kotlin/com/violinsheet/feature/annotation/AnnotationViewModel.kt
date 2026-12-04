@@ -24,11 +24,13 @@ import com.violinsheet.feature.annotation.edit.cover.CoverDraft
 import com.violinsheet.feature.annotation.edit.symbol.PendingStart
 import com.violinsheet.feature.annotation.edit.symbol.SymbolPalette
 import com.violinsheet.feature.annotation.edit.EditSelection
+import com.violinsheet.feature.annotation.text.TextModeState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * One open Sheet's Annotations, its undo history and the toolbar's current choices. Strokes are held in memory while
@@ -138,9 +140,19 @@ class AnnotationViewModel(
 
     internal fun saveSheetScale() = editState.saveSheetScale()
 
+    internal val text = TextModeState(
+        sheetId, symbolRepository, history, { toolState.value.tool },
+        { lasso.clearSelection(); editState.clearSelection() }, viewModelScope, ::watch, newStrokeId, editState::symbolSpace,
+        settings, editState.symbolColours,
+    )
+
     init {
         inkState.load(viewModelScope)
         editState.load()
+        text.load()
+        for (other in listOf(selection, editSelection)) {
+            viewModelScope.launch { other.collect { if (other.value != null) text.clearSelection() } }
+        }
     }
 
     fun pickTool(tool: Tool) = change(toolState.value.picked(tool))
@@ -161,7 +173,7 @@ class AnnotationViewModel(
     fun setEditTools(tools: EditTools) = editState.setEditTools(tools)
 
     /** A pen gesture is in progress that is not in the history yet: undo, redo and paste wait for the lift. */
-    private val gestureRunning: Boolean get() = inkState.busy || editState.busy
+    private val gestureRunning: Boolean get() = inkState.busy || editState.busy || text.busy
 
     /** The toolbar now shows [tools]; with [save] off (a preset slider mid-drag) its app-wide changes wait for the release. */
     fun setTools(tools: InkTools, save: Boolean = true) = toolsState.set(tools, save)
@@ -170,6 +182,7 @@ class AnnotationViewModel(
     fun onVisiblePages(pages: Map<Int, Size>) {
         lasso.onVisiblePages(pages)
         editState.onVisiblePages(pages)
+        text.onVisiblePages(pages.keys)
     }
 
     /** The pen went down on Page [pageIndex], with any tool: Paste goes there. */
@@ -210,6 +223,7 @@ class AnnotationViewModel(
     override fun deleteSelection() {
         lasso.deleteSelection()
         editState.deleteSelection()
+        text.deleteSelection()
     }
 
     /** The Edit selection's Symbols take the colour [argb], as one undo step (none if they all have it). */
@@ -220,6 +234,7 @@ class AnnotationViewModel(
     override fun clearSelection() {
         lasso.clearSelection()
         editState.clearSelection()
+        text.clearSelection()
     }
 
     /**
@@ -228,9 +243,15 @@ class AnnotationViewModel(
      * when its Page leaves the screen ([onVisiblePages]). Not while a pen gesture runs, as clearing would drop its drag,
      * placement or erase midway.
      */
-    fun onFingerTap(atEdge: Boolean = false) {
-        if (atEdge || gestureRunning) return
-        clearSelection()
+    val isTyping: Boolean get() = text.typing.value != null
+
+    fun onFingerTap(atEdge: Boolean = false, position: Offset = Offset.Unspecified): Boolean {
+        if (text.typing.value != null) {
+            if (!text.requestCursor(position)) clearSelection()
+            return true
+        }
+        if (!atEdge && !gestureRunning) clearSelection()
+        return false
     }
 
     /** One drawn stroke, as [parts]: one per Page it ran over (InkStroke.splitAtPages). One undo step takes them all. */
@@ -239,8 +260,8 @@ class AnnotationViewModel(
     // Undo and redo wait for the pen to lift: an erase or a drag in progress is not in the history yet.
     fun undo() {
         if (gestureRunning) return
-        // After a slur's or hairpin's first tap, Undo only cancels that tap (clearSelection drops it).
-        val cancelsFirstTap = editState.slurStart.value != null
+        // After a slur's or hairpin's first tap, or on a new Text box with no words, Undo only drops it (clearSelection does).
+        val cancelsFirstTap = editState.slurStart.value != null || text.typing.value?.dropsOnly == true
         clearSelection()
         if (!cancelsFirstTap) history.undo()
     }
@@ -262,6 +283,8 @@ class AnnotationViewModel(
     override fun eraserOffPage() = inkState.eraserOffPage()
 
     override fun endErase(cancelled: Boolean) = inkState.endErase(cancelled)
+
+    override fun onCleared() = text.endTyping()
 
     /** Flags [saveFailed] if the queued write fails. The write itself runs on even after this ViewModel is gone. */
     private fun watch(write: Deferred<Unit>) {

@@ -299,3 +299,36 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] TalkBack says "Selected, Target: Ink" on the selected Eraser or Lasso and "Target: Ink" on the other.
 - [ ] Misfit (Lasso on Symbols, Undo of an Ink move): a pen down just above it, where the rotate handle would be, or near a corner ends it instead of moving it.
 - [ ] With TalkBack on, opening a Sheet announces "Sheet <name>" and the Page and toolbar controls are still reachable one by one.
+- [ ] #19 part 1: on the tablet, the Sheet, home and Settings screens look as before (status bar icons light, navigation bar strip as dark as before).
+- [ ] Text boxes (once placeable, part 6): zoom in and out on a Page with a Text box; the words keep the same line breaks and don't shimmer or re-space while zooming, and stay sharp at high zoom.
+- [ ] Text boxes look like printed "cresc."/"pizz." (Edwin serif), and italic is a real italic, not slanted roman.
+- [ ] Text tool: pen-tap empty Page; the keyboard opens and typed words appear at the tap, first line centred on it, in italic black; pen-tap elsewhere: the words stay exactly where they were (no jump).
+- [ ] While typing, pen-tap inside the words: the cursor moves there; no cursor handle and no copy/paste popup appear, at fit and zoomed in.
+- [ ] #19: while typing, drag the pen across part of the words: those letters are highlighted (no handles), and typing replaces them.
+- [ ] #19: when typing ends with the keyboard still up (pen tap elsewhere), the Page snaps back down in one frame: acceptable, or should it slide?
+- [ ] #19: Samsung's "S Pen to text" (writing straight into a text field) doesn't reach a Text box (the field takes no touches); a handwriting keyboard does. Is that acceptable?
+- [ ] While typing, pen-tap another Text box: typing ends and that box is selected; pen-tap empty Page with a box selected: only the selection clears, nothing new is placed.
+- [ ] Samsung "write in a text field" (S Pen handwriting) in the field, if the system offers it: the handwriting lands in the box.
+- [ ] Palm resting on the screen while the pen taps with the Text tool: no box is placed by the palm.
+- [ ] Text tool, Test Etude in portrait: pen-tap low on the Page and type. The Page slides up smoothly with the keyboard, and the line being typed sits just above the toolbar.
+- [ ] While lifted, a pen tap inside the typed word moves the cursor there (not tested by adb), and a finger tap inside it places the cursor.
+- [ ] While lifted, pinch-zoom around the typed word: the zoom centres under the fingers.
+- [ ] Press Back to hide the keyboard: the Page slides back down with no jump or flash.
+- [ ] While typing in a Text box, with a panel open (once the Text tool has its colour panel), a finger tap at the Page edge only closes the panel; typing goes on and the Page doesn't turn.
+- [ ] While typing, a finger tap at the Page edge ends the typing without turning the Page; a second edge tap then turns it.
+- [ ] #19: while typing in a Text box, zoom in a lot (pinch) and tap with the pen inside the words: no teardrop cursor handle appears under the cursor, at fit or zoomed; select a word with the pen: no selection handles, the word is highlighted.
+- [ ] #19: while typing, rest a finger on the words for a second: nothing happens (no word selected, no copy/paste bar); a short finger tap between two letters moves the cursor there.
+- [ ] #19: while typing, press Back: the keyboard hides; Back again: the box stops being typed in (stays selected); Back again: the Sheet closes.
+- [ ] Text tool: drag a Text box with the pen while the palm rests on the screen: the box follows the pen only and nothing else moves.
+- [ ] Text tool: a selected Text box shows a dashed frame with two side pills that are easy to grab with the pen; dragging a pill feels right (text rewraps live).
+- [ ] Text tool: double-tap a Text box with the pen at your own speed: typing starts with the cursor at the end.
+- [ ] Text tool, landscape spread: the selected box's side pill near the Page join can be grabbed even where it overlaps the neighbouring Page.
+- [ ] Settings page shows a "Text" group with "Default font" Italic | Regular, starting on Italic; a Sheet opened after switching it to Regular places regular text.
+- [ ] Text tool bar: the Italic | Regular switch reads clearly in Edwin italic and roman, and the selected half is obvious.
+- [ ] While typing a Text box, tap Italic, a swatch and + Add colour with the pen: the keyboard stays up and the cursor keeps blinking in the box.
+- [ ] Portrait: the Text slot scrolls sideways smoothly to Aa, Link and Delete.
+- [ ] Text tool, landscape: drag the Aa slider with the S Pen. The knob follows the pen up and down smoothly, and the selected Text box grows and shrinks live.
+- [ ] The Aa panel looks right: a narrow card centred over the Aa button, "N %" on top and the vertical slider below.
+- [ ] The font switch shows "Italic" and "Regular" each on one line, in their Edwin styles.
+- [ ] While typing in a Text box, tap with the S Pen between two letters: the cursor moves there and no handle or copy/paste bar appears. Then swipe with a finger just under the text: the Page navigates as usual.
+- [ ] While typing "pizz molto", drag the S Pen across "molto": the highlight follows the pen live, no handles or copy/paste bar appear; typing "poco" replaces it, and backspace deletes the highlighted words.

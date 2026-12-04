@@ -50,7 +50,7 @@ internal class EditModeState(
     /** Edit mode's toolbar choices, kept only while this Sheet is open. */
     val editTools: StateFlow<EditTools> = _editTools.asStateFlow()
 
-    private val symbolColours = SymbolColours(settings, scope)
+    val symbolColours = SymbolColours(settings, scope)
 
     /** The Symbol palette and the colour Symbols are placed in. */
     val symbolColour: StateFlow<SymbolPalette> = symbolColours.state

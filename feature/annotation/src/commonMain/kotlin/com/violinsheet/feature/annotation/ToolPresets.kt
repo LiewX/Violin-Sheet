@@ -77,11 +77,13 @@ internal fun PaletteSwatches(
     factory: List<NamedColour>,
     scroll: ScrollState,
     panel: ToolPanelState,
+    visible: Int = VISIBLE_SWATCHES,
+    ringed: Int? = current,
     onPick: (Int) -> Unit,
 ) {
-    PaletteScroller(scroll) {
+    PaletteScroller(scroll, visible) {
         palette.forEach { colour ->
-            val selected = current == colour
+            val selected = ringed == colour
             val onClick = if (selected) {
                 { panel.toggle(Panel.EditColour(colour), colour) }
             } else {

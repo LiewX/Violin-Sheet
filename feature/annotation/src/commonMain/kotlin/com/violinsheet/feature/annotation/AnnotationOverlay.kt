@@ -20,6 +20,9 @@ import com.violinsheet.feature.annotation.edit.EditPenLayer
 import com.violinsheet.feature.annotation.edit.cover.CoverLayer
 import com.violinsheet.feature.annotation.edit.symbol.SymbolLayer
 import com.violinsheet.feature.annotation.edit.symbol.symbolSpace
+import com.violinsheet.feature.annotation.text.TextLayer
+import com.violinsheet.feature.annotation.text.TextPenLayer
+import com.violinsheet.feature.annotation.text.rememberTextLayouts
 
 @Composable
 fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlacement>) {
@@ -36,6 +39,10 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     val slurStart by viewModel.slurStart.collectAsState()
     val pageSpaces by viewModel.pageSpaces.collectAsState()
     val sheetScale by viewModel.sheetScale.collectAsState()
+    val textBoxes by viewModel.text.boxes.collectAsState()
+    val typing by viewModel.text.typing.collectAsState()
+    val textSelection by viewModel.text.selection.collectAsState()
+    val textLayouts = rememberTextLayouts()
     val space = remember(pageSpaces, sheetScale) { { page: Int -> symbolSpace(pageSpaces, sheetScale, page) } }
     val selectionColour = MaterialTheme.colorScheme.primary
     val shownPages = remember(placements) { placements.associate { it.pageIndex to it.pageSize } }
@@ -46,6 +53,7 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     Box(Modifier.fillMaxSize().misfitPen(viewModel.misfit, { currentPlacements }, viewModel::onPenDown)) {
         CoverLayer(placements, covers, coverDrawing, editSelection, selectionColour, Modifier.fillMaxSize())
         SymbolLayer(placements, symbols, editSelection, symbolPlacing, slurStart, space, fadedSymbols, Modifier.fillMaxSize())
+        TextLayer(placements, textBoxes, typing?.draft?.id, textLayouts, Modifier.fillMaxSize())
         InkLayer(
             placements, strokes, tools.current(toolState.tool), tools.eraser, viewModel::addStrokes, viewModel,
             selection, viewModel, selectionColour, viewModel::onPenDown,
@@ -53,6 +61,12 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
         )
         toolState.editTool?.let { tool ->
             EditPenLayer(placements, viewModel.edit, tool, editSelection, selectionColour, viewModel::onPenDown, Modifier.fillMaxSize())
+        }
+        if (toolState.textActive) {
+            TextPenLayer(
+                placements, viewModel.text, textBoxes, textSelection, typing, textLayouts, selectionColour, viewModel::onPenDown,
+                Modifier.fillMaxSize(),
+            )
         }
         if (misfit == Misfit.Edit) {
             Canvas(Modifier.fillMaxSize()) {

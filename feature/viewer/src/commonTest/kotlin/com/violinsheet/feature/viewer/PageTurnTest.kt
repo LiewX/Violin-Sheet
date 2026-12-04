@@ -17,11 +17,22 @@ class PageTurnTest {
         leftEdge: Boolean = true,
         rightEdge: Boolean = true,
         durationMillis: Long = 100,
+        tapTaken: Boolean = false,
     ) = pageTurnFor(
         start, drag, overscroll, zoomed, width = 1000f, swipeDistance = 100f, tapSlop = 10f, leftEdge, rightEdge, durationMillis,
+        tapTaken,
     )
 
     private val middle = Offset(500f, 500f)
+
+    @Test fun takenEdgeTapDoesNotTurn() {
+        assertEquals(0, turn(Offset(950f, 500f), Offset(2f, 1f), tapTaken = true))
+        assertEquals(0, turn(Offset(50f, 500f), Offset.Zero, tapTaken = true))
+    }
+
+    @Test fun edgeTapNotTakenTurns() = assertEquals(1, turn(Offset(950f, 500f), Offset.Zero, tapTaken = false))
+
+    @Test fun swipeStillTurnsWhenATapWouldBeTaken() = assertEquals(1, turn(middle, Offset(-300f, 20f), tapTaken = true))
 
     @Test fun swipeLeftTurnsForward() = assertEquals(1, turn(middle, Offset(-300f, 20f)))
 

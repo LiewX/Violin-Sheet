@@ -171,10 +171,11 @@ restore_settings() {
 }
 
 # Strokes per Sheet; with a Sheet id, also one decoded line per stroke (id, size, points, first/last, centroid, box).
+# `check_db <sheet id> <mode>` shows another check_db.py mode for that Sheet instead (symbols, covers, texts).
 check_db() {
     local dir; dir=$(pull_db)
     python -I scripts/check_db.py "$dir/violinsheet.db" counts
-    [ -n "$1" ] && python -I scripts/check_db.py "$dir/violinsheet.db" strokes "$1"
+    [ -n "$1" ] && python -I scripts/check_db.py "$dir/violinsheet.db" "${2:-strokes}" "$1"
     rm -rf "$dir"
 }
 

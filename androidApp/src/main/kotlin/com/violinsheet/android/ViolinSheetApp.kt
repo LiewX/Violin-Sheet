@@ -19,6 +19,7 @@ import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.feature.annotation.EraserMemory
 import com.violinsheet.feature.annotation.EditSettings
 import com.violinsheet.feature.annotation.InkSettings
+import com.violinsheet.feature.annotation.text.TextSettings
 import com.violinsheet.feature.viewer.ViewerSettings
 
 class ViolinSheetApp : Application() {
@@ -33,7 +34,7 @@ class ViolinSheetApp : Application() {
 
     /** Every feature's Settings. A feature with Settings adds its list here once; the page picks up the rest. */
     val eraserMemory = EraserMemory()
-    val settingsRegistry by lazy { SettingsRegistry(listOf(ViewerSettings.all, InkSettings.all, EditSettings.all)) }
+    val settingsRegistry by lazy { SettingsRegistry(listOf(ViewerSettings.all, InkSettings.all, EditSettings.all, TextSettings.all)) }
     val inkRepository by lazy { InkRepository(database.inkDao(), appScope) }
     val symbolRepository by lazy { SymbolRepository(database.symbolDao(), appScope) }
     val symbolScaleRepository by lazy { SymbolScaleRepository(database.symbolScaleDao(), appScope) }

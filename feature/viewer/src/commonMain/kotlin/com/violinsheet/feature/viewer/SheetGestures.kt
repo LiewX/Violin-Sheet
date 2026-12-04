@@ -38,10 +38,9 @@ internal interface SheetGestureHandler {
     fun turn(direction: Int)
 
     /**
-     * One finger tapped (quick, within the touch slop, not a palm), [atEdge] in a Page-turn edge or not. Comes just
-     * before the edge tap's [turn].
+     * One finger tapped (quick, within the touch slop, not a palm), [atEdge] in a Page-turn edge or not.
      */
-    fun tapped(atEdge: Boolean)
+    fun tapped(atEdge: Boolean, position: Offset): Boolean
 
     /**
      * A finger gesture that isn't a palm navigates: told just before a [turn] (edge tap or flick), and once per gesture
@@ -128,10 +127,11 @@ internal fun Modifier.sheetGestures(handler: SheetGestureHandler): Modifier {
                         down.position, drag, size.width.toFloat(), viewConfiguration.touchSlop, liftMillis - down.uptimeMillis,
                     )
                     // Reported before the turn, so a selection is cleared before its Page leaves the screen.
-                    if (tap != null) current.tapped(atEdge = tap is FingerTap.Edge)
+                    val taken = tap != null && current.tapped(atEdge = tap is FingerTap.Edge, position = down.position)
                     val turn = pageTurnFor(
                         down.position, drag, overscroll, zoomedAtStart, size.width.toFloat(), swipeDistance,
                         viewConfiguration.touchSlop, leftEdgeAtStart, rightEdgeAtStart, liftMillis - down.uptimeMillis,
+                        tapTaken = taken,
                     )
                     if (turn != 0) {
                         current.navigated()

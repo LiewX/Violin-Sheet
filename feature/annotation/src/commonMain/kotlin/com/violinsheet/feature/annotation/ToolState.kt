@@ -25,6 +25,8 @@ data class ToolState(val tool: Tool = Tool.Pen, val target: Target = Target.Ink)
 
     val inkActive: Boolean get() = tool != Tool.Text && target == Target.Ink
 
+    val textActive: Boolean get() = tool == Tool.Text
+
     val editTool: EditTool?
         get() = if (target != Target.Symbols) null else when (tool) {
             Tool.Symbol -> EditTool.Symbol

@@ -84,6 +84,8 @@ internal fun turnedPage(index: Int, direction: Int, step: Int, spread: Boolean, 
 internal data class Zoom(val scale: Float = 1f, val offset: Offset = Offset.Zero) {
     val isZoomed: Boolean get() = scale > 1f
 
+    fun lifted(shift: Float) = if (shift == 0f) this else copy(offset = offset - Offset(0f, shift))
+
     /** Where [fit] (a rect in fit coordinates) is on screen. */
     fun toScreen(fit: Rect) = Rect(fit.topLeft * scale + offset, fit.size * scale)
 
@@ -181,8 +183,10 @@ internal fun pageTurnFor(
     leftEdgeAtStart: Boolean,
     rightEdgeAtStart: Boolean,
     durationMillis: Long,
+    tapTaken: Boolean = false,
 ): Int {
     if (drag.getDistance() <= tapSlop) {
+        if (tapTaken) return 0
         return (fingerTapOf(start, drag, width, tapSlop, durationMillis) as? FingerTap.Edge)?.direction ?: 0
     }
     fun swipeOf(travel: Offset, distance: Float) =

@@ -36,6 +36,8 @@ sealed interface Panel {
 
     /** Edit mode's Symbol scale slider for the open Sheet: opened by the Symbol tool's AA button. */
     data object SymbolScale : Panel
+
+    data object TextSize : Panel
 }
 
 /**
@@ -45,7 +47,7 @@ sealed interface Panel {
 fun InkTools.withColourSaved(tool: Tool, panel: Panel, colour: Int): InkTools = when (panel) {
     is Panel.EditColour -> withColourReplaced(tool, panel.argb, colour)
     Panel.AddColour -> withColourAdded(tool, colour)
-    is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale -> this
+    is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale, Panel.TextSize -> this
 }
 
 /**
@@ -65,6 +67,8 @@ class ToolPanelState {
     /** The panel's bounds in root coordinates while it is shown. */
     internal var bounds: Rect? = null
     internal var origin = Offset.Zero
+
+    internal var anchor by mutableStateOf<Offset?>(null)
 
     /** The panel this gesture's first touch closed: the tap that follows, on what opened it, must not reopen it. */
     private var dismissed: Panel? = null
@@ -95,8 +99,8 @@ class ToolPanelState {
      * A finger tapped the Sheet (palm rules already applied by the viewer): closes an open panel and returns true, so
      * the tap does nothing else (the selection stays); returns false when no panel was open.
      */
-    fun fingerTapped(): Boolean {
-        if (open == null) return false
+    fun fingerTapped(atEdge: Boolean = false, typing: Boolean = false): Boolean {
+        if (open == null || (atEdge && !typing)) return false
         close()
         return true
     }

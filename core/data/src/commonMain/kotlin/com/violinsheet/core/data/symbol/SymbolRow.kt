@@ -11,6 +11,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Transaction
 import com.violinsheet.core.data.Sheet
+import com.violinsheet.core.data.text.TextBoxRow
 
 /** A stored Symbol (see [Symbol] for the fields). Deleted with its Sheet. */
 @Entity(
@@ -88,5 +89,27 @@ interface SymbolDao {
         }
         if (symbolRows.isNotEmpty()) insert(symbolRows)
         if (coverRows.isNotEmpty()) insertCovers(coverRows)
+    }
+
+    @Query("SELECT * FROM TextBox WHERE sheetId = :sheetId ORDER BY id")
+    suspend fun textBoxesForSheet(sheetId: Long): List<TextBoxRow>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTextBoxes(rows: List<TextBoxRow>)
+
+    @Query("DELETE FROM TextBox WHERE id IN (:ids)")
+    suspend fun deleteTextBoxes(ids: List<Long>)
+
+    @Query("SELECT id FROM TextBox WHERE id IN (:ids) AND sheetId != :sheetId")
+    suspend fun textBoxIdsOnOtherSheets(ids: List<Long>, sheetId: Long): List<Long>
+
+    @Transaction
+    suspend fun replaceTextBoxes(removeIds: List<Long>, rows: List<TextBoxRow>) {
+        if (removeIds.isNotEmpty()) deleteTextBoxes(removeIds)
+        if (rows.isNotEmpty()) {
+            val taken = textBoxIdsOnOtherSheets(rows.map { it.id }, rows.first().sheetId)
+            check(taken.isEmpty()) { "Text box ids $taken belong to another Sheet" }
+            insertTextBoxes(rows)
+        }
     }
 }

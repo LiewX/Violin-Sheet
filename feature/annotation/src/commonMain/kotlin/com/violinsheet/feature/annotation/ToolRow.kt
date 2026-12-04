@@ -40,7 +40,6 @@ private fun ToolButton(tool: Tool, state: ToolState, onTool: (Tool) -> Unit) {
             selected = selected,
             label = tool.name,
             onClick = { onTool(tool) },
-            enabled = tool != Tool.Text,
             state = badge?.let { targetDescription(it, selected) },
         ) { Icon(toolIcon(tool), contentDescription = null) }
         if (badge != null) TargetBadge(badge)

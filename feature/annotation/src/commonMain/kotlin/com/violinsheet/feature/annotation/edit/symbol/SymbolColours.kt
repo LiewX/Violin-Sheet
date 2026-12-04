@@ -63,10 +63,17 @@ internal class SymbolColours(private val settings: SettingsStore, scope: Corouti
     }
 
     /** Save in the colour panel [panel]: the palette change is saved as the Setting. */
-    fun save(panel: Panel, colour: Int) {
+    fun save(panel: Panel, colour: Int) = store(_state.value.saved(panel, colour))
+
+    fun saveKeepingPick(panel: Panel, colour: Int) {
+        val before = _state.value
+        val picked = if (panel is Panel.EditColour && panel.argb == before.current) colour else before.picked
+        store(before.saved(panel, colour).copy(picked = picked))
+    }
+
+    private fun store(after: SymbolPalette) {
         paletteChanged = true
         val before = _state.value
-        val after = before.saved(panel, colour)
         _state.value = after
         if (after.palette != before.palette) settings.set(EditSettings.symbolPalette, after.palette)
     }

@@ -1,5 +1,7 @@
 package com.violinsheet.core.data.symbol
 
+import com.violinsheet.core.data.text.TextBox
+import com.violinsheet.core.data.text.TextBoxRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -44,11 +46,29 @@ class SymbolRepositoryTest {
         override suspend fun coverIdsOnOtherSheets(ids: List<Long>, sheetId: Long) =
             coverRows.filter { it.id in ids && it.sheetId != sheetId }.map { it.id }
 
+        val textBoxRows = mutableListOf<TextBoxRow>()
+        override suspend fun textBoxesForSheet(sheetId: Long) = textBoxRows.filter { it.sheetId == sheetId }.sortedBy { it.id }
+        override suspend fun insertTextBoxes(rows: List<TextBoxRow>) {
+            delay(10)
+            val ids = rows.map { it.id }.toSet()
+            textBoxRows.removeAll { it.id in ids }
+            textBoxRows += rows
+        }
+        override suspend fun deleteTextBoxes(ids: List<Long>) {
+            textBoxRows.removeAll { it.id in ids }
+        }
+        override suspend fun textBoxIdsOnOtherSheets(ids: List<Long>, sheetId: Long) =
+            textBoxRows.filter { it.id in ids && it.sheetId != sheetId }.map { it.id }
+
         fun deleteSheet(sheetId: Long) {
             rows.removeAll { it.sheetId == sheetId }
             coverRows.removeAll { it.sheetId == sheetId }
+            textBoxRows.removeAll { it.sheetId == sheetId }
         }
     }
+
+    private fun textBox(id: Long, width: Float? = null, link: String? = null, text: String = "dolce") =
+        TextBox(id, pageIndex = 3, x = 15.5f, y = 220.25f, width, text, italic = true, size = 9.5f, colour = 0xFF1A237E.toInt(), link)
 
     private fun cover(id: Long, left: Float = 10f) = Cover(id, pageIndex = 2, left, 20.5f, left + 40f, 32.25f, 0xFFF3EBD8.toInt())
 
@@ -173,5 +193,57 @@ class SymbolRepositoryTest {
         releaseSecond()
         assertEquals(listOf(1L), symbols.await().map { it.id })
         assertEquals(listOf(3L), covers.await().map { it.id })
+    }
+
+    @Test fun textBoxRoundTripsWithWidthAndLinkNull() = runTest {
+        val repository = repository()
+        repository.replaceTextBoxes(1, emptyList(), listOf(textBox(4))).await()
+        assertEquals(listOf(textBox(4)), repository.textBoxes(1))
+        assertEquals(emptyList(), repository.symbols(1))
+        assertEquals(emptyList(), repository.covers(1))
+    }
+
+    @Test fun textBoxRoundTripsWithWidthAndLinkSet() = runTest {
+        val repository = repository()
+        val box = textBox(4, width = 120.75f, link = "https://example.com/bowing", text = "poco a poco\ncresc.")
+        repository.replaceTextBoxes(1, emptyList(), listOf(box)).await()
+        assertEquals(listOf(box), repository.textBoxes(1))
+    }
+
+    @Test fun replaceTextBoxesDeletesAndAddsInOneWrite() = runTest {
+        val repository = repository()
+        repository.replaceTextBoxes(1, emptyList(), listOf(textBox(1), textBox(2), textBox(3)))
+        repository.replaceTextBoxes(1, listOf(1, 3), listOf(textBox(2, text = "rit."), textBox(5)))
+        assertEquals(listOf(textBox(2, text = "rit."), textBox(5)), repository.textBoxes(1))
+    }
+
+    @Test fun textBoxIdTakenByAnotherSheetIsRefusedAndNothingChanges() = runTest {
+        val repository = repository()
+        repository.replaceTextBoxes(2, emptyList(), listOf(textBox(5))).await()
+        repository.replaceTextBoxes(1, emptyList(), listOf(textBox(7))).await()
+        val write = repository.replaceTextBoxes(1, emptyList(), listOf(textBox(8), textBox(5, text = "mine")))
+        assertTrue(runCatching { write.await() }.isFailure)
+        assertEquals(listOf(textBox(5)), repository.textBoxes(2))
+        assertEquals(listOf(textBox(7)), repository.textBoxes(1))
+    }
+
+    @Test fun deletingTheSheetDeletesItsTextBoxes() = runTest {
+        val repository = repository()
+        repository.replaceTextBoxes(1, emptyList(), listOf(textBox(1)))
+        repository.replaceTextBoxes(2, emptyList(), listOf(textBox(2))).await()
+        dao.deleteSheet(1)
+        assertEquals(emptyList(), repository.textBoxes(1))
+        assertEquals(listOf(2L), repository.textBoxes(2).map { it.id })
+    }
+
+    @Test fun textBoxReadOfAHeldSheetWaitsForTheRelease() = runTest {
+        val repository = repository()
+        val release = repository.holdReads(1)
+        val boxes = async { repository.textBoxes(1) }
+        runCurrent()
+        assertFalse(boxes.isCompleted)
+        repository.replaceTextBoxes(1, emptyList(), listOf(textBox(3)))
+        release()
+        assertEquals(listOf(3L), boxes.await().map { it.id })
     }
 }

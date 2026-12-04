@@ -29,6 +29,10 @@ import com.violinsheet.feature.annotation.edit.SymbolGroupPanel
 import com.violinsheet.feature.annotation.edit.SymbolSlot
 import com.violinsheet.feature.annotation.edit.symbol.SymbolScalePanel
 import com.violinsheet.feature.annotation.edit.symbol.ringedColour
+import com.violinsheet.feature.annotation.text.TextSizePanel
+import com.violinsheet.feature.annotation.text.TextSlot
+import com.violinsheet.feature.annotation.text.TextSlotState
+import com.violinsheet.feature.annotation.text.slotState
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -47,8 +51,14 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
     // Undo also cancels a slur's or hairpin's first tap (SPECS, Edit mode → Placing).
     val firstTapWaits by remember(viewModel) { viewModel.slurStart.map { it != null }.distinctUntilChanged() }
         .collectAsState(initial = false)
-    val canUndo = undoSteps || firstTapWaits
-    val canRedo by viewModel.canRedo.collectAsState()
+    val typingWaits by remember(viewModel) { viewModel.text.typing.map { it?.takesBack == true }.distinctUntilChanged() }
+        .collectAsState(initial = false)
+    val canUndo = undoSteps || firstTapWaits || typingWaits
+    val typingRecords by remember(viewModel) {
+        viewModel.text.typing.map { it != null && it.takesBack && !it.dropsOnly }.distinctUntilChanged()
+    }.collectAsState(initial = false)
+    val redoSteps by viewModel.canRedo.collectAsState()
+    val canRedo = redoSteps && !typingRecords
     // Only whether there is a selection, so the bar doesn't recompose on every drag event.
     val hasEditSelection by remember(viewModel) { viewModel.editSelection.map { it != null }.distinctUntilChanged() }
         .collectAsState(initial = false)
@@ -62,6 +72,7 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
             ringedColour(all, ids, colours.palette)
         }.distinctUntilChanged()
     }.collectAsState(initial = null)
+    val textSlot by remember(viewModel) { viewModel.text.slotState() }.collectAsState(initial = TextSlotState())
     val scrolls = rememberPaletteScrolls(tools)
     LaunchedEffect(toolState) { panel.close() }
     BarLayout(
@@ -78,6 +89,13 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
                     Panel.SymbolScale -> SymbolScalePanel(viewModel.sheetScale, viewModel::setSheetScale, viewModel::saveSheetScale)
                     else -> SymbolColourPanel(open, panel, symbolColour, viewModel::pickSymbolColour, viewModel::saveSymbolColour)
                 }
+                Tool.Text -> when (open) {
+                    Panel.AddColour, is Panel.EditColour -> ColourPanel(panel, open, "text", SYMBOL_COLOURS) {
+                        viewModel.text.style.saveColour(open, it)
+                    }
+                    Panel.TextSize -> TextSizePanel(viewModel.text, remember(viewModel) { listOf(viewModel.pageSpaces, viewModel.sheetScale) })
+                    else -> Unit
+                }
                 else -> InkPanel(open, panel, toolState.tool, tools, viewModel::setTools) { viewModel.setTools(it, save = false) }
             }
         },
@@ -91,7 +109,7 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
             ) { viewModel.setTools(tools.copy(highlighter = it)) }
             Tool.Symbol -> SymbolSlot(editTools, viewModel::setEditTools, panel, symbolColour.current)
             Tool.Cover -> CoverSlot(hasEditSelection, viewModel::deleteSelection)
-            Tool.Text -> Unit
+            Tool.Text -> TextSlot(textSlot, viewModel.text.style, panel, viewModel::deleteSelection)
             Tool.Eraser -> {
                 TargetControl(toolState.target, viewModel::setTarget)
                 ToolbarDivider()

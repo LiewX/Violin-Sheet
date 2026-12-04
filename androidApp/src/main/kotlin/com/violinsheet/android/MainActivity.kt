@@ -1,8 +1,13 @@
 package com.violinsheet.android
 
+import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +30,9 @@ import com.violinsheet.feature.annotation.AnnotationBar
 import com.violinsheet.feature.annotation.AnnotationOverlay
 import com.violinsheet.feature.annotation.ToolPanelState
 import com.violinsheet.feature.annotation.closesToolPanel
+import com.violinsheet.feature.annotation.text.endTyping
+import com.violinsheet.feature.annotation.text.isTyping
+import com.violinsheet.feature.annotation.text.typedLine
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.violinsheet.feature.viewer.SheetListScreen
@@ -36,6 +44,10 @@ private val PDF_MIME_TYPES = arrayOf("application/pdf")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android 15+ is edge-to-edge already, and calling it there would lighten today's navigation bar scrim.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            enableEdgeToEdge(SystemBarStyle.dark(Color.BLACK), SystemBarStyle.dark(Color.BLACK))
+        }
         super.onCreate(savedInstanceState)
         val app = application as ViolinSheetApp
         setContent {
@@ -84,6 +96,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         val panel = remember { ToolPanelState() }
+                        BackHandler(enabled = isTyping(annotations)) { annotations.endTyping() }
                         SheetScreen(
                             viewModel,
                             sheetName = sheetName,
@@ -91,8 +104,12 @@ class MainActivity : ComponentActivity() {
                             toolbar = { AnnotationBar(annotations, panel) { barHeight = it } },
                             toolbarHeight = barHeight,
                             // A middle tap with the panel open only closes it; the selection stays (SPECS: The panel).
-                            onFingerTap = { atEdge -> if (atEdge || !panel.fingerTapped()) annotations.onFingerTap(atEdge) },
+                            onFingerTap = { atEdge, position ->
+                                panel.fingerTapped(atEdge, annotations.isTyping) ||
+                                    annotations.onFingerTap(atEdge, position)
+                            },
                             onFingerNavigate = { panel.fingerNavigated() },
+                            keepVisible = typedLine(annotations),
                             modifier = Modifier.closesToolPanel(panel),
                         )
                     }

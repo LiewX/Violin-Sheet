@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,10 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.violinsheet.feature.settings.ColourPicker
 import com.violinsheet.feature.settings.StepSlider
 
@@ -42,16 +47,30 @@ import com.violinsheet.feature.settings.StepSlider
 @Composable
 internal fun ToolPanel(panel: ToolPanelState, content: @Composable (Panel) -> Unit) {
     val open = panel.open ?: return
+    var home by remember { mutableStateOf(PanelHome()) }
     Surface(
         shape = RoundedCornerShape(24.dp),
         tonalElevation = 3.dp,
         shadowElevation = 3.dp,
-        modifier = Modifier.onGloballyPositioned { panel.bounds = it.boundsInRoot() },
+        modifier = Modifier
+            .onGloballyPositioned {
+                home = PanelHome(it.positionInRoot().x, it.size.width.toFloat(), it.findRootCoordinates().size.width.toFloat())
+            }
+            .offset {
+                val anchor = panel.anchor
+                val shift = if (open == Panel.TextSize && anchor != null) home.shiftTo(anchor.x) else 0f
+                IntOffset(shift.roundToInt(), 0)
+            }
+            .onGloballyPositioned { panel.bounds = it.boundsInRoot() },
     ) {
         Column(Modifier.padding(16.dp).width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             content(open)
         }
     }
+}
+
+internal data class PanelHome(val left: Float = 0f, val width: Float = 0f, val rootWidth: Float = 0f) {
+    fun shiftTo(centreX: Float): Float = (centreX - width / 2).coerceIn(0f, maxOf(0f, rootWidth - width)) - left
 }
 
 @Composable
@@ -71,6 +90,7 @@ internal fun InkPanel(
         }
         is Panel.EditPreset -> PresetPanel(panel, open.index, tool, tools, onTools, onToolsLive)
         Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale -> Unit // The Symbol tool's; switching tool closes the panel.
+        Panel.TextSize -> Unit
     }
 }
 

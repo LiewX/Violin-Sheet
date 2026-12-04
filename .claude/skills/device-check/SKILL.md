@@ -1,6 +1,6 @@
 ---
 name: device-check
-description: How to check the app on the Galaxy Tab S9+ over adb from Git Bash. Helpers in scripts/device.sh (lock, begin_check, install, launch, tap, open_test_sheet, db, check_db, sheet_id, guard_start/guard_end, stroke, pixels, shot, device_test, delete_strokes, delete_covers, clear_staff_spaces, diffbox), running one script at a time in the background, one script per tablet step, screenshots without reading them, and the traps found so far. Load when a plan has tablet steps.
+description: How to check the app on the Galaxy Tab S9+ over adb from Git Bash. Helpers in scripts/device.sh (lock, begin_check, install, launch, tap, open_test_sheet, db, check_db, sheet_id, guard_start/guard_end, stroke, pixels, shot, device_test, delete_strokes, delete_covers, delete_text_boxes, clear_staff_spaces, diffbox), running one script at a time in the background, one script per tablet step, screenshots without reading them, and the traps found so far. Load when a plan has tablet steps.
 ---
 
 # Device checks
@@ -22,13 +22,13 @@ The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Et
 | `expect_empty "<test Sheet>"` | Stops the script unless that test Sheet has no rows in any table with a `sheetId` |
 | `type_into <field regex> <text>`, `has_text <regex>`, `ui` | Type into a field; find nodes through a uiautomator dump |
 | `db <sql>` | Run SQL against a copy of the app's database and print rows |
-| `check_db [sheet]` | Strokes per Sheet; with a Sheet id, one decoded line per stroke (id, page, tool, size, n, first/last point, centroid, box) |
+| `check_db [sheet] [mode]` | Strokes per Sheet; with a Sheet id, one decoded line per stroke (id, page, tool, size, n, first/last point, centroid, box); with a mode (`symbols`, `covers`, `texts`), that kind's rows for the Sheet instead (`texts` ends with `N text boxes`) |
 | `ids_same <file> <sheet id>` (sheet required) | Guard the user's Ink: the first call saves the Sheet's stroke ids, later calls print `same N ids` or the `+`/`-` ids and return 1 |
 | `stroke x1 y1 x2 y2 …` | One pen stroke through the points (screen pixels); also draws lassos. Refuses (stops the script) unless a test Sheet is proved open: the proof `open_test_sheet` records, or, when `launch`, `restore_settings`, `device_test`, `rotate` or a label tap has cleared it, one `ui` dump showing a test Sheet's `Sheet <name>` content-desc. Coordinate taps don't clear it |
 | `shot <path>` | Save a screenshot as `<path>.png` plus a 1000 px wide `<path>-small.png` |
 | `pixels <png> x,y …` | Print the RGB at each point (full-size screenshot coordinates) |
 | `sheet_id "<name>"` | Id of the one Sheet with that exact name (fails on none or several); find Sheets by name, not number |
-| `delete_strokes "<test Sheet>" [ids]`, `delete_covers "<test Sheet>" [ids]`, `clear_staff_spaces "<Sheet>"` | Delete a test Sheet's strokes or Covers (all or the given comma-separated ids); drop a Sheet's cached staff spaces. Non-zero unless the test printed `OK (1 test)` |
+| `delete_strokes "<test Sheet>" [ids]`, `delete_covers "<test Sheet>" [ids]`, `delete_text_boxes "<test Sheet>" [ids]`, `clear_staff_spaces "<Sheet>"` | Delete a test Sheet's strokes, Covers or Text boxes (all or the given comma-separated ids); drop a Sheet's cached staff spaces. Non-zero unless the test printed `OK (1 test)` |
 | `diffbox <a.png> <b.png> x0 y0 x1 y1` | Size and corners of the pixels that differ between two screenshots inside a rectangle, or `none` (local, no device) |
 | `device_test <Class>` | Run an androidTest class from `androidApp/src/androidTest`, keeping the app's data |
 | `crashes` | The crash log |
