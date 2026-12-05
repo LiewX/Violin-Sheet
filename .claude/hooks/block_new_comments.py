@@ -42,6 +42,28 @@ def head_text(path: str) -> str:
     return shown.stdout
 
 
+def changed_heads(path: str) -> str:
+    folder = Path(path).parent
+    if not folder.is_dir():
+        return ""
+    root = git(folder, "rev-parse", "--show-toplevel")
+    if root.returncode != 0:
+        if "not a git repository" in root.stderr:
+            return ""
+        raise OSError(f"git rev-parse failed: {root.stderr.strip()}")
+    top = Path(root.stdout.strip())
+    changed = git(top, "diff", "--no-renames", "--name-only", "HEAD")
+    if changed.returncode != 0:
+        raise OSError(f"git diff failed: {changed.stderr.strip()}")
+    texts = []
+    for name in changed.stdout.splitlines():
+        if name.endswith((".kt", ".kts")):
+            shown = git(top, "show", f"HEAD:{name}")
+            if shown.returncode == 0:
+                texts.append(shown.stdout)
+    return "\n".join(texts)
+
+
 def comments(text: str):
     shared = tokenizer()
     for match in shared.TOKEN.finditer(text):
@@ -80,7 +102,7 @@ def context(text: str) -> str:
     return json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": text}})
 
 
-def run(raw: str, read_head=head_text):
+def run(raw: str, read_head=head_text, read_changed=changed_heads):
     try:
         event = json.loads(raw)
         tool_input = event.get("tool_input") or {}
@@ -96,7 +118,10 @@ def run(raw: str, read_head=head_text):
         else:
             new = tool_input.get("new_string") or ""
             old = tool_input.get("old_string") or ""
-        bad, any_new = offending(new, old, read_head(path))
+        head = read_head(path)
+        bad, any_new = offending(new, old, head)
+        if bad:
+            bad, any_new = offending(new, old, head + "\n" + read_changed(path))
     except Exception as error:
         return 0, context(f"comment hook couldn't check: {error}"), ""
     if bad:

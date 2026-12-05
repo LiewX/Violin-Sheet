@@ -120,6 +120,26 @@ class BlockNewCommentsTest(unittest.TestCase):
     def test_head_text_reads_the_committed_file(self):
         self.assertIn("PreToolUse hook", hook.head_text(str(HOOK.with_name("block_inline_edits.py"))))
 
+    def test_comment_moved_from_another_changed_file_passes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def run_git(*args):
+                hook.git(Path(folder), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args).check_returncode()
+
+            run_git("init", "-q")
+            source = Path(folder, "Source.kt")
+            source.write_text("/** Moved KDoc. */\nfun a() = 1\n// moved why\n// second line\nval b = 2\n", encoding="utf-8", newline="\n")
+            run_git("add", ".")
+            run_git("commit", "-q", "-m", "init")
+            source.write_text("val b = 2\n", encoding="utf-8", newline="\n")
+            target = str(Path(folder, "Target.kt"))
+            content = "/** Moved KDoc. */\nfun a() = 1\n// moved why\n// second line\n"
+            self.assertAllowedSilently(hook.run(write(content, target)))
+            self.assertBlocked(hook.run(write("/** Fresh. */\n" + content, target)), "/** Fresh. */")
+
+    def test_changed_heads_outside_any_repo_is_empty(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual("", hook.changed_heads(str(Path(folder, "Scratch.kt"))))
+
 
 if __name__ == "__main__":
     unittest.main()
