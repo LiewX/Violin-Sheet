@@ -6,18 +6,18 @@ drivers, estimate, rule version) and fills the finals at the token review (`clea
 writes "not measured"). Conclusions and proposed fixes go to `docs/workflow-ideas.md`; the numbers stay here.
 
 **Classes:** logic/storage, refactor, UI, gestures (and geometry), investigation (the part's main work is to find
-something: a bug's cause, an API's behaviour). A mixed part takes its highest-ratio class (gestures > UI >
-logic/storage); a bundle of fixes takes its worst item's class. **Drivers:** source files edited / test files /
+something: a bug's cause, an API's behaviour). A mixed part takes its highest-ratio class (gestures >
+logic/storage > UI); a bundle of fixes takes its worst item's class. **Drivers:** source files edited / test files /
 check scripts (expected reruns) / unknowns (items that must find something).
 
 **Ratio** = Final ÷ Estimate, both without fix rounds (fix rounds stay out of the estimate). A row whose only figure
 includes a fix round leaves Ratio blank and says so in the note.
 
 **Proposals (grilled before written):** a ratio is only comparable between rule versions that multiply the same way
-as the class's current one and add the same terms: v10 on for every class (v9 added +7k per source file beyond 3, so
+as the class's current one and add the same terms: v11 on for logic/storage, v10 on for the other classes (v9 added +7k per source file beyond 3, so
 earlier ratios already hold the overrun it covers, and v10 raised every factor on the v9 ratios). Once a class has 5 or more rows with a Ratio under such versions,
 the token review proposes that class's median ratio as a correction to the multiplying factor (the class's current
-factor × the median: 2.0 for gestures, 1.65 for the others); the additive items (+7k per source file beyond 3, +10k per
+factor × the median: 2.0 for gestures and logic/storage, 1.65 for the others); the additive items (+7k per source file beyond 3, +10k per
 `## For later parts`, +20k per unknown) stay as they are. Once about
 15 rows have drivers, it checks whether a formula on the drivers predicts Final better than the class ratios.
 
@@ -35,6 +35,7 @@ factor × the median: 2.0 for gestures, 1.65 for the others); the additive items
 | v8 | 2026-12-04 | A part with 10 or more test files, or whose own work reruns earlier parts' scripts, is split whatever its estimate; the full script run before the review is its own sonnet step, outside the estimates | ideas 205, 206 |
 | v9 | 2026-12-04 | +7k per source file edited beyond 3 (fit on 28 rows: Final ≈ 0.98 × estimate + 6.7k per source file − 19k); the logic/storage and UI factors stay 1.5 although both reached 5 rows (medians 1.21, 1.15), since raising them too would count the overrun twice. Re-check both at the next cleanup | idea 218 |
 | v10 | 2026-12-04 | Factors raised about 10%: ×2.0 for gestures (was 1.8), ×1.65 for the others (was 1.5). Under v9 (#19, 14 parts) the medians were gestures 1.14 (5 rows), UI 1.10 (5), logic/storage 1.08 (4), and 5 of 14 parts ended over 120k | idea 249 |
+| v11 | 2026-12-05 | ×2.0 for logic/storage (was 1.65): 6 rows under v10 (0.88, 1.54, 1.51, 1.15, 1.16, 1.30; median 1.23), 1.65 × 1.23 ≈ 2.0. UI and refactor stay 1.65. A mixed part's class order is now gestures > logic/storage > UI, so a storage + new UI part gets ×2.0 + 40% | idea 301 |
 
 ## Parts
 
@@ -138,3 +139,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #42 | 1 | sonnet | logic/storage | 8 / 0 / 4 / 0 | 120 | 138 | 153 | 1.15 | v10 | install skip, seed_text_box, delete_symbols, side-button runs, enabled_of swatch, speed comparison; Final includes a stop and resume after auto mode denied a script (idea 297) |
 | #38 | 1 | opus | logic/storage | 6 / 2 / 0 / 0 | 104 | 121 | | 1.16 | v10 | one clipboard (Clipboard.kt), Symbol/Cover paste with copied colour |
 | #38 | 2 | opus | logic/storage | 4 / 2 / 4 / 0 | 117 | 152 | 73 (fresh fix-round implementer) | 1.30 | v10 | Cover resampling on paste, Copy rule, tablet scripts covering parts 1–2; +30% scripts, +10k part 1's For later parts |
+| #20 | 1 | sonnet | logic/storage | 6 / 2 / 0 / 0 | 111 | | | | v11 | LinkUrl, TextLinks save/remove, Setting, underline |
