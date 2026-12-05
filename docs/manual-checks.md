@@ -1,16 +1,16 @@
 # Manual checks
 
-Things to try on the Galaxy Tab S9+ that automated adb checks can't judge. Each issue adds its items when it's committed. Tick an item when it's checked; delete an issue's block once all its items are ticked. Report anything that fails, and it becomes a fix.
+Things to try on the Galaxy Tab S9+ that automated adb checks can't judge. Each issue adds its items when it's committed. Tick an item when it's checked; delete an issue's block once all its items are ticked, after copying every note on it that isn't settled (one that changes behaviour, or an unclear one) to a "To grill" section at the top of this file, quoted, with the block it came from. After the grilling, each settled note there is replaced by the issue that carries it. Report anything that fails, and it becomes a fix.
 
 All checks for #2–#6, and the fixes after the first check (palm rest, zoomed turns, zoom kept on turn), were confirmed by the user on 2026-11-26.
+
+## To grill
+
+The 12 notes that changed behaviour were grilled on 2026-12-05 and are in SPECS; the work is in #56 (toolbar: portrait Symbol row, panels stay put, target-badge bug), #57 (slurs: 1 staff space minimum, flip button), #58 (frames anchored, Cover corner flip, see-through selected Cover) and #59 (Lasso: direct hits first, Symbol tool cycling, hold-to-nudge, Ink reach 8 dp).
 
 ## Hands off: testing label
 
 - [ ] While a check script runs, the red blinking "Hands off: testing" label shows at the top centre, and disappears after the script ends.
-
-## Notes from the checks of 2026-12-05
-
-The 12 notes that changed behaviour were grilled on 2026-12-05 and are in SPECS; the work is in #56 (toolbar: portrait Symbol row, panels stay put, target-badge bug), #57 (slurs: 1 staff space minimum, flip button), #58 (frames anchored, Cover corner flip, see-through selected Cover) and #59 (Lasso: direct hits first, Symbol tool cycling, hold-to-nudge, Ink reach 8 dp).
 
 ## Tool row and target (#36)
 
