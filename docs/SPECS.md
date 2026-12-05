@@ -194,6 +194,17 @@ A full page opened from a gear icon on the home screen. It holds app-wide Settin
 - Export a Sheet with its Annotations as a flattened PDF.
 - Folders and set lists.
 
+### Release
+
+Decided 2026-12-05.
+
+- **Distribution:** V1.0 is a signed APK sideloaded onto the user's own tablet. No Play Store yet (it needs a developer account, an app bundle, a privacy policy and a listing); adding it later changes nothing below.
+- **Version:** `versionName` 1.0.0, `versionCode` 100 (1.0.1 is 101, and so on).
+- **Signing:** a new release key, linked to the old debug key by APK key rotation (`apksigner --lineage`), so the release installs as an update over the debug build that holds the user's Sheets and Ink, and keeps them. The key file lives outside the repo, in a folder the user chooses that is not synced by OneDrive; its passwords live in `~/.gradle/gradle.properties`. The user keeps a backup of the key: without it the app can never be updated again without an uninstall, which deletes the user's data.
+- **Developer builds** use the package `com.violinsheet.debug` and the label "Violin Sheet (dev)", so they install beside the user's copy, never over it. Tablet checks run against the dev copy, which holds the test Sheets.
+- **Code shrinking:** R8 with resource shrinking on the release build. Before the user moves to it, the release build gets one full pass on the tablet, because code stripped by mistake (Room, the Ink API) fails only at runtime.
+- **App icon:** a simple adaptive icon (an f-hole or a treble clef on a plain background), picked by the user from a mockup.
+
 ## Feature 2: Sheet fixing (Post-V1.0)
 
 Scanned Pages may be skewed, discoloured, or printed small.
