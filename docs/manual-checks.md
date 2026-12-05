@@ -118,4 +118,4 @@ The 12 notes that changed behaviour were grilled on 2026-12-05 and are in SPECS;
 
 - [ ] Portrait, Symbol tool, Slur and Hairpin groups: the swatch and AA sit right after the Symbols; changing group moves only those two.
 - [ ] Open a Symbol panel (group, swatch, AA) or the Text Aa panel in portrait, then scroll the slot with a finger: the panel stays put. With the Aa panel open while typing, show/hide the keyboard: the panel stays above Aa.
-- [ ] Eraser and Lasso target badges read clearly on the selected and unselected button, clear of the ring and the icon.
+- [ ] Eraser and Lasso target badges (back at their old size and place, now with no disc behind them) read clearly on the selected and unselected button, with the ring and icon showing through.

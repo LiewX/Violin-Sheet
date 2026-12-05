@@ -15,8 +15,9 @@ import androidx.compose.ui.unit.sp
 
 private val DRAWING_TOOLS = listOf(Tool.Pen, Tool.Highlighter, Tool.Symbol, Tool.Cover, Tool.Text)
 
-private val BADGE_ICON = 10.dp
-private val BADGE_OFFSET = 35.dp
+private val BADGE_BOX = 14.dp
+private val BADGE_ICON = 12.dp
+private val BADGE_OFFSET = 20.5.dp
 private val BADGE_TEXT = 8.sp
 
 internal fun ToolState.badgeOf(tool: Tool): Target? = target.takeIf { tool in TARGET_TOOLS }
@@ -48,7 +49,7 @@ private fun ToolButton(tool: Tool, state: ToolState, onTool: (Tool) -> Unit) {
 
 @Composable
 private fun TargetBadge(target: Target) {
-    Box(Modifier.offset(BADGE_OFFSET, BADGE_OFFSET).size(BADGE_ICON), contentAlignment = Alignment.Center) {
+    Box(Modifier.offset(BADGE_OFFSET, BADGE_OFFSET).size(BADGE_BOX), contentAlignment = Alignment.Center) {
         when (target) {
             Target.Ink -> Icon(TargetInkIcon, contentDescription = null, modifier = Modifier.size(BADGE_ICON))
             Target.Symbols -> Icon(TargetSymbolsIcon, contentDescription = null, modifier = Modifier.size(BADGE_ICON))
