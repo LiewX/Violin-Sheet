@@ -46,8 +46,8 @@ Cross-platform violin sheet music app. V1.0 ships on **Samsung Galaxy Tab S9+ (A
 - **Tests:** `advanceUntilIdle()` skips coroutines in `backgroundScope`; when a writer runs there, use `advanceTimeBy` + `runCurrent` (the `settle()` helper in `AnnotationViewModelTest`).
 - **Hook tests:** write the event JSON with the Write tool into the scratchpad and redirect it to the hook's stdin; a `printf` JSON in Git Bash comes out malformed.
 - **Tablet checks:** load the `device-check` skill (helpers in `scripts/device.sh`, pen strokes, screenshots, traps). `adb` lives at `$ANDROID_HOME/platform-tools/adb.exe`.
-- **The tablet holds the user's own data** (Sheets, Ink). Never run `connectedAndroidTest` (it uninstalls the app). Never `pm clear` or uninstall the app: subagents never, the orchestrator only after asking the user. Never change a database version that has already been installed on the tablet, even before it is committed: add the next version with a migration instead.
-- **The user's copy** `com.violinsheet` is never installed over, cleared or uninstalled by any agent; tablet checks run against the dev copy `com.violinsheet.debug`.
+- **The tablet holds the user's own data** (Sheets, Ink). Never run `connectedAndroidTest` (it uninstalls the app). Never `pm clear` or uninstall the dev copy: subagents never, the orchestrator only after asking the user. Never change a database version that has already been installed on the tablet, even before it is committed: add the next version with a migration instead.
+- **The user's copy** `com.violinsheet` is never cleared or uninstalled, and only the orchestrator installs over it: the signed release from `scripts/sign-release.sh`, with the user present and after asking. Subagents and tablet checks use the dev copy `com.violinsheet.debug` only.
 - **Versions** live only in `gradle/libs.versions.toml`. Its header lists which versions must move together.
 
 ## Architecture
