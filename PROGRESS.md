@@ -34,7 +34,7 @@ Status overview. Scope is in [`docs/SPECS.md`](docs/SPECS.md); detailed work ite
 | 1. Annotation editing | Handwriting to Symbols | Post-V1.0 | — |
 | 1. Annotation editing | Gesture Covers (scribble/cross) | Post-V1.0 | Decide which gesture |
 | 1. Annotation editing | Free-form Cover shapes | Post-V1.0 | — |
-| 1. Annotation editing | Edit mode eraser removes Printed markings (auto-Cover) | Post-V1.0 | Researched: `docs/research/erasing-printed-markings.md` (24 questions to grill when taken up) |
+| 1. Annotation editing | Covering Printed markings with the Eraser (automatic Cover) | Post-V1.0 | Researched (`docs/research/erasing-printed-markings.md`); issues #43–#52; 16 of 24 questions grilled (#45), the rest after #43/#44 |
 | 1. Annotation editing | Automatic bar counting | Post-V1.0 | — |
 | 1. Annotation editing | Music data (MusicXML and/or OMR, hidden layer) | Post-V1.0 | Decide with Feature 3 |
 | 1. Annotation editing | Flattened PDF export | Post-V1.0 | — |

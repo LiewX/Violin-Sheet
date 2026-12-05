@@ -4,6 +4,6 @@ Sheets are imported only as PDFs and drawn as page images. Every Annotation (Ink
 
 ## Consequences
 
-- Symbols are positioned on the page, not attached to notes. The app does not know where notes or barlines are, which is why sharps/flats that need spacing changes are deferred.
+- Symbols are positioned on the page, not attached to notes. The app does not recognise music or store note positions (Post-V1.0, it finds notes, barlines and staff lines on a Page only as a transient cache for covering Printed markings), which is why sharps/flats that need spacing changes are deferred.
 - "Removing" a Printed marking means placing a Cover over it. The original pixels stay in the PDF.
 - Feature 2 (straightening pages) changes page geometry, so it will have to move existing Annotations along with the page.

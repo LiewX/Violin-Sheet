@@ -37,7 +37,7 @@ A printed-look notation mark placed from the palette, such as a fingering, artic
 _Avoid_: Converted annotation
 
 **Cover**:
-A paper-coloured patch that hides a Printed marking without altering the Sheet.
+A paper-coloured patch that hides a Printed marking without altering the Sheet. An **automatic Cover** (Post-V1.0) is one the Eraser makes over a rubbed Printed marking: free-form, with the staff lines redrawn through it.
 _Avoid_: Erase, white-out, mask
 
 **Text box**:

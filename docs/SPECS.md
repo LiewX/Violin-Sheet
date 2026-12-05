@@ -175,9 +175,17 @@ A full page opened from a gear icon on the home screen. It holds app-wide Settin
 - Linked parts: the parts of a stroke split at a Page edge selected, moved and resized as one, with a selection spanning both Pages of a spread.
 - Recognising a palm by its contact size (revisit for V1.0 if palms still get through after #24).
 - **Handwriting to Symbols:** write a marking by hand and have it converted to a printed-look Symbol, possibly using a small on-device model.
-- **Gesture Covers:** a scribble or cross over a Printed marking applies a Cover automatically. Which gesture is undecided.
+- **Gesture Covers:** a scribble or cross over a Printed marking applies a Cover automatically, using the same detection as Covering Printed markings with the Eraser (the scribble is the rub). Which gesture is undecided; it is decided together with that feature.
 - Free-form Cover shapes.
-- **Erasing Printed markings:** the Eraser on target Symbols also removes Printed markings it touches, by covering them automatically. Related to Gesture Covers.
+- **Covering Printed markings with the Eraser** (research: `docs/research/erasing-printed-markings.md`; issues #43–#52; grilled in part on 2026-12-05, #45):
+  - The Eraser on target Symbols or All also hides the Printed markings it rubs, with an automatic Cover; never on target Ink. Its reach over print is set in staff spaces, so the result doesn't depend on zoom.
+  - What a rub takes: fingerings, bowings, articulations, dynamics, text, slurs, hairpins and light pencil, and sharps, flats, naturals and doubles (beside notes and in key signatures) when the rub is aimed at them (covers most of them). Notes, stems, beams, ledger lines, rests, dots, clefs, barlines, time signatures, and accidentals the rub only grazes, are protected: a marking may be held back (a leftover, or nothing) rather than damage them. A held-back marking is hidden with a manual Cover; there is no override that ignores protection.
+  - A rub that removes a placed Symbol leaves the print under it alone: print is covered only where the gesture touched no Symbol (side button too).
+  - The result is a Cover with a free-form shape, on the Edit layer: it hides the print and never changes the PDF. Staff lines, and ledger lines seen on both sides, are redrawn through it; a stem or barline it cuts through is bridged when it shows above and below, otherwise left as it is.
+  - While rubbing, the printed pixels to be covered fade as the pen passes; the Cover is applied at the lift. One gesture is one undo step for everything it removed or covered.
+  - The Eraser never removes an automatic Cover (Undo, or the Lasso and Delete, do). An automatic Cover can be selected and deleted, not moved or resized.
+  - After Sheet fixing cleans the paper, automatic Covers are re-sampled in the same undo step as the fix, and recomputed when the Page geometry changes.
+  - Still open, after #43 and #44 (research §11 questions 8, 9, 14–17, 20, 21): how the redrawn lines are stored, plane or flat fill, slow detection or sampling, the rule for long slurs and hairpins, resolution and memory, pencil touching print, and whether a graph cut or a model is needed.
 - **Automatic bar counting:** detect barlines and number every bar.
 - **Music data:** notes and barlines as a hidden layer the app reads but never displays, from MusicXML import and/or optical music recognition (OMR) on the PDF. Needed for bar counting, sharps/flats spacing and playback. Decided together with Feature 3.
 - Export a Sheet with its Annotations as a flattened PDF.
