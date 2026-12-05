@@ -4,58 +4,18 @@ Things to try on the Galaxy Tab S9+ that automated adb checks can't judge. Each 
 
 All checks for #2–#6, and the fixes after the first check (palm rest, zoomed turns, zoom kept on turn), were confirmed by the user on 2026-11-26.
 
-## #12 Edit mode + fingering Symbols
-
-- [x] A fingering at the standard size (5 pt) looks right against the notes of a real Sheet; if not, say how much bigger or smaller.
-- [x] Edit mode toolbar: the Fingering 0–4 buttons, the Symbol tool's "1" and the group pill look printed (Bravura) and are centred in their buttons.
-- [x] Group panel: the accent, down-bow, "mf", slur arc and crescendo wedge read as their Symbols; the five unbuilt ones look greyed out.
-- [x] Mode switch: the nib (Ink), note (Edit) and serif T (Text, greyed out) are clear, and don't clash with the Pen tool's pencil.
-- [x] Switching between Ink and Edit mode, nothing in the bar jumps (mode switch, Undo, Redo, Layers stay put), landscape and portrait.
-- [x] Portrait: the slot scrolls sideways with a faded edge, by finger and by pen.
-- [x] Palm down first, then the pen in Edit mode: the palm neither places nor moves a Symbol, and the pen still works.
-- [x] Pen dragging a Symbol, then a finger lands: the drag stays under the pen (the view may zoom). // refer to the first comment → accepted: fingers are ignored while the pen hovers
-- [ ] Palm rejection mid-drag, mid-erase or mid-tap in Edit mode: the drag is dropped, the erased Symbols come back, nothing is placed.
-- [x] Two pens or hands at once in Edit mode: only the first pen is followed. // refer to the first comment, and don't need to consider two pens → accepted: fingers are ignored while the pen hovers
-- [x] Side button pressed mid-gesture in Edit mode: nothing changes. // refer to the first comment → accepted: fingers are ignored while the pen hovers
-- [x] Fingerings look printed (Bravura) at the standard size against real Sheets (Decision 6), and stay on their note when zoomed.
-- [x] A selected fingering: dragging its middle moves it, dragging a corner handle resizes it.
-// Additional comments on #12: change side button in edit mode to also erase symbols. Change the cover icon to a mosaic pattern. The fingering should work if a tap, drag and release is performed, with the initial tap showing the symbol. After a fingering is placed, a quick tap on the sheet de-selects the symbol. Change the select button in edit mode to a lasso instead → #27 (placing, tap clears, Lasso, side button), #30 (mosaic icon), #18 (Covers erased and lassoed)
-
-## Symbol colour (#14)
-
-- [x] Edit mode, Symbol tool: tap the colour swatch, pick blue, place a Symbol: it is blue; with it selected pick black: it turns black; Undo turns it blue again.
-- [x] Symbol colour panel: tap the ringed swatch, change the colour, Save: the palette swatch changes and Symbols already placed keep their colour.
-- [x] Settings -> Edit shows the Symbol palette editable like the Ink palettes.
-- [x] Lasso several Symbols of different colours: no swatch ringed; pick one and all take it; Undo restores each. // lasso selecting a group of symbols of the same colour shows no ring. Is that intended? → No (spec: ring when every selected Symbol has that palette colour). Treated as a bug. Fix: #32.
-- [ ] Lasso a Symbol that has a colour removed from the palette: no ring.
-
 ## Hands off: testing label
 
 - [ ] While a check script runs, the red blinking "Hands off: testing" label shows at the top centre, and disappears after the script ends.
 
-## Ties/slurs (#16)
+## To grill
 
-- [ ] Slur group → Slur: drag a slur between two notes on a real Sheet: it shows under the pen while dragging, looks like an engraved slur (thin tips, thicker middle), arches above, stays horizontal, and is selected at the lift. Undo removes it.
-- [ ] Slur arch heights look like printed ones: a short tie low (about half a staff space), long slurs rising towards two spaces; moving the AA slider raises and thickens them, the ends staying put.
-- [ ] Palm resting on the screen while the pen drags a slur, or between the first and second tap: the palm places or moves nothing; the start dot stays and the second tap still places the slur.
-- [ ] The start dot after the first tap is clearly visible at normal zoom (radius ≈ 1/3 staff space) and goes away on a tool switch, Undo, a finger tap or turning the Page away.
-- [ ] Tap a start, pick another colour from the Symbol colour swatch, tap the end: the start dot turns the new colour, and the slur is placed in it. A dragged slur takes the colour picked beforehand.
-- [ ] Select a slur: no corner dots, but three dots: start, end, and a direction dot just outside the arch (above an upward slur, below a downward one). Several Symbols selected: no dots.
-- [ ] Drag an end dot: the end follows the pen sideways only; dragged onto the other end it stops 2 pt short.
-- [ ] Drag the direction dot more than a staff space across the line: the slur flips (one Undo); a smaller drag springs back and adds no Undo step.
-- [ ] Symbol tool with a slur selected: a tap under the arch (middle included) places the chosen Symbol; a pen down on the curve moves the slur. A short tie between neighbouring notes, just placed, moves when dragged by its middle.
-- [ ] Tapping a fingering under a long slur's arch selects it rather than the slur; erasing the notes under the arch never removes the slur.
-- [ ] Lasso tool with a short tie selected: a drag near its direction dot (off the curve) does nothing, where you might expect a move. Does that get in the way? (spec review nit, deferred)
-- [ ] A slur placed along the Page's top edge may arch past the edge, and its direction dot may sit off the Page so it can't be flipped there (accepted; move it down to flip it). Does that come up in practice?
-- [ ] Resting the palm while dragging a dot changes nothing.
-- [ ] An old slur placed before the last change (tilted, or with a stored height) still shows along its chord, with the new arch height.
+The user's notes from the checks of 2026-12-05 that change behaviour; settled in one grilling once the checks are done (orchestrate → The user's manual-check notes). The blocks they came from are all ticked and removed.
 
-## Symbol tool groups and slur frame move (#34)
-
-- [ ] #34 Symbol tool, Fingering chosen: a tap on an existing slur or dynamic places a 1 there; a tap on a fingering selects it.
-- [ ] #34 Slur chosen: a tap on a fingering starts a slur there; choosing another group clears a selected fingering's frame.
-- [ ] #34 A selected slur moves when dragged from anywhere inside its frame (under the arch too); its end dots still move an end and its direction dot still flips it; its frame corners never resize it.
-- [ ] #34 Pen near a selected slur's frame with a palm on the screen: the move and end drags still behave as above (palm rejection unchanged).
+- Slurs (#16, end dot drag): "The smallest slur is too small, and at the size it's hard to resize. Limit the length of the slur to approximately 1 staff space." A slur at least ~1 staff space long, like hairpins.
+- Slurs (#16, direction dot): "For slurs, I would like to change the direction dot to a flip button that requires a tap to change the direction. The direction dot currently is not that intuitive and not obvious to the user that it can be dragged vertically to the other direction."
+- Slurs (#16, Lasso with a short tie selected): "It's hard to drag the slur around", with the Lasso only (fine with the Symbol tool).
+- Lasso (#34): tapping a fingering with the Lasso selects the overlapping slur instead of the fingering. Spec: a still tap selects the topmost item, and a second tap steps to the next.
 
 ## Every Symbol stays inside its Page (#33)
 
