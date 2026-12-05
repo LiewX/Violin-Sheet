@@ -8,22 +8,9 @@ All checks for #2–#6, and the fixes after the first check (palm rest, zoomed t
 
 - [ ] While a check script runs, the red blinking "Hands off: testing" label shows at the top centre, and disappears after the script ends.
 
-## To grill
+## Notes from the checks of 2026-12-05
 
-The user's notes from the checks of 2026-12-05 that change behaviour; settled in one grilling once the checks are done (orchestrate → The user's manual-check notes). The blocks they came from are all ticked and removed.
-
-- Slurs (#16, end dot drag): "The smallest slur is too small, and at the size it's hard to resize. Limit the length of the slur to approximately 1 staff space." A slur at least ~1 staff space long, like hairpins.
-- Slurs (#16, direction dot): "For slurs, I would like to change the direction dot to a flip button that requires a tap to change the direction. The direction dot currently is not that intuitive and not obvious to the user that it can be dragged vertically to the other direction."
-- Slurs (#16, Lasso with a short tie selected): "It's hard to drag the slur around", with the Lasso only (fine with the Symbol tool).
-- Lasso (#34): tapping a fingering with the Lasso selects the overlapping slur instead of the fingering. Spec: a still tap selects the topmost item, and a second tap steps to the next.
-- Hairpins (#17, end dot dragged past the start): "Why does the selection box seem to shift in addition to resizing just before flipping the direction? Happens more when I am zoomed out, and doesn't happen if I am fully zoomed in." Cause: a short hairpin's frame is held at the minimum side on screen (`minSidePx`), centred on the hairpin, so it slides at half the pen's speed. Waiting on the user: fine, or change (e.g. anchor the frame to the end not being dragged)?
-- Covers (#18, selecting a Cover): "While selecting the cover, show the covered printed markings behind in transparent."
-- Covers (#18, corner resize): "I want the resize to be able to flip to the other side such as dragging a right corner past the left one, and don't have the selection box shift."
-- Target badges (#36): "There seems to be a white circle overlapping and covering the original eraser/lasso button." Likely a bug (the badge's background); confirm with a screenshot.
-- Portrait slot (#36): "There is a lot of gap to scroll on some of the symbol types. Can you shrink them dynamically. Also, opening the symbol panel and then scrolling seems to move the panel as well. Keep it at one place."
-- Tap cycling (#36): "Doesn't cycle at all if I use the symbol to select but works on lasso" (two small fingerings close together; spec: cycling is a Lasso rule).
-- Lasso small nudge (#36): "Can you add a timer that allows small nudge movements? Just long enough to distinguish from taps."
-- Lasso on Ink (#36): "Can you increase the lasso selection window tolerance on ink?" Unclear: the tap's hit area, the loop's enclosure, or the 8 dp move threshold.
+The 12 notes that changed behaviour were grilled on 2026-12-05 and are in SPECS; the work is in #56 (toolbar: portrait Symbol row, panels stay put, target-badge bug), #57 (slurs: 1 staff space minimum, flip button), #58 (frames anchored, Cover corner flip, see-through selected Cover) and #59 (Lasso: direct hits first, Symbol tool cycling, hold-to-nudge, Ink reach 8 dp).
 
 ## Tool row and target (#36)
 

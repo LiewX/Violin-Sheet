@@ -28,6 +28,7 @@ Status overview. Scope is in [`docs/SPECS.md`](docs/SPECS.md); detailed work ite
 | 1. Annotation editing | Settings page (feature-declared app-wide defaults) | In Progress | Page, registry and Reading Setting done (#5); Ink, Edit and Text (default font, #19) done; Links Setting done (#20) |
 | 1. Annotation editing | Undo/redo | In Progress | Undo stack, Ink draw/highlight/erase (#7, #8), lasso (#10, #11) Symbol (#12), Cover (#18) and Text box (#19) commands done |
 | 1. Annotation editing | Autosave | Not Started | — |
+| 1. Annotation editing | Fixes from the manual checks of 2026-12-05 | Not Started | Grilled and in SPECS; #56 toolbar (with the badge bug), #57 slurs, #58 frames and Covers, #59 Lasso, in that order, before #55 |
 | 1. Annotation editing | Release (signed APK, dev package, R8, icon) | In Progress | Decided 2026-12-05 (SPECS → Release, ADR 0004); #53 build setup done (dev package `com.violinsheet.debug`, 1.0.0, R8, `scripts/make-release-key.sh` and `sign-release.sh`); the user creates the release key; #54 icon (mockup with the user), #55 tablet switch-over (with the user) |
 | 1. Annotation editing | Sharps/flats/naturals with spacing adjustment | Post-V1.0 | Needs music data |
 | 1. Annotation editing | Paste Ink across Sheets | Post-V1.0 | — |
