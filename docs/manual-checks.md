@@ -19,21 +19,26 @@ The user's notes from the checks of 2026-12-05 that change behaviour; settled in
 - Hairpins (#17, end dot dragged past the start): "Why does the selection box seem to shift in addition to resizing just before flipping the direction? Happens more when I am zoomed out, and doesn't happen if I am fully zoomed in." Cause: a short hairpin's frame is held at the minimum side on screen (`minSidePx`), centred on the hairpin, so it slides at half the pen's speed. Waiting on the user: fine, or change (e.g. anchor the frame to the end not being dragged)?
 - Covers (#18, selecting a Cover): "While selecting the cover, show the covered printed markings behind in transparent."
 - Covers (#18, corner resize): "I want the resize to be able to flip to the other side such as dragging a right corner past the left one, and don't have the selection box shift."
+- Target badges (#36): "There seems to be a white circle overlapping and covering the original eraser/lasso button." Likely a bug (the badge's background); confirm with a screenshot.
+- Portrait slot (#36): "There is a lot of gap to scroll on some of the symbol types. Can you shrink them dynamically. Also, opening the symbol panel and then scrolling seems to move the panel as well. Keep it at one place."
+- Tap cycling (#36): "Doesn't cycle at all if I use the symbol to select but works on lasso" (two small fingerings close together; spec: cycling is a Lasso rule).
+- Lasso small nudge (#36): "Can you add a timer that allows small nudge movements? Just long enough to distinguish from taps."
+- Lasso on Ink (#36): "Can you increase the lasso selection window tolerance on ink?" Unclear: the tap's hit area, the loop's enclosure, or the 8 dp move threshold.
 
 ## Tool row and target (#36)
 
 "Misfit": the Lasso's selection when it doesn't fit the target, e.g. Ink selected by Undo while the target is Symbols. It can only be moved and deleted.
 
-- [ ] Pick Symbol, then Pen, and each time hold the S Pen side button over a Symbol crossed by Ink: only the Symbols (after Symbol) or only the Ink (after Pen) are erased.
-- [ ] The target badges on the Eraser and Lasso are readable at arm's length, with the button selected and not.
-- [ ] In portrait, the slot still feels usable when it scrolls (about 220 dp visible).
-- [ ] Tap the same spot several times with a normal, slightly shaky hand: it goes fingering, Cover, fingering and doesn't start over or move anything.
-- [ ] Two small fingerings close together: cycling and picking the one you want feels right (the 24 dp handles cover the whole frame of a small one).
-- [ ] Lasso on Ink: tap with normal hand jitter on a selected stroke: it never moves, and the next stroke under it is selected.
-- [ ] Lasso on Ink: a small nudge (under about 8 dp) needs the pen to go out and back; is that workable?
-- [ ] Lasso on Ink: rest the palm between two taps on overlapping strokes: the second tap still picks the next one.
-- [ ] Lasso on Ink: pinch between two taps on overlapping strokes: the second tap still picks the next one.
-- [ ] Lasso on Ink: resize and rotate handles start after about 8 dp and follow the pen without feeling late.
+- [x] Pick Symbol, then Pen, and each time hold the S Pen side button over a Symbol crossed by Ink: only the Symbols (after Symbol) or only the Ink (after Pen) are erased.
+- [x] The target badges on the Eraser and Lasso are readable at arm's length, with the button selected and not.
+- [x] In portrait, the slot still feels usable when it scrolls (about 220 dp visible).
+- [x] Tap the same spot several times with a normal, slightly shaky hand: it goes fingering, Cover, fingering and doesn't start over or move anything.
+- [x] Two small fingerings close together: cycling and picking the one you want feels right (the 24 dp handles cover the whole frame of a small one).
+- [x] Lasso on Ink: tap with normal hand jitter on a selected stroke: it never moves, and the next stroke under it is selected.
+- [x] Lasso on Ink: a small nudge (under about 8 dp) needs the pen to go out and back; is that workable?
+- [x] Lasso on Ink: rest the palm between two taps on overlapping strokes: the second tap still picks the next one.
+- [x] Lasso on Ink: pinch between two taps on overlapping strokes: the second tap still picks the next one.
+- [x] Lasso on Ink: resize and rotate handles start after about 8 dp and follow the pen without feeling late.
 - [ ] Misfit (Lasso on Symbols, Undo of an Ink move): a palm resting while the pen drags it doesn't move the Page.
 - [ ] A second pen down after a lost lift during a misfit drag: the first drag stays as done, nothing hangs.
 - [ ] S Pen side button held over a misfit: the misfit is cleared and the target's items are erased, not the misfit.
