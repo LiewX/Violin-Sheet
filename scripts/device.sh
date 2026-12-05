@@ -20,7 +20,7 @@ install_app() { install_if_changed app; }
 # The user's screen settings, saved on the tablet by the first `dim` so any agent or session can `undim`.
 SCREEN_SAVED=/data/local/tmp/violinsheet-screen.txt
 
-# Keeps the screen on (the tablet has a PIN, so it must never sleep mid-check) at minimum brightness. Saves the
+# Keeps the screen on (so it doesn't time out mid-check) at minimum brightness. Saves the
 # user's stay-awake, auto-brightness and brightness once; later calls keep that first saved copy.
 dim() {
     # A brightness of 1 is our own dimming (the saved copy was lost): don't save it as the user's.
@@ -46,15 +46,16 @@ dim() {
 # The debug app's red blinking "Hands off: testing" label (a broadcast; a relaunch or a device test restarts the app and loses it, so both resend it).
 testing_label() { adb shell am broadcast -a com.violinsheet.debug.TESTING --ez on "$1" -p $APP >/dev/null; }
 
-# Puts back what the first `dim` saved, then forgets it. Does nothing if nothing is saved. A saved copy that isn't
+# Puts back what the first `dim` saved, then forgets it, then turns the screen off (also if nothing is saved). A saved copy that isn't
 # three values, each an integer or `null` (never set: deleted again), is left alone and reported.
 undim() {
     testing_label false
     local saved
     saved=$(adb shell "cat $SCREEN_SAVED 2>/dev/null" | tr -d '\r')
-    [ -n "$saved" ] || return 0
+    if [ -z "$saved" ]; then adb shell input keyevent KEYCODE_SLEEP; return 0; fi
     if ! [[ "$saved" =~ ^(-?[0-9]+|null)\ (-?[0-9]+|null)\ (-?[0-9]+|null)$ ]]; then
         echo "undim: unexpected saved screen settings '$saved' in $SCREEN_SAVED; restore them by hand" >&2
+        adb shell input keyevent KEYCODE_SLEEP
         return 1
     fi
     set -- $saved
@@ -63,6 +64,7 @@ undim() {
     put_back_screen_value system screen_brightness_mode "$2"
     put_back_screen_value system screen_brightness "$3"
     adb shell rm -f "$SCREEN_SAVED"
+    adb shell input keyevent KEYCODE_SLEEP
 }
 
 launch() {
@@ -151,7 +153,7 @@ db_col() {
 # Prints one Setting's stored value (empty if it holds the default).
 setting() { db_col "select value from SettingValue where key='$1'"; }
 
-# Saves all SettingValue rows as key=value lines to file $1. Fails (leaving $1 untouched) if the dump is empty or malformed.
+# Saves all SettingValue rows as key=value lines to file $1. Fails (leaving $1 untouched) if the read fails or the dump is malformed; no rows writes an empty file.
 save_settings() {
     local tmp="$1.tmp"
     db_col "select key || '=' || value from SettingValue order by key" >"$tmp" || { rm -f "$tmp"; echo "save_settings: reading the database failed" >&2; return 1; }
@@ -159,26 +161,28 @@ save_settings() {
     mv "$tmp" "$1"
 }
 
-# Succeeds if file $1 is non-empty, every line is key=value, and no value holds ' ~ or a backslash.
+# Succeeds if file $1 exists (empty = all defaults), every line is key=value, and no value holds ' ~ or a backslash.
 settings_file_ok() {
-    [ -s "$1" ] || { echo "settings file $1 is empty" >&2; return 1; }
+    [ -f "$1" ] || { echo "settings file $1 is missing" >&2; return 1; }
     grep -qvE '^[A-Za-z0-9._]+=' "$1" && { echo "settings file $1 has a malformed line" >&2; return 1; }
     grep -qE "['~\\]" "$1" && { echo "settings file $1: a value holds ' ~ or a backslash" >&2; return 1; }
     return 0
 }
 
 # Puts the rows saved in $1 back through RestoreSettingsDeviceTest (deletes the current keys, stores the saved ones),
-# relaunches, and diffs a fresh dump against the file. Refuses an empty or malformed file before touching the tablet.
+# relaunches, and diffs a fresh dump against the file. Refuses a missing or malformed file before touching the tablet; an empty file means all defaults.
 restore_settings() {
     PROVED_SHEET=
     settings_file_ok "$1" || return 1
     local keys put out
     keys=$(db_col "select key from SettingValue" | paste -sd,)
     put=$(paste -sd'~' "$1")
-    install_if_changed test || { echo "restore_settings: install failed" >&2; return 1; }
-    out=$(adb shell "am instrument -w -e class $KT_PKG.RestoreSettingsDeviceTest -e keys '$keys' -e put '$put' $APP.test/androidx.test.runner.AndroidJUnitRunner")
-    echo "$out" | tail -3
-    echo "$out" | grep -q '^OK (' || { echo "restore_settings: instrumentation failed" >&2; return 1; }
+    if [ -n "$keys$put" ]; then
+        install_if_changed test || { echo "restore_settings: install failed" >&2; return 1; }
+        out=$(adb shell "am instrument -w -e class $KT_PKG.RestoreSettingsDeviceTest -e keys '$keys' -e put '$put' $APP.test/androidx.test.runner.AndroidJUnitRunner")
+        echo "$out" | tail -3
+        echo "$out" | grep -q '^OK (' || { echo "restore_settings: instrumentation failed" >&2; return 1; }
+    fi
     launch; sleep 2
     save_settings "$1.now" || return 1
     diff --strip-trailing-cr "$1" "$1.now" && echo "settings restored: no diff"; local rc=$?; rm -f "$1.now"; return $rc

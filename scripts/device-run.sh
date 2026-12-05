@@ -49,12 +49,25 @@ check_time_line() {
     printf '%s  %ss  exit %s  %s\n' "$(basename "$0")" $((SECONDS - CHECK_START)) "$DEVICE_EXIT_CODE" "$(date '+%Y-%m-%d %H:%M:%S')" >>"$(dirname "$0")/times.txt"
 }
 
+wake_screen() {
+    local i
+    adb shell input keyevent KEYCODE_WAKEUP
+    adb shell wm dismiss-keyguard
+    for i in 1 2 3 4 5 6; do
+        adb shell dumpsys window | grep -q 'isKeyguardShowing=false' && return 0
+        sleep 0.5
+    done
+    fail "lock screen still showing (a PIN set again?): stop and report"
+    return 1
+}
+
 begin_check() {
     local acc rot density
     [ "$DEVICE_LOCK_OWNER" = "$$" ] || { echo "FAIL: begin_check in a child shell would overwrite the owner's guard baseline"; exit 1; }
     CHECK_START=$SECONDS
     on_exit check_time_line
     on_exit 'rm -f "$UI_CACHE" "$UI_CACHE.tmp"'
+    wake_screen || exit 1
     guard_start || exit 1
     acc=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
     rot=$(adb shell settings get system user_rotation | tr -d '\r')

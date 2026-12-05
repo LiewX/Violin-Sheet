@@ -154,3 +154,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #53 | 1 | opus | UI | 8 / 0 / 0 / 0 | 101 | 38 | | 0.38 | v11 | dev package `com.violinsheet.debug`, version 1.0.0, helper package names; no tablet |
 | #53 | 2 | opus | UI | 5 / 0 / 0 / 2 | 114 | 49 | 65 (same implementer) | 0.43 | v11 | R8, rotated signing scripts; unknowns: R8 rules, apksigner rotation from Git Bash; +10k part 1 |
 | #56 | 1 | sonnet | UI | 5 / 1 / 2 / 0 | 118 | 115 | 131 (same implementer) | 0.97 | v11 | portrait Symbol row, frozen panel anchor, target badge |
+| helpers2 | 1 | sonnet | logic/storage | 4 / 0 / 2 / 1 | 87 | 77 | 85 (same implementer) | 0.89 | v11 | slot_swipe, pick_symbol_group, wait_for_desc, empty Settings baseline, screen sleep/wake |
