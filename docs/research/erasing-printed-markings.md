@@ -2,6 +2,8 @@
 
 **Status:** research only, for a Post-V1.0 feature. Written 2026-12-05, revised the same day after a review and a second round of prototype measurements. Nothing here has been decided by the user yet: every choice below is provisional until a grilling (see [Decisions taken in this session without the user](#10-decisions-taken-in-this-session-without-the-user)). No app code, spec or ADR was changed.
 
+**User decision after the research (2026-12-05):** sharps, flats, naturals and doubles are to be **erasable**, both beside notes and in key signatures. An accidental goes when the rub is aimed at it (covers most of it) and stays protected from rubs aimed at nearby markings. This replaces their place in the protected list below (section 3.2, decision 3 in section 10); the aimed-rub rule is untested and is measured in issue #43. Work is tracked in issues #43–#52.
+
 **The feature** (`docs/SPECS.md`, Post-V1.0): "the Eraser on target Symbols also removes Printed markings it touches, by covering them automatically. Related to Gesture Covers."
 
 **Tags:** *measured* means the Python prototype measured it on a laptop. *Estimate* or *inference* means nobody measured it (my reasoning or a source's). A link means a cited source says it.
