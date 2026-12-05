@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
@@ -36,6 +37,7 @@ internal fun TextPenLayer(
     layouts: TextLayouts,
     selectionColour: Color,
     onPenDown: (pageIndex: Int) -> Unit,
+    alpha: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val currentPlacements by rememberUpdatedState(placements)
@@ -151,7 +153,9 @@ internal fun TextPenLayer(
     }) {
         val draft = typing?.draft
         val page = draft?.let { placements.firstOrNull { p -> p.pageIndex == it.pageIndex } }
-        if (draft != null && page != null) TextEditor(draft, page, layouts, text)
+        if (draft != null && page != null) {
+            Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }) { TextEditor(draft, page, layouts, text) }
+        }
         if (typing == null) TextFrame(placements, boxes, selection, layouts, selectionColour, Modifier.fillMaxSize())
     }
 }

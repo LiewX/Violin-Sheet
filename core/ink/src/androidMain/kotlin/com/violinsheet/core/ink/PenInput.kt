@@ -18,7 +18,7 @@ import androidx.ink.strokes.StrokeInput
  * A wet stroke's tool, which the Ink API stroke doesn't carry, and the Page its points are in: the one the pen started
  * on, or the nearest one when it started off every Page. [start] is where that Page was at pen down.
  */
-internal class WetStroke(val start: PagePlacement, val tool: StrokeTool)
+internal class WetStroke(val start: PagePlacement, val tool: StrokeTool, val colour: Int)
 
 /**
  * The pen's input: draws, erases and lassos as [state]'s tool says. Pen input goes through Compose rather than a View
@@ -69,6 +69,11 @@ internal fun Modifier.penInput(state: InkLayerState, hostView: View): Modifier =
                                 sizeCursorRadius(state.tool, state.eraser, event.isEraseHeld(), it.scale)
                             }
                             state.sizeCircle = radius?.let { change.position to it }
+                            val held = page != null && event.isEraseHeld()
+                            if (held != state.eraseHover) {
+                                state.eraseHover = held
+                                state.onEraseHover(held)
+                            }
                         }
                         change.pressed && !change.previousPressed -> {
                             state.sizeCircle = null
@@ -117,9 +122,9 @@ internal fun Modifier.penInput(state: InkLayerState, hostView: View): Modifier =
                             event.motionEvent?.let(hostView::requestUnbufferedDispatch)
                             stroke = strokesView.startStroke(
                                 input(change, change.position, change.uptimeMillis),
-                                brush(draw.tool, draw.colour, draw.size),
+                                brush(draw.tool, colourWithAlpha(draw.colour, state.alpha), draw.size),
                                 page.pageToScreen(),
-                            ).also { state.wetStrokes[it] = WetStroke(page, draw.tool) }
+                            ).also { state.wetStrokes[it] = WetStroke(page, draw.tool, draw.colour) }
                             change.consume()
                         }
                         erasing != null && change.id == penPointer && change.pressed -> {

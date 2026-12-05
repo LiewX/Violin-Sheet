@@ -30,6 +30,9 @@ internal class InkLayerState(
     var selection by mutableStateOf(selection)
     var lasso by mutableStateOf(lasso)
     var onPenDown by mutableStateOf(onPenDown)
+    var alpha by mutableStateOf(1f)
+    var onEraseHover: (Boolean) -> Unit = {}
+    var eraseHover = false
 
     /** The ids of the strokes InkLayer was given. */
     var ids by mutableStateOf(emptySet<Long>())

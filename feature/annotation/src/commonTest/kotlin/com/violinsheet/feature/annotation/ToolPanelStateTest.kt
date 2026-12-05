@@ -35,6 +35,14 @@ class ToolPanelStateTest {
         assertNull(panel.open)
     }
 
+    @Test fun layersPanelOpensAndTheSameButtonClosesIt() {
+        val panel = ToolPanelState()
+        panel.toggle(Panel.Layers)
+        assertEquals(Panel.Layers, panel.open)
+        panel.toggle(Panel.Layers)
+        assertNull(panel.open)
+    }
+
     @Test fun fingerTapWithNoPanelOpenIsLeftToTheSheet() = assertFalse(ToolPanelState().fingerTapped())
 
     @Test fun edgeTapNotTypingIsLeftToTheTurnWithThePanelOpen() {
@@ -144,21 +152,26 @@ class ToolPanelStateTest {
 
     @Test
     fun panelCentresOnTheAnchor() {
-        val home = PanelHome(left = 1000f, width = 200f, rootWidth = 2800f)
-        assertEquals(400f, home.shiftTo(1500f))
-        assertEquals(0f, home.shiftTo(1100f))
+        val home = PanelHome(left = 1000f, width = 600f, rootWidth = 2960f)
+        assertEquals(180f, home.shiftTo(1480f, 200f, 2760f))
     }
 
     @Test
-    fun panelShiftStaysOnScreen() {
-        val home = PanelHome(left = 1000f, width = 200f, rootWidth = 1600f)
-        assertEquals(-1000f, home.shiftTo(20f))
-        assertEquals(400f, home.shiftTo(1590f))
+    fun panelLinesUpWithTheEndsOfTheBar() {
+        val home = PanelHome(left = 1000f, width = 600f, rootWidth = 2960f)
+        assertEquals(-800f, home.shiftTo(200f, 200f, 2760f))
+        assertEquals(1160f, home.shiftTo(2900f, 200f, 2760f))
     }
 
     @Test
-    fun panelWiderThanScreenSitsAtTheLeftEdge() {
-        val home = PanelHome(left = 100f, width = 2000f, rootWidth = 1600f)
-        assertEquals(-100f, home.shiftTo(800f))
+    fun panelWiderThanTheBarIsCentredOnIt() {
+        val home = PanelHome(left = 100f, width = 2000f, rootWidth = 2960f)
+        assertEquals(200f, home.shiftTo(800f, 600f, 2000f))
+    }
+
+    @Test
+    fun panelWithoutAnAnchorStaysCentredOnTheBar() {
+        val home = PanelHome(left = 1000f, width = 600f, rootWidth = 2960f)
+        assertEquals(0f, home.shiftTo(null, 200f, 2760f))
     }
 }

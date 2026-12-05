@@ -1,5 +1,6 @@
 package com.violinsheet.core.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -20,4 +21,5 @@ data class Sheet(
     val advanceByOne: Boolean? = null,
     /** The Sheet's factor on its Symbols' size, set with the Edit mode slider; null = 100%. */
     val symbolScale: Float? = null,
+    @ColumnInfo(defaultValue = "0") val hiddenLayers: Int = 0,
 )

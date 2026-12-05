@@ -1,10 +1,13 @@
 package com.violinsheet.feature.annotation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,7 +21,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +47,8 @@ import kotlinx.coroutines.flow.map
 
 /** The bar keeps this far from each side of the screen; on a narrow screen its slot gives way (design §6). */
 private val SCREEN_GUTTER = 16.dp
+
+private val LAYERS_DOT = Color(0xFFF2B8B5)
 
 /** [panel] is shared with the screen, whose pen touches and finger taps or page turns close it (see ToolPanelState). */
 @Composable
@@ -77,8 +85,14 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
         }.distinctUntilChanged()
     }.collectAsState(initial = null)
     val textSlot by remember(viewModel) { viewModel.text.slotState() }.collectAsState(initial = TextSlotState())
+    val switches by viewModel.layers.switches.collectAsState()
+    val messageViews = rememberLayerViews(viewModel, withHover = false)
     val scrolls = rememberPaletteScrolls(tools)
-    LaunchedEffect(toolState) { panel.close() }
+    val flipMovesTarget = remember { BooleanArray(1) }
+    // A switch flip that moves the target changes toolState but must leave the Layers panel open; any other change closes it.
+    LaunchedEffect(toolState) {
+        if (flipMovesTarget[0]) flipMovesTarget[0] = false else panel.close()
+    }
     LaunchedEffect(toolState.tool) { viewModel.dismissLink() }
     BarLayout(
         toolState,
@@ -88,7 +102,23 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
         saveFailed,
         onBarHeight = onBarHeight,
         linkBar = { LinkBar(viewModel.text.links) },
+        layersHidden = switches?.hidden?.isNotEmpty() == true,
+        seeThrough = {
+            val named = Layer.entries.filter { messageViews?.get(it) == LayerView.SeeThrough }.toSet()
+            if (panel.open == null && named.isNotEmpty()) {
+                SeeThroughMessage(named) { named.forEach { viewModel.setLayerShown(it, true) } }
+            }
+        },
         panelContent = { open ->
+            if (open == Panel.Layers) {
+                val current = switches ?: LayerSwitches()
+                LayersPanel(current) { layer, shown ->
+                    flipMovesTarget[0] = switches != null && !shown &&
+                        targetAfterHiding(toolState.tool, toolState.target, layer, current.hidden + layer) != toolState.target
+                    viewModel.setLayerShown(layer, shown)
+                }
+                return@BarLayout
+            }
             when (toolState.tool) {
                 Tool.Symbol -> when (open) {
                     Panel.SymbolGroup -> SymbolGroupPanel(editTools, viewModel::setEditTools, panel)
@@ -158,6 +188,8 @@ internal fun BarLayout(
     panelContent: @Composable (Panel) -> Unit,
     onBarHeight: (Int) -> Unit = {},
     linkBar: @Composable () -> Unit = {},
+    seeThrough: @Composable () -> Unit = {},
+    layersHidden: Boolean = false,
     slot: @Composable () -> Unit,
 ) {
     Column(
@@ -166,11 +198,12 @@ internal fun BarLayout(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolPanel(panel, panelContent)
+        seeThrough()
         linkBar()
         if (saveFailed) Text("Last change not saved", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
         // Only the bar is measured (not the panel or warning above it), so the Page fits above the bar alone.
         Surface(
-            modifier = Modifier.onSizeChanged { onBarHeight(it.height) }.semantics { contentDescription = "Toolbar" },
+            modifier = Modifier.onSizeChanged { onBarHeight(it.height) }.onGloballyPositioned { panel.bar = it.boundsInRoot() }.semantics { contentDescription = "Toolbar" },
             shape = RoundedCornerShape(24.dp),
             tonalElevation = BAR_ELEVATION,
             shadowElevation = BAR_ELEVATION,
@@ -192,8 +225,18 @@ internal fun BarLayout(
                 ToolbarDivider()
                 SlotFrame(toolState.tool, slot)
                 ToolbarDivider()
-                IconButton(onClick = {}, enabled = false, modifier = Modifier.size(40.dp)) {
-                    Icon(LayersIcon, contentDescription = "Layers")
+                Box {
+                    Choice(
+                        selected = panel.open == Panel.Layers,
+                        label = "Layers",
+                        onClick = { panel.toggle(Panel.Layers) },
+                        modifier = Modifier.anchorsPanel(panel, Panel.Layers),
+                    ) {
+                        Icon(LayersIcon, contentDescription = null)
+                    }
+                    if (layersHidden) {
+                        Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(8.dp).background(LAYERS_DOT, CircleShape))
+                    }
                 }
             }
         }

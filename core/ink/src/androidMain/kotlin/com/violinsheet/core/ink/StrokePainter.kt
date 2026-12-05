@@ -34,6 +34,11 @@ internal fun brush(tool: StrokeTool, colour: Int, size: Float) = Brush.createWit
  */
 private val multiply = Paint().apply { blendMode = BlendMode.MULTIPLY }
 
+internal fun colourWithAlpha(colour: Int, alpha: Float): Int {
+    val scaled = ((colour ushr 24) * alpha).toInt()
+    return (scaled shl 24) or (colour and 0xFFFFFF)
+}
+
 /** Sets this matrix to [transform] on Page coordinates, for drawing the selected strokes where a drag takes them. */
 private fun Matrix.setTo(transform: StrokeTransform) = transform.run {
     setTranslate(-pivot.x, -pivot.y)
@@ -72,7 +77,17 @@ internal class StrokePainter {
         built.keys.retainAll(ids)
     }
 
-    fun draw(native: Canvas, placements: List<PagePlacement>, strokes: List<InkStroke>, selection: Selection?, selectedIds: Set<Long>) {
+    fun draw(
+        native: Canvas,
+        placements: List<PagePlacement>,
+        strokes: List<InkStroke>,
+        selection: Selection?,
+        selectedIds: Set<Long>,
+        alpha: Float = 1f,
+    ) {
+        val fade = alpha < 1f
+        val penLayer = if (fade) Paint().apply { this.alpha = (alpha * 255).toInt() } else null
+        val highlighterLayer = if (fade) Paint().apply { blendMode = BlendMode.MULTIPLY; this.alpha = (alpha * 255).toInt() } else multiply
         // The selected strokes are drawn in their own places in the list, moved by the drag in progress: the strokes
         // already built are reused, so nothing is rebuilt per frame and the drawing order stays.
         val preview = selection?.preview
@@ -84,15 +99,16 @@ internal class StrokePainter {
             if (previewing) previewToScreen.setConcat(toScreen, previewMatrix)
             native.save()
             native.concat(toScreen)
-            var multiplying = false
+            var layered: Boolean? = null
             for (stroke in strokes) {
                 if (stroke.pageIndex != placement.pageIndex) continue
                 // Consecutive highlighter strokes share one multiplied layer, clipped to the Page.
                 val highlighter = stroke.tool == StrokeTool.Highlighter
-                if (highlighter != multiplying) {
-                    if (highlighter) native.saveLayer(0f, 0f, placement.pageSize.width, placement.pageSize.height, multiply)
-                    else native.restore()
-                    multiplying = highlighter
+                if (highlighter != layered) {
+                    if (layered == true || (layered == false && fade)) native.restore()
+                    val layerPaint = if (highlighter) highlighterLayer else penLayer
+                    if (layerPaint != null) native.saveLayer(0f, 0f, placement.pageSize.width, placement.pageSize.height, layerPaint)
+                    layered = highlighter
                 }
                 val inkApi = built[stroke.id]?.takeIf { it.first === stroke }?.second
                     ?: stroke.toInkApi().also { built[stroke.id] = stroke to it }
@@ -105,7 +121,7 @@ internal class StrokePainter {
                     renderer.draw(native, inkApi, toScreen)
                 }
             }
-            if (multiplying) native.restore()
+            if (layered == true || (layered == false && fade)) native.restore()
             native.restore()
         }
     }

@@ -12,10 +12,11 @@ import com.violinsheet.core.data.SheetImporter
 import com.violinsheet.core.data.SheetRepository
 import com.violinsheet.core.data.appDatabase
 import com.violinsheet.core.data.ink.InkRepository
-import com.violinsheet.core.data.symbol.SymbolRepository
-import com.violinsheet.core.data.symbol.SymbolScaleRepository
+import com.violinsheet.core.data.layer.LayerSwitchRepository
 import com.violinsheet.core.data.settings.SettingsRegistry
 import com.violinsheet.core.data.settings.SettingsStore
+import com.violinsheet.core.data.symbol.SymbolRepository
+import com.violinsheet.core.data.symbol.SymbolScaleRepository
 import com.violinsheet.feature.annotation.EraserMemory
 import com.violinsheet.feature.annotation.EditSettings
 import com.violinsheet.feature.annotation.InkSettings
@@ -38,6 +39,7 @@ class ViolinSheetApp : Application() {
     val inkRepository by lazy { InkRepository(database.inkDao(), appScope) }
     val symbolRepository by lazy { SymbolRepository(database.symbolDao(), appScope) }
     val symbolScaleRepository by lazy { SymbolScaleRepository(database.symbolScaleDao(), appScope) }
+    val layerSwitchRepository by lazy { LayerSwitchRepository(database.layerSwitchDao(), appScope) }
     val sheetImporter by lazy { SheetImporter(this, sheetRepository) }
 
     override fun onCreate() {

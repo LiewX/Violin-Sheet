@@ -3,23 +3,35 @@ package com.violinsheet.feature.annotation
 import androidx.compose.ui.geometry.Offset
 import com.violinsheet.core.ink.Eraser
 import com.violinsheet.feature.annotation.edit.EditInput
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 internal class TargetErasing(
     private val history: UndoStack,
     private val inkState: InkModeState,
     private val editState: EditModeState,
     private val allTarget: () -> Boolean,
+    private val onAllErase: () -> Unit,
 ) {
     private var gesture: Gesture? = null
+
+    private val _erasingAll = MutableStateFlow(false)
+    val erasingAll: StateFlow<Boolean> = _erasingAll.asStateFlow()
 
     private class Gesture(val all: Boolean, val reach: Float)
 
     fun begin(eraser: Eraser) {
         gesture = null
+        _erasingAll.value = false
         if (history.groupOpen) return
         val all = allTarget()
         inkState.beginErase(eraser)
-        if (all) editState.beginSymbolErase()
+        if (all) {
+            editState.beginSymbolErase()
+            _erasingAll.value = true
+            onAllErase()
+        }
         gesture = Gesture(all, eraser.size / 2)
     }
 
@@ -38,6 +50,7 @@ internal class TargetErasing(
     fun end(cancelled: Boolean) {
         val gesture = gesture ?: return
         this.gesture = null
+        _erasingAll.value = false
         if (!gesture.all) return inkState.endErase(cancelled)
         history.together {
             inkState.endErase(cancelled)

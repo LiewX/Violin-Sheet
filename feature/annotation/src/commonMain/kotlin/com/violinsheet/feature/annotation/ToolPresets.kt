@@ -89,10 +89,17 @@ internal fun PaletteSwatches(
             } else {
                 { onPick(colour) }
             }
-            Choice(selected, "${colourName(colour, factory)} $name", onClick) { ColourDot(colour) }
+            Choice(selected, "${colourName(colour, factory)} $name", onClick, modifier = Modifier.anchorsPanel(panel, Panel.EditColour(colour))) {
+                ColourDot(colour)
+            }
         }
     }
-    Choice(selected = panel.open == Panel.AddColour, label = "Add $name colour", onClick = { panel.toggle(Panel.AddColour, current) }) {
+    Choice(
+        selected = panel.open == Panel.AddColour,
+        label = "Add $name colour",
+        onClick = { panel.toggle(Panel.AddColour, current) },
+        modifier = Modifier.anchorsPanel(panel, Panel.AddColour),
+    ) {
         Box(Modifier.size(24.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
             Text("+", style = MaterialTheme.typography.titleMedium)
         }
@@ -185,7 +192,7 @@ private fun SizeChoices(
         } else {
             { onSize(preset) }
         }
-        Choice(selected, "$title size ${formatPoints(preset)} pt", onClick, enabled) {
+        Choice(selected, "$title size ${formatPoints(preset)} pt", onClick, enabled, modifier = Modifier.anchorsPanel(panel, Panel.EditPreset(i))) {
             Box(Modifier.size(PRESET_DOTS[i]).clip(CircleShape).then(dot()))
         }
     }

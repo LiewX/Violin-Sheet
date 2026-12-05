@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import com.violinsheet.core.data.ink.InkDao
 import com.violinsheet.core.data.ink.InkStrokeRow
+import com.violinsheet.core.data.layer.LayerSwitchDao
 import com.violinsheet.core.data.settings.SettingDao
 import com.violinsheet.core.data.settings.SettingValue
 import com.violinsheet.core.data.symbol.CoverRow
@@ -18,7 +19,7 @@ import com.violinsheet.core.data.text.TextBoxRow
 
 @Database(
     entities = [Sheet::class, SettingValue::class, InkStrokeRow::class, SymbolRow::class, PageStaffSpaceRow::class, CoverRow::class, TextBoxRow::class],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // Sheet.deletedAt
         AutoMigration(from = 2, to = 3), // Sheet.advanceByOne
@@ -29,6 +30,7 @@ import com.violinsheet.core.data.text.TextBoxRow
         AutoMigration(from = 7, to = 8), // PageStaffSpace, Sheet.symbolScale
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11), // Sheet.hiddenLayers
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -42,6 +44,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun symbolDao(): SymbolDao
 
     abstract fun symbolScaleDao(): SymbolScaleDao
+
+    abstract fun layerSwitchDao(): LayerSwitchDao
 }
 
 // Room's KSP processor generates the actual for each target.

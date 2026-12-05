@@ -31,6 +31,9 @@ expect fun InkLayer(
     onPenDown: (pageIndex: Int) -> Unit,
     penEnabled: Boolean = true,
     frameHandles: Boolean = true,
+    strokesShown: Boolean = true,
+    alpha: Float = 1f,
+    onEraseHover: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 )
 

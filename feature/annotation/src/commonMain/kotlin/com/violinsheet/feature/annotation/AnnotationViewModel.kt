@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.violinsheet.core.data.ink.InkRepository
+import com.violinsheet.core.data.layer.LayerSwitchStore
 import com.violinsheet.core.data.settings.SettingsStore
 import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
@@ -49,6 +50,7 @@ class AnnotationViewModel(
     /** Page `pageIndex`'s staff space in Page points, or null for no staff (see SymbolScales). */
     detectStaffSpace: suspend (pageIndex: Int, pageSize: Size) -> Float?,
     samplePaper: suspend (pageIndex: Int, pageSize: Size, rect: Rect) -> Int = { _, _, _ -> 0xFFFFFFFF.toInt() },
+    layerStore: LayerSwitchStore? = null,
     /** Gives the id of a placed Symbol, a pasted stroke, or a piece that can't keep its stroke's place (pieceIds). */
     private val newStrokeId: () -> Long = strokeIds::next,
 ) : ViewModel(), EraseInput, LassoInput {
@@ -98,9 +100,23 @@ class AnnotationViewModel(
         all.tapAt(pageIndex, point, inkReach, near, near)
     }
 
-    private val erasing = TargetErasing(history, inkState, editState) { toolState.value.allTarget }
+    internal val layers = LayerState(sheetId, layerStore, viewModelScope, ::watch)
+
+    private val erasing = TargetErasing(history, inkState, editState, { toolState.value.allTarget }) {
+        layers.wake(setOf(Layer.Ink, Layer.Edit))
+    }
+
+    internal val erasingAll: StateFlow<Boolean> = erasing.erasingAll
+
+    private val layerActions = LayerActions(
+        layers, toolState, erasingAll,
+        { selectedLayers(selection.value, editSelection.value, text.lasso.ids.value, text.selection.value, text.typing.value?.draft?.id) },
+        ::clearSelection, ::change, { _toolState.value = it },
+    )
 
     private val all = AllTarget(toolState, history, lasso, strokes, tools, editState, text, misfit, tapCycle)
+
+    private val historyActions = HistoryActions(history, all, clipboard, inkState, editState, text) { gestureRunning }
 
     /** Edit mode's toolbar choices, kept only while this Sheet is open. */
     val editTools: StateFlow<EditTools> = editState.editTools
@@ -149,6 +165,8 @@ class AnnotationViewModel(
         inkState.load(viewModelScope)
         editState.load()
         text.load()
+        layers.load()
+        text.links.hidden = layerActions::textOutOfView
         for (other in listOf(selection, editSelection)) {
             viewModelScope.launch { other.collect { if (other.value != null) text.clearSelection() } }
         }
@@ -167,12 +185,20 @@ class AnnotationViewModel(
         if (state == toolState.value) return
         clearSelection()
         _toolState.value = state
+        layers.setHover(false)
+        layers.wake(state.usedLayers(false))
     }
+
+    fun setLayerShown(layer: Layer, shown: Boolean) = layerActions.setShown(layer, shown)
+
+    fun eraseHovered(held: Boolean) = layerActions.eraseHovered(held)
 
     fun setEditTools(tools: EditTools) = editState.setEditTools(tools)
 
     /** A pen gesture is in progress that is not in the history yet: undo, redo and paste wait for the lift. */
     private val gestureRunning: Boolean get() = inkState.busy || editState.busy || text.busy
+
+    private val fingerTap = FingerTap(text, { gestureRunning }, ::clearSelection) { layers.wake(setOf(Layer.Text)) }
 
     /** The toolbar now shows [tools]; with [save] off (a preset slider mid-drag) its app-wide changes wait for the release. */
     fun setTools(tools: InkTools, save: Boolean = true) = toolsState.set(tools, save)
@@ -186,22 +212,16 @@ class AnnotationViewModel(
     }
 
     /** The pen went down on Page [pageIndex], with any tool: Paste goes there. */
-    fun onPenDown(pageIndex: Int) = clipboard.onPenDown(pageIndex)
+    fun onPenDown(pageIndex: Int) {
+        layers.wake(toolState.value.usedLayers(false))
+        clipboard.onPenDown(pageIndex)
+    }
 
     fun copySelection() {
         if (misfit.current == null) clipboard.copy()
     }
 
-    fun paste() {
-        // Like undo: a paste waits for the pen to lift, as an erase or a drag in progress is not in the history yet.
-        if (gestureRunning) return
-        if (canPaste.value) {
-            lasso.clearSelection()
-            editState.clearSelection()
-            text.lasso.clear()
-        }
-        clipboard.paste()
-    }
+    fun paste() = historyActions.paste()
 
     override fun lassoDone(pageIndex: Int, pagePoints: List<Offset>) = all.inkLoop(pageIndex, pagePoints)
 
@@ -233,42 +253,19 @@ class AnnotationViewModel(
 
     val isTyping: Boolean get() = text.typing.value != null
 
-    fun onFingerTap(atEdge: Boolean = false, position: Offset = Offset.Unspecified): Boolean {
-        if (text.typing.value != null) {
-            if (text.requestCursor(position)) return true
-            val link = text.links.at(position)
-            if (link != null) {
-                clearSelection()
-                text.links.tapped(link)
-            } else if (atEdge || !text.fingerTap(position)) clearSelection()
-            return true
-        }
-        if (!gestureRunning) text.links.at(position)?.let { text.links.tapped(it); return true }
-        if (!atEdge && !gestureRunning && !text.fingerTap(position)) clearSelection()
-        return false
-    }
+    fun onFingerTap(atEdge: Boolean = false, position: Offset = Offset.Unspecified): Boolean =
+        fingerTap.tap(atEdge, position)
 
-    fun linkAt(position: Offset): TextBox? = if (gestureRunning) null else text.links.at(position)
+    fun linkAt(position: Offset): TextBox? = fingerTap.linkAt(position)
 
     fun dismissLink() = text.links.dismiss()
 
     /** One drawn stroke, as [parts]: one per Page it ran over (InkStroke.splitAtPages). One undo step takes them all. */
     fun addStrokes(parts: List<InkStroke>) = inkState.addStrokes(parts)
 
-    // Undo and redo wait for the pen to lift: an erase or a drag in progress is not in the history yet.
-    fun undo() {
-        if (gestureRunning) return
-        // After a slur's or hairpin's first tap, or on a new Text box with no words, Undo only drops it (clearSelection does).
-        val cancelsFirstTap = editState.slurStart.value != null || text.typing.value?.dropsOnly == true
-        clearSelection()
-        if (!cancelsFirstTap) all.reselectAfter(history::undo)
-    }
+    fun undo() = historyActions.undo()
 
-    fun redo() {
-        if (gestureRunning) return
-        clearSelection()
-        all.reselectAfter(history::redo)
-    }
+    fun redo() = historyActions.redo()
 
     override fun beginErase(eraser: Eraser) {
         // The side button may erase selected strokes, which would leave the selection pointing at nothing.

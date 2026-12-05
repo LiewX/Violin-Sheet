@@ -36,6 +36,7 @@ import com.violinsheet.feature.annotation.Panel
 import com.violinsheet.feature.annotation.SWATCH_GAP
 import com.violinsheet.feature.annotation.ToolPanelState
 import com.violinsheet.feature.annotation.ToolbarDivider
+import com.violinsheet.feature.annotation.anchorsPanel
 import com.violinsheet.feature.annotation.edit.symbol.HairpinIcon
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGlyph
 import com.violinsheet.feature.annotation.edit.symbol.SymbolGroup
@@ -67,6 +68,7 @@ internal fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: T
         Modifier.width(GROUP_SWITCH_WIDTH).height(36.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer)
+            .anchorsPanel(panel, Panel.SymbolGroup)
             .clickable(role = Role.Button) { panel.toggle(Panel.SymbolGroup) }
             .clearAndSetSemantics { contentDescription = "Choose Symbol group" },
         horizontalArrangement = Arrangement.Center,
@@ -93,10 +95,20 @@ internal fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: T
         }
     }
     ToolbarDivider()
-    Choice(selected = panel.open == Panel.SymbolPalette, label = "Symbol colour", onClick = { panel.toggle(Panel.SymbolPalette) }) {
+    Choice(
+        selected = panel.open == Panel.SymbolPalette,
+        label = "Symbol colour",
+        onClick = { panel.toggle(Panel.SymbolPalette) },
+        modifier = Modifier.anchorsPanel(panel, Panel.SymbolPalette),
+    ) {
         ColourDot(symbolColour)
     }
-    Choice(selected = panel.open == Panel.SymbolScale, label = "Symbol scale", onClick = { panel.toggle(Panel.SymbolScale) }) {
+    Choice(
+        selected = panel.open == Panel.SymbolScale,
+        label = "Symbol scale",
+        onClick = { panel.toggle(Panel.SymbolScale) },
+        modifier = Modifier.anchorsPanel(panel, Panel.SymbolScale),
+    ) {
         Text("AA", style = MaterialTheme.typography.labelLarge)
     }
 }

@@ -365,3 +365,10 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] #20: The bar sits well above the toolbar and reads clearly.
 - [ ] #20: zoomed in, with the Link bar up, a one-finger drag closes the bar.
 - [ ] #20: real pen double-tap to start typing in a linked Text box (injected taps can't do it as a pen does).
+- [ ] #21: Hide Ink, then pick the Pen: the old strokes show see-through, a new stroke is see-through too and turns solid only when you switch Ink back on.
+- [ ] #21: Hide Edit, pick Symbol: Symbols and Covers fade together; a Symbol on a Cover shows no Cover edge through it.
+- [ ] #21: With the Lasso on All and Text hidden, a Link bar closes when you cycle the target away from Text.
+- [ ] #21: Hold the S Pen side button while hovering with Ink off and the Pen: strokes show see-through; lift the pen out of range: they stay see-through.
+- [ ] #21: Layers panel: tap Layers, flip each switch; the panel stays open, the dot appears while any is off, and the message pill looks right (dark pill, eye-off icon, "Toggle back") above the Link bar.
+- [ ] #21: Portrait: select a Text box, scroll the slot to Link and tap it with the pen: the Link field opens above the keyboard, centred on the toolbar (the scripted tap never opened it in portrait).
+- [ ] #21: Near either end of the toolbar, a panel lines up with that end of the bar (Layers at the right end).

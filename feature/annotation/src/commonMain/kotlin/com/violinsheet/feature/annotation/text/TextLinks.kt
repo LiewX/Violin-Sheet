@@ -31,7 +31,9 @@ internal class TextLinks(
         }
     }
 
-    fun at(position: Offset): TextBox? = press?.invoke(position)
+    var hidden: () -> Boolean = { false }
+
+    fun at(position: Offset): TextBox? = if (hidden()) null else press?.invoke(position)
 
     fun tapped(box: TextBox) {
         val url = box.link ?: return

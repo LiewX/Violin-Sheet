@@ -3,6 +3,7 @@ package com.violinsheet.feature.annotation
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,6 +41,8 @@ sealed interface Panel {
     data object TextSize : Panel
 
     data object Link : Panel
+
+    data object Layers : Panel
 }
 
 /**
@@ -49,7 +52,7 @@ sealed interface Panel {
 fun InkTools.withColourSaved(tool: Tool, panel: Panel, colour: Int): InkTools = when (panel) {
     is Panel.EditColour -> withColourReplaced(tool, panel.argb, colour)
     Panel.AddColour -> withColourAdded(tool, colour)
-    is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale, Panel.TextSize, Panel.Link -> this
+    is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale, Panel.TextSize, Panel.Link, Panel.Layers -> this
 }
 
 /**
@@ -70,7 +73,8 @@ class ToolPanelState {
     internal var bounds: Rect? = null
     internal var origin = Offset.Zero
 
-    internal var anchor by mutableStateOf<Offset?>(null)
+    internal var bar by mutableStateOf<Rect?>(null)
+    internal val anchors = mutableStateMapOf<Panel, Float>()
 
     /** The panel this gesture's first touch closed: the tap that follows, on what opened it, must not reopen it. */
     private var dismissed: Panel? = null
@@ -135,6 +139,10 @@ class ToolPanelState {
         dismissed = shown
         close()
     }
+}
+
+internal fun Modifier.anchorsPanel(panel: ToolPanelState, opens: Panel): Modifier = onGloballyPositioned {
+    panel.anchors[opens] = it.positionInRoot().x + it.size.width / 2f
 }
 
 /**

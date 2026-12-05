@@ -19,5 +19,8 @@ actual fun InkLayer(
     onPenDown: (pageIndex: Int) -> Unit,
     penEnabled: Boolean,
     frameHandles: Boolean,
+    strokesShown: Boolean,
+    alpha: Float,
+    onEraseHover: (Boolean) -> Unit,
     modifier: Modifier,
 ) = Unit

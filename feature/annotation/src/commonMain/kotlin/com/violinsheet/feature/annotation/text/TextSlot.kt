@@ -19,10 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +36,7 @@ import com.violinsheet.feature.annotation.PaletteSwatches
 import com.violinsheet.feature.annotation.SYMBOL_COLOURS
 import com.violinsheet.feature.annotation.ToolPanelState
 import com.violinsheet.feature.annotation.ToolbarDivider
+import com.violinsheet.feature.annotation.anchorsPanel
 import com.violinsheet.feature.annotation.resources.Edwin_Italic
 import com.violinsheet.feature.annotation.resources.Edwin_Roman
 import com.violinsheet.feature.annotation.resources.Res
@@ -82,14 +80,13 @@ internal fun TextSlot(state: TextSlotState, style: TextStyle, panel: ToolPanelSt
         visible = TEXT_SWATCHES, ringed = state.ringed, onPick = style::pickColour,
     )
     ToolbarDivider()
-    Box(
-        Modifier.onGloballyPositioned {
-            panel.anchor = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
-        },
+    Choice(
+        selected = panel.open == Panel.TextSize,
+        label = "Text size",
+        onClick = { panel.toggle(Panel.TextSize) },
+        modifier = Modifier.anchorsPanel(panel, Panel.TextSize),
     ) {
-        Choice(selected = panel.open == Panel.TextSize, label = "Text size", onClick = { panel.toggle(Panel.TextSize) }) {
-            Text("Aa", style = MaterialTheme.typography.labelLarge)
-        }
+        Text("Aa", style = MaterialTheme.typography.labelLarge)
     }
     ToolbarDivider()
     IconButton(onClick = onLink, enabled = state.hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {

@@ -16,10 +16,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import com.violinsheet.core.ink.InkLayer
 import com.violinsheet.core.ink.PagePlacement
 import com.violinsheet.feature.annotation.edit.EditPenLayer
+import com.violinsheet.feature.annotation.edit.cover.CoverDraftOutline
 import com.violinsheet.feature.annotation.edit.cover.CoverLayer
 import com.violinsheet.feature.annotation.edit.symbol.SymbolLayer
 import com.violinsheet.feature.annotation.edit.symbol.symbolSpace
@@ -76,25 +78,44 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     val density = LocalDensity.current
     val inkSelection = selection?.let { selected -> group?.asInkSelection(selected, density) ?: selected }
     val framePath = remember { Path() }
+    val layerViews = rememberLayerViews(viewModel)
+    val inkView = layerViews?.get(Layer.Ink)
+    val editView = layerViews?.get(Layer.Edit)
+    val textView = layerViews?.get(Layer.Text)
+    LaunchedEffect(textView == LayerView.OutOfView) { if (textView == LayerView.OutOfView) viewModel.dismissLink() }
     Box(Modifier.fillMaxSize().misfitPen(viewModel.misfit, { currentPlacements }, viewModel::onPenDown)) {
-        CoverLayer(placements, covers, coverDrawing, editSelection, selectionColour, Modifier.fillMaxSize())
-        SymbolLayer(placements, symbols, editSelection, symbolPlacing, slurStart, space, fadedSymbols, Modifier.fillMaxSize())
-        TextLayer(placements, textBoxes, typing?.draft?.id, textLayouts, Modifier.fillMaxSize())
+        if (editView != null && editView != LayerView.OutOfView) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = editView.alpha() }) {
+                CoverLayer(placements, covers, coverDrawing, editSelection, selectionColour, Modifier.fillMaxSize())
+                SymbolLayer(placements, symbols, editSelection, symbolPlacing, slurStart, space, fadedSymbols, Modifier.fillMaxSize())
+            }
+        }
+        CoverDraftOutline(placements, coverDrawing, selectionColour, Modifier.fillMaxSize())
+        if (textView != null && textView != LayerView.OutOfView) {
+            TextLayer(
+                placements, textBoxes, typing?.draft?.id, textLayouts,
+                Modifier.fillMaxSize().graphicsLayer { alpha = textView.alpha() },
+            )
+        }
         InkLayer(
             placements, strokes, tools.current(toolState.tool), tools.eraser, viewModel::addStrokes, viewModel,
             inkSelection, viewModel, selectionColour, viewModel::onPenDown,
-            penEnabled = toolState.inkActive && !editPenOnAll, frameHandles = misfit == null, modifier = Modifier.fillMaxSize(),
+            penEnabled = toolState.inkActive && !editPenOnAll, frameHandles = misfit == null,
+            strokesShown = inkView != null && inkView != LayerView.OutOfView,
+            alpha = if (inkView == LayerView.Shown || inkView == null) 1f else SEE_THROUGH_ALPHA,
+            onEraseHover = viewModel::eraseHovered,
+            modifier = Modifier.fillMaxSize(),
         )
         toolState.editTool?.takeIf { !lassoOnAll || editPenOnAll }?.let { tool ->
             EditPenLayer(
                 placements, viewModel.edit, tool, editSelection, selectionColour, viewModel::onPenDown, tools.eraser,
-                toolState.allTarget, { editPenHeld = it }, Modifier.fillMaxSize(),
+                toolState.allTarget, { editPenHeld = it }, Modifier.fillMaxSize(), viewModel::eraseHovered,
             )
         }
         if (toolState.textActive) {
             TextPenLayer(
                 placements, viewModel.text, textBoxes, textSelection, typing, textLayouts, selectionColour, viewModel::onPenDown,
-                Modifier.fillMaxSize(),
+                textView.alpha(), Modifier.fillMaxSize(),
             )
         }
         if (group != null && selection == null) {

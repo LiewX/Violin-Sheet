@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.violinsheet.core.data.ink.InkDao
 import com.violinsheet.core.data.ink.InkRepository
 import com.violinsheet.core.data.ink.InkStrokeRow
+import com.violinsheet.core.data.layer.LayerSwitchStore
 import com.violinsheet.core.data.settings.SettingDao
 import com.violinsheet.core.data.settings.SettingValue
 import com.violinsheet.core.data.settings.SettingsStore
@@ -61,13 +62,14 @@ internal class TextSheet(private val scope: TestScope, private val stored: Map<S
         scope.runCurrent()
     }
 
-    fun open(): AnnotationViewModel {
+    fun open(layerStore: LayerSwitchStore? = null): AnnotationViewModel {
         dao.textBoxRows += row(boxA)
         val factory = viewModelFactory {
             initializer {
                 AnnotationViewModel(
                     sheetId, InkRepository(FakeInkDao(), scope.backgroundScope), repository,
                     SettingsStore(FakeSettings(stored),scope.backgroundScope), EraserMemory(), noScales(scope.backgroundScope), NO_STAFF,
+                    layerStore = layerStore,
                 )
             }
         }

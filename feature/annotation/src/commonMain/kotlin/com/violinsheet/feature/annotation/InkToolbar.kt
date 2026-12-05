@@ -71,10 +71,11 @@ internal fun Choice(
     onClick: () -> Unit,
     enabled: Boolean = true,
     state: String? = null,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Box(
-        Modifier.size(CHOICE_SIZE)
+        modifier.size(CHOICE_SIZE)
             .clip(CircleShape)
             .border(if (selected) 2.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)

@@ -68,7 +68,9 @@ internal fun EditPenLayer(
     allTarget: Boolean,
     onGesture: (open: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onEraseHover: (Boolean) -> Unit = {},
 ) {
+    val currentOnEraseHover by rememberUpdatedState(onEraseHover)
     val currentOnPenDown by rememberUpdatedState(onPenDown)
     val currentOnGesture by rememberUpdatedState(onGesture)
     val currentPlacements by rememberUpdatedState(placements)
@@ -97,6 +99,7 @@ internal fun EditPenLayer(
             var penPointer: PointerId? = null
             var gesture: Gesture? = null
             var eraseCircle = false
+            var eraseHover = false
             val erase = EditEraseGesture(edit, ::pageAt, eraseReach)
             fun eraseAt(screen: Offset) {
                 erase.at(screen)
@@ -159,6 +162,11 @@ internal fun EditPenLayer(
                             !change.pressed && open == null -> {
                                 val held = currentAllTarget && event.type != PointerEventType.Exit && event.isEraseHeld()
                                 sizeCircle = if (held) circleAt(change.position) else null
+                                val sideHeld = event.type != PointerEventType.Exit && pageAt(change.position) != null && event.isEraseHeld()
+                                if (sideHeld != eraseHover) {
+                                    eraseHover = sideHeld
+                                    currentOnEraseHover(sideHeld)
+                                }
                             }
                             open == null || change.id != penPointer -> Unit
                             change.pressed -> {

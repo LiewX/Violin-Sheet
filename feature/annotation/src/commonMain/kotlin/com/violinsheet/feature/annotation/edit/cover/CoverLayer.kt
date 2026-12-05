@@ -25,12 +25,7 @@ internal fun CoverLayer(
     selectionColour: Color,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val outline = remember(density) {
-        with(density) { Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))) }
-    }
     Canvas(modifier) {
-        fun screenRect(page: PagePlacement, rect: Rect) = Rect(page.toScreen(rect.topLeft), page.toScreen(rect.bottomRight))
         for (cover in covers) {
             val page = placements.firstOrNull { it.pageIndex == cover.pageIndex } ?: continue
             val shown = selection?.reshapedCover?.takeIf { it.id == cover.id } ?: cover
@@ -42,6 +37,26 @@ internal fun CoverLayer(
         val page = placements.firstOrNull { it.pageIndex == shown.pageIndex } ?: return@Canvas
         val r = screenRect(page, shown.rect)
         drawRect(Color.White.copy(alpha = DRAFT_FILL_ALPHA), r.topLeft, r.size)
+    }
+}
+
+@Composable
+internal fun CoverDraftOutline(
+    placements: List<PagePlacement>,
+    draft: CoverDraft?,
+    selectionColour: Color,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val outline = remember(density) {
+        with(density) { Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))) }
+    }
+    val shown = draft ?: return
+    val page = placements.firstOrNull { it.pageIndex == shown.pageIndex } ?: return
+    Canvas(modifier) {
+        val r = screenRect(page, shown.rect)
         drawRect(selectionColour, r.topLeft, r.size, style = outline)
     }
 }
+
+private fun screenRect(page: PagePlacement, rect: Rect) = Rect(page.toScreen(rect.topLeft), page.toScreen(rect.bottomRight))

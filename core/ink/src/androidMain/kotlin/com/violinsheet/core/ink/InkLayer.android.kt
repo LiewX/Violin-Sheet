@@ -36,7 +36,7 @@ internal fun Stroke.toInkStrokes(wet: WetStroke, placements: List<PagePlacement>
     }
     val pageIndex = wet.start.pageIndex
     // Strokes finish on the main thread only, as strokeIds needs.
-    val stroke = InkStroke(strokeIds.next(), pageIndex, brush.colorIntArgb, brush.size, points, wet.tool)
+    val stroke = InkStroke(strokeIds.next(), pageIndex, wet.colour, brush.size, points, wet.tool)
     // Cut where the Pages are now, as the wet stroke was drawn through the latest placement too.
     val reference = placements.firstOrNull { it.pageIndex == pageIndex } ?: wet.start
     return stroke.splitAtPages(reference, placements, strokeIds::next)
@@ -56,6 +56,9 @@ actual fun InkLayer(
     onPenDown: (pageIndex: Int) -> Unit,
     penEnabled: Boolean,
     frameHandles: Boolean,
+    strokesShown: Boolean,
+    alpha: Float,
+    onEraseHover: (Boolean) -> Unit,
     modifier: Modifier,
 ) {
     val painter = remember { StrokePainter() }
@@ -70,6 +73,8 @@ actual fun InkLayer(
     state.lasso = lasso
     state.onPenDown = onPenDown
     state.ids = ids
+    state.alpha = alpha
+    state.onEraseHover = onEraseHover
     val selectedIds = remember(selection?.ids) { selection?.ids?.toHashSet().orEmpty() }
     // Reused by every frame of a lasso or a drag, rather than allocated per draw.
     val lassoPath = remember { Path() }
@@ -80,7 +85,7 @@ actual fun InkLayer(
 
     Box(if (penEnabled) modifier.penInput(state, hostView) else modifier) {
         Canvas(Modifier.fillMaxSize()) {
-            drawIntoCanvas { painter.draw(it.nativeCanvas, placements, strokes, selection, selectedIds) }
+            if (strokesShown) drawIntoCanvas { painter.draw(it.nativeCanvas, placements, strokes, selection, selectedIds, alpha) }
             // Until then the low-latency view shows the wet stroke as drawn, untrimmed and uncut. It goes once all its
             // parts are drawn here, so a part trimmed off every Page disappears only then.
             val drawnNow = state.handedOver.filterValues { parts -> parts.all { it in ids } }.keys

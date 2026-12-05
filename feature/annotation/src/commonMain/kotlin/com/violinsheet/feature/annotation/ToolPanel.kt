@@ -57,8 +57,8 @@ internal fun ToolPanel(panel: ToolPanelState, content: @Composable (Panel) -> Un
                 home = PanelHome(it.positionInRoot().x, it.size.width.toFloat(), it.findRootCoordinates().size.width.toFloat())
             }
             .offset {
-                val anchor = panel.anchor
-                val shift = if (open == Panel.TextSize && anchor != null) home.shiftTo(anchor.x) else 0f
+                val bar = panel.bar
+                val shift = if (bar == null) 0f else home.shiftTo(panel.anchors[open], bar.left, bar.right)
                 IntOffset(shift.roundToInt(), 0)
             }
             .onGloballyPositioned { panel.bounds = it.boundsInRoot() },
@@ -70,7 +70,14 @@ internal fun ToolPanel(panel: ToolPanelState, content: @Composable (Panel) -> Un
 }
 
 internal data class PanelHome(val left: Float = 0f, val width: Float = 0f, val rootWidth: Float = 0f) {
-    fun shiftTo(centreX: Float): Float = (centreX - width / 2).coerceIn(0f, maxOf(0f, rootWidth - width)) - left
+    fun shiftTo(centreX: Float?, barLeft: Float, barRight: Float): Float {
+        if (barRight <= barLeft) return 0f
+        val target = when {
+            width > barRight - barLeft -> (barLeft + barRight - width) / 2
+            else -> ((centreX ?: (left + width / 2)) - width / 2).coerceIn(barLeft, barRight - width)
+        }
+        return target - left
+    }
 }
 
 @Composable
@@ -90,7 +97,7 @@ internal fun InkPanel(
         }
         is Panel.EditPreset -> PresetPanel(panel, open.index, tool, tools, onTools, onToolsLive)
         Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale -> Unit // The Symbol tool's; switching tool closes the panel.
-        Panel.TextSize, Panel.Link -> Unit
+        Panel.TextSize, Panel.Link, Panel.Layers -> Unit
     }
 }
 
