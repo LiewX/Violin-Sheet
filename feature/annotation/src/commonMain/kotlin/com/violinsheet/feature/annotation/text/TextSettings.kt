@@ -2,6 +2,7 @@ package com.violinsheet.feature.annotation.text
 
 import com.violinsheet.core.data.settings.ChoiceSetting
 import com.violinsheet.core.data.settings.ChoiceSetting.Choice
+import com.violinsheet.core.data.settings.ToggleSetting
 
 object TextSettings {
     const val ITALIC = "italic"
@@ -15,5 +16,12 @@ object TextSettings {
         default = ITALIC,
     )
 
-    val all = listOf(defaultFont)
+    val askBeforeOpening = ToggleSetting(
+        key = "text.askBeforeOpeningLink",
+        group = "Links",
+        title = "Ask before opening Links",
+        default = true,
+    )
+
+    val all = listOf(defaultFont, askBeforeOpening)
 }

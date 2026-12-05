@@ -74,6 +74,7 @@ fun SheetScreen(
     toolbarHeight: Int? = 0,
     onFingerTap: (atEdge: Boolean, position: Offset) -> Boolean = { _, _ -> false },
     onFingerNavigate: () -> Unit = {},
+    onFingerPan: () -> Unit = {},
     keepVisible: Pair<Int, Rect>? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -146,6 +147,8 @@ fun SheetScreen(
             override fun tapped(atEdge: Boolean, position: Offset) = onFingerTap(atEdge, position)
 
             override fun navigated() = onFingerNavigate()
+
+            override fun panned() = onFingerPan()
 
             override fun turn(direction: Int) {
                 viewModel.turn(direction, spread)

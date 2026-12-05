@@ -57,6 +57,7 @@ internal data class TextSlotState(
     val ringed: Int? = null,
     val palette: List<Int> = emptyList(),
     val hasSelection: Boolean = false,
+    val link: String? = null,
 )
 
 internal fun TextModeState.slotState(): Flow<TextSlotState> =
@@ -68,11 +69,12 @@ internal fun TextModeState.slotState(): Flow<TextSlotState> =
             ringed = style.ringedColour(),
             palette = palette.palette,
             hasSelection = selected != null,
+            link = target?.link,
         )
     }.distinctUntilChanged()
 
 @Composable
-internal fun TextSlot(state: TextSlotState, style: TextStyle, panel: ToolPanelState, onDelete: () -> Unit) {
+internal fun TextSlot(state: TextSlotState, style: TextStyle, panel: ToolPanelState, onLink: () -> Unit, onDelete: () -> Unit) {
     FontSwitch(state.italic, style::setItalic)
     ToolbarDivider()
     PaletteSwatches(
@@ -90,7 +92,7 @@ internal fun TextSlot(state: TextSlotState, style: TextStyle, panel: ToolPanelSt
         }
     }
     ToolbarDivider()
-    IconButton(onClick = {}, enabled = false, modifier = Modifier.size(CHOICE_SIZE)) {
+    IconButton(onClick = onLink, enabled = state.hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {
         Icon(LinkIcon, contentDescription = "Link")
     }
     IconButton(onClick = onDelete, enabled = state.hasSelection, modifier = Modifier.size(CHOICE_SIZE)) {

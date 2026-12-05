@@ -126,7 +126,7 @@ internal fun TextEditor(
                         val placeable = measurable.measure(constraints)
                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                     },
-                textStyle = layouts.style(box.italic, box.size).copy(color = Color.Transparent),
+                textStyle = layouts.style(box.italic, box.size, box.link != null).copy(color = Color.Transparent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
                 cursorBrush = SolidColor(Color(box.colour)),
                 onTextLayout = { layout = it },

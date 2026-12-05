@@ -33,7 +33,10 @@ import com.violinsheet.feature.annotation.closesToolPanel
 import com.violinsheet.feature.annotation.text.endTyping
 import com.violinsheet.feature.annotation.text.isTyping
 import com.violinsheet.feature.annotation.text.typedLine
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import com.violinsheet.feature.annotation.Panel
 import androidx.compose.ui.Modifier
 import com.violinsheet.feature.viewer.SheetListScreen
 import com.violinsheet.feature.viewer.SheetListViewModel
@@ -97,6 +100,9 @@ class MainActivity : ComponentActivity() {
                         }
                         val panel = remember { ToolPanelState() }
                         BackHandler(enabled = isTyping(annotations)) { annotations.endTyping() }
+                        BackHandler(enabled = panel.open == Panel.Link) { panel.close() }
+                        val orientation = LocalConfiguration.current.orientation
+                        LaunchedEffect(orientation) { annotations.dismissLink() }
                         SheetScreen(
                             viewModel,
                             sheetName = sheetName,
@@ -105,10 +111,15 @@ class MainActivity : ComponentActivity() {
                             toolbarHeight = barHeight,
                             // A middle tap with the panel open only closes it; the selection stays (SPECS: The panel).
                             onFingerTap = { atEdge, position ->
-                                panel.fingerTapped(atEdge, annotations.isTyping) ||
+                                val onLink = annotations.linkAt(position) != null
+                                panel.fingerTapped(atEdge, annotations.isTyping, onLink) ||
                                     annotations.onFingerTap(atEdge, position)
                             },
-                            onFingerNavigate = { panel.fingerNavigated() },
+                            onFingerNavigate = {
+                                annotations.dismissLink()
+                                panel.fingerNavigated()
+                            },
+                            onFingerPan = { annotations.dismissLink() },
                             keepVisible = typedLine(annotations),
                             modifier = Modifier.closesToolPanel(panel),
                         )

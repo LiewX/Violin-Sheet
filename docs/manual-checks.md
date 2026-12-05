@@ -359,3 +359,9 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] #38: copy a Cover on Test Paper and paste it on another Page: the pasted Cover blends with the paper there, and while it samples (under 1 s) it shows the copied colour.
 - [ ] #38: Copy, then Paste several times on the same Page: each paste steps 12 pt down-right and is selected; one Undo removes only the last.
 - [ ] #38: on target All, a selection holding Ink plus a Symbol, or a Text box, shows Copy greyed and Paste enabled while something is copied.
+- [ ] #20: Text mode: tap a box, tap Link, type a URL: the keyboard comes up, the error shows under the field, Save underlines the box.
+- [ ] #20: With a box open for typing, tap Link: typing ends and the field takes the keyboard.
+- [ ] #20: Tap a Link with Open: the browser opens the page; Back returns to the Sheet.
+- [ ] #20: The bar sits well above the toolbar and reads clearly.
+- [ ] #20: zoomed in, with the Link bar up, a one-finger drag closes the bar.
+- [ ] #20: real pen double-tap to start typing in a linked Text box (injected taps can't do it as a pen does).

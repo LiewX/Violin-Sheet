@@ -139,4 +139,8 @@ backfilled rows were assigned afterwards from the issue's content.
 | #42 | 1 | sonnet | logic/storage | 8 / 0 / 4 / 0 | 120 | 138 | 153 | 1.15 | v10 | install skip, seed_text_box, delete_symbols, side-button runs, enabled_of swatch, speed comparison; Final includes a stop and resume after auto mode denied a script (idea 297) |
 | #38 | 1 | opus | logic/storage | 6 / 2 / 0 / 0 | 104 | 121 | | 1.16 | v10 | one clipboard (Clipboard.kt), Symbol/Cover paste with copied colour |
 | #38 | 2 | opus | logic/storage | 4 / 2 / 4 / 0 | 117 | 152 | 73 (fresh fix-round implementer) | 1.30 | v10 | Cover resampling on paste, Copy rule, tablet scripts covering parts 1–2; +30% scripts, +10k part 1's For later parts |
-| #20 | 1 | sonnet | logic/storage | 6 / 2 / 0 / 0 | 111 | | | | v11 | LinkUrl, TextLinks save/remove, Setting, underline |
+| #20 | 1 | sonnet | logic/storage | 6 / 2 / 0 / 0 | 111 | 54 | | 0.49 | v11 | LinkUrl, TextLinks save/remove, Setting, underline |
+| #20 | 2 | sonnet | UI | 5 / 1 / 1 / 0 | 116 | 97 | | 0.83 | v11 | Link button, LinkPanel; +10k part 1's For later parts |
+| #20 | 3 | sonnet | gestures | 4 / 3 / 0 / 0 | 105 | 64 | | 0.61 | v11 | linkAt, finger-tap routing, prompt state; parts 1–2 items quoted |
+| #20 | 4 | sonnet | gestures | 6 / 2 / 1 / 0 | 105 | 92 | | 0.88 | v11 | Open-site bar, panel + Link tap, stale-Link dismiss; items quoted |
+| #20 | 5 | sonnet | gestures | 3 / 1 / 2 / 2 | 110 | 112 | | 1.02 | v11 | pan + rotation dismiss, Back in the Link field, browser and tool scripts; unknowns: pan path, dumpsys browser |

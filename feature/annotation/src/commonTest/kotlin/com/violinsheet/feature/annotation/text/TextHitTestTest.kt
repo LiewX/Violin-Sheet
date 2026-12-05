@@ -29,6 +29,41 @@ class TextHitTestTest {
         placements: List<PagePlacement> = listOf(left, right),
     ) = textPressAt(at, placements, boxes, selection, typing, reach) { b, _ -> rects.getValue(b.id) }
 
+    private fun linked(id: Long, page: Int = 0, link: String? = "https://a.org") = box(id, page).copy(link = link)
+
+    private fun linkHit(
+        at: Offset,
+        boxes: List<TextBox>,
+        rects: Map<Long, Rect>,
+        typingId: Long? = null,
+    ) = linkAt(at, listOf(left, right), boxes, typingId, reach) { b, _ -> rects.getValue(b.id) }
+
+    @Test fun linkAtFindsALinkedBoxWithinTheTapReach() {
+        val rects = mapOf(1L to Rect(100f, 100f, 200f, 120f))
+        assertEquals(1L, linkHit(Offset(150f, 110f), listOf(linked(1)), rects)?.id)
+        assertEquals(1L, linkHit(Offset(205f, 110f), listOf(linked(1)), rects)?.id)
+        assertNull(linkHit(Offset(212f, 110f), listOf(linked(1)), rects))
+    }
+
+    @Test fun linkAtSkipsTheTypedBoxAndBoxesWithoutALink() {
+        val rects = mapOf(1L to Rect(100f, 100f, 200f, 120f), 2L to Rect(100f, 100f, 200f, 120f))
+        assertNull(linkHit(Offset(150f, 110f), listOf(linked(1)), rects, typingId = 1L))
+        assertNull(linkHit(Offset(150f, 110f), listOf(linked(2, link = null)), rects))
+        assertEquals(1L, linkHit(Offset(150f, 110f), listOf(linked(1), linked(2, link = null)), rects)?.id)
+    }
+
+    @Test fun linkAtTakesTheTopmostLink() {
+        val rects = mapOf(1L to Rect(100f, 100f, 200f, 120f), 2L to Rect(100f, 100f, 200f, 120f))
+        assertEquals(2L, linkHit(Offset(150f, 110f), listOf(linked(1), linked(2)), rects)?.id)
+    }
+
+    @Test fun linkAtOnlyLooksOnThePageUnderThePoint() {
+        val rects = mapOf(1L to Rect(100f, 100f, 200f, 120f))
+        assertNull(linkHit(Offset(750f, 110f), listOf(linked(1)), rects))
+        assertNull(linkHit(Offset(-50f, 110f), listOf(linked(1)), rects))
+        assertEquals(1L, linkHit(Offset(750f, 110f), listOf(linked(1, page = 1)), rects)?.id)
+    }
+
     @Test fun aShortSelectedBoxIsStillDraggedByItsMiddle() {
         val zoomed = PagePlacement(0, pageSize, 2f, Offset.Zero)
         val p = box(1)

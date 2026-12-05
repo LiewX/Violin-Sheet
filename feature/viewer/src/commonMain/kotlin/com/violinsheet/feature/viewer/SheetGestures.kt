@@ -47,6 +47,8 @@ internal interface SheetGestureHandler {
      * before the first [transform] of a pinch past [PinchGate]. A one-finger pan while zoomed doesn't count.
      */
     fun navigated()
+
+    fun panned()
 }
 
 /** Two or more fingers now: their [centroid] and [spread], and the [pan] and [zoom] factor since the last event. */
@@ -107,6 +109,7 @@ internal fun Modifier.sheetGestures(handler: SheetGestureHandler): Modifier {
             var overscroll = Offset.Zero
             var multiTouch = false
             var pinched = false
+            var panReported = false
             val gate = PinchGate(pinchCentreSlop, viewConfiguration.touchSlop)
             while (true) {
                 val event = awaitPointerEvent()
@@ -151,7 +154,13 @@ internal fun Modifier.sheetGestures(handler: SheetGestureHandler): Modifier {
                 } else if (!multiTouch) {
                     val delta = fingers.first().positionChange()
                     drag += delta
-                    if (zoomedAtStart) overscroll += current.pan(delta)
+                    if (zoomedAtStart) {
+                        overscroll += current.pan(delta)
+                        if (!panReported && drag.getDistance() > viewConfiguration.touchSlop) {
+                            panReported = true
+                            current.panned()
+                        }
+                    }
                 }
                 fingers.forEach { it.consume() }
             }

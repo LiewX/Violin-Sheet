@@ -25,7 +25,9 @@ import com.violinsheet.feature.annotation.edit.symbol.SymbolLayer
 import com.violinsheet.feature.annotation.edit.symbol.symbolSpace
 import com.violinsheet.feature.annotation.text.TextLayer
 import com.violinsheet.feature.annotation.text.TextPenLayer
+import com.violinsheet.feature.annotation.text.linkAt
 import com.violinsheet.feature.annotation.text.rememberTextLayouts
+import com.violinsheet.feature.annotation.text.textReach
 import com.violinsheet.feature.annotation.text.typedRect
 
 @Composable
@@ -53,11 +55,18 @@ fun AnnotationOverlay(viewModel: AnnotationViewModel, placements: List<PagePlace
     LaunchedEffect(shownPages) { viewModel.onVisiblePages(shownPages) }
     val textIds by viewModel.text.lasso.ids.collectAsState()
     val currentPlacements by rememberUpdatedState(placements)
+    val currentBoxes by rememberUpdatedState(textBoxes)
+    val currentTypingId by rememberUpdatedState(typing?.draft?.id)
+    val linkReach = LocalDensity.current.textReach()
     SideEffect {
         viewModel.text.lasso.shown = { box -> currentPlacements.firstOrNull { it.pageIndex == box.pageIndex }?.let { textLayouts.typedRect(box, it) } }
+        viewModel.text.links.press = { p -> linkAt(p, currentPlacements, currentBoxes, currentTypingId, linkReach, textLayouts::typedRect) }
     }
     DisposableEffect(viewModel) {
-        onDispose { viewModel.text.lasso.shown = null }
+        onDispose {
+            viewModel.text.lasso.shown = null
+            viewModel.text.links.press = null
+        }
     }
     val misfit = misfitOf(toolState, selection, editSelection, textIds)
     val lassoOnAll = toolState.tool == Tool.Lasso && toolState.target == Target.All

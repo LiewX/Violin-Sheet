@@ -38,6 +38,8 @@ sealed interface Panel {
     data object SymbolScale : Panel
 
     data object TextSize : Panel
+
+    data object Link : Panel
 }
 
 /**
@@ -47,7 +49,7 @@ sealed interface Panel {
 fun InkTools.withColourSaved(tool: Tool, panel: Panel, colour: Int): InkTools = when (panel) {
     is Panel.EditColour -> withColourReplaced(tool, panel.argb, colour)
     Panel.AddColour -> withColourAdded(tool, colour)
-    is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale, Panel.TextSize -> this
+    is Panel.EditPreset, Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale, Panel.TextSize, Panel.Link -> this
 }
 
 /**
@@ -99,8 +101,13 @@ class ToolPanelState {
      * A finger tapped the Sheet (palm rules already applied by the viewer): closes an open panel and returns true, so
      * the tap does nothing else (the selection stays); returns false when no panel was open.
      */
-    fun fingerTapped(atEdge: Boolean = false, typing: Boolean = false): Boolean {
-        if (open == null || (atEdge && !typing)) return false
+    fun fingerTapped(atEdge: Boolean = false, typing: Boolean = false, onLink: Boolean = false): Boolean {
+        if (open == null) return false
+        if (onLink && !typing) {
+            close()
+            return false
+        }
+        if (atEdge && !typing) return false
         close()
         return true
     }

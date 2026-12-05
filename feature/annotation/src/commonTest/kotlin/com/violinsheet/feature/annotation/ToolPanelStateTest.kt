@@ -52,6 +52,26 @@ class ToolPanelStateTest {
     @Test fun edgeTapWhileTypingWithNoPanelIsLeftToTheSheet() =
         assertFalse(ToolPanelState().fingerTapped(atEdge = true, typing = true))
 
+    @Test fun linkTapClosesThePanelAndStillOpensTheLink() {
+        val panel = openPanel()
+        assertFalse(panel.fingerTapped(atEdge = false, typing = false, onLink = true))
+        assertNull(panel.open)
+    }
+
+    @Test fun linkTapAtTheEdgeClosesThePanelAndStillOpensTheLink() {
+        val panel = openPanel()
+        assertFalse(panel.fingerTapped(atEdge = true, typing = false, onLink = true))
+        assertNull(panel.open)
+    }
+
+    @Test fun linkTapWhileTypingOnlyClosesThePanel() {
+        val panel = openPanel()
+        assertTrue(panel.fingerTapped(atEdge = false, typing = true, onLink = true))
+        assertNull(panel.open)
+    }
+
+    @Test fun linkTapWithNoPanelIsLeftToTheSheet() = assertFalse(ToolPanelState().fingerTapped(onLink = true))
+
     @Test fun fingerNavigatingClosesThePanel() {
         val panel = openPanel()
         panel.fingerNavigated()

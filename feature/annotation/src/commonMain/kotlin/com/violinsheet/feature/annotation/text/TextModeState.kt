@@ -51,6 +51,8 @@ internal class TextModeState(
 
     val style = TextStyle(this, settings, colours, staffSpace, scope)
 
+    val links = TextLinks(this, settings, scope)
+
     val busy: Boolean get() = drag != null || style.busy
 
     private val _typing = MutableStateFlow<TextTyping?>(null)

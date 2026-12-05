@@ -90,7 +90,7 @@ internal fun InkPanel(
         }
         is Panel.EditPreset -> PresetPanel(panel, open.index, tool, tools, onTools, onToolsLive)
         Panel.SymbolGroup, Panel.SymbolPalette, Panel.SymbolScale -> Unit // The Symbol tool's; switching tool closes the panel.
-        Panel.TextSize -> Unit
+        Panel.TextSize, Panel.Link -> Unit
     }
 }
 

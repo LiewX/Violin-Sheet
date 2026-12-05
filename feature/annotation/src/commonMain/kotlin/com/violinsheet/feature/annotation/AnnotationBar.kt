@@ -29,6 +29,8 @@ import com.violinsheet.feature.annotation.edit.SymbolGroupPanel
 import com.violinsheet.feature.annotation.edit.SymbolSlot
 import com.violinsheet.feature.annotation.edit.symbol.SymbolScalePanel
 import com.violinsheet.feature.annotation.edit.symbol.ringedColour
+import com.violinsheet.feature.annotation.text.LinkBar
+import com.violinsheet.feature.annotation.text.LinkPanel
 import com.violinsheet.feature.annotation.text.TextSizePanel
 import com.violinsheet.feature.annotation.text.TextSlot
 import com.violinsheet.feature.annotation.text.TextSlotState
@@ -77,6 +79,7 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
     val textSlot by remember(viewModel) { viewModel.text.slotState() }.collectAsState(initial = TextSlotState())
     val scrolls = rememberPaletteScrolls(tools)
     LaunchedEffect(toolState) { panel.close() }
+    LaunchedEffect(toolState.tool) { viewModel.dismissLink() }
     BarLayout(
         toolState,
         viewModel::tapTool,
@@ -84,6 +87,7 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
         panel,
         saveFailed,
         onBarHeight = onBarHeight,
+        linkBar = { LinkBar(viewModel.text.links) },
         panelContent = { open ->
             when (toolState.tool) {
                 Tool.Symbol -> when (open) {
@@ -96,6 +100,7 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
                         viewModel.text.style.saveColour(open, it)
                     }
                     Panel.TextSize -> TextSizePanel(viewModel.text, remember(viewModel) { listOf(viewModel.pageSpaces, viewModel.sheetScale) })
+                    Panel.Link -> LinkPanel(viewModel.text, panel)
                     else -> Unit
                 }
                 else -> InkPanel(open, panel, toolState.tool, tools, viewModel::setTools) { viewModel.setTools(it, save = false) }
@@ -111,7 +116,14 @@ fun AnnotationBar(viewModel: AnnotationViewModel, panel: ToolPanelState, onBarHe
             ) { viewModel.setTools(tools.copy(highlighter = it)) }
             Tool.Symbol -> SymbolSlot(editTools, viewModel::setEditTools, panel, symbolColour.current)
             Tool.Cover -> CoverSlot(hasEditSelection, viewModel::deleteSelection)
-            Tool.Text -> TextSlot(textSlot, viewModel.text.style, panel, viewModel::deleteSelection)
+            Tool.Text -> TextSlot(
+                textSlot, viewModel.text.style, panel,
+                onLink = {
+                    viewModel.text.endTyping()
+                    if (viewModel.text.selectedBox() != null) panel.toggle(Panel.Link)
+                },
+                onDelete = viewModel::deleteSelection,
+            )
             Tool.Eraser -> {
                 TargetControl(toolState.target, viewModel::setTarget)
                 ToolbarDivider()
@@ -145,6 +157,7 @@ internal fun BarLayout(
     saveFailed: Boolean,
     panelContent: @Composable (Panel) -> Unit,
     onBarHeight: (Int) -> Unit = {},
+    linkBar: @Composable () -> Unit = {},
     slot: @Composable () -> Unit,
 ) {
     Column(
@@ -153,6 +166,7 @@ internal fun BarLayout(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolPanel(panel, panelContent)
+        linkBar()
         if (saveFailed) Text("Last change not saved", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
         // Only the bar is measured (not the panel or warning above it), so the Page fits above the bar alone.
         Surface(

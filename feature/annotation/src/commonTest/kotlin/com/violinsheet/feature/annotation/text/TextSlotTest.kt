@@ -65,4 +65,17 @@ class TextSlotTest {
         assertEquals(red, shown.ringed)
         assertTrue(shown.hasSelection)
     }
+
+    @Test fun theLinkFollowsTheSelectedBoxAndIsGoneWithoutSelection() = runTest {
+        val sheet = TextSheet(this)
+        sheet.dao.textBoxRows += sheet.row(sheet.boxA.copy(id = 2L, link = "https://example.com"))
+        val vm = sheet.open()
+        val none = vm.text.slotState().first()
+        assertFalse(none.hasSelection, "Link is off")
+        assertNull(none.link)
+        vm.text.select(2L)
+        assertEquals("https://example.com", vm.text.slotState().first().link)
+        vm.text.links.remove()
+        assertNull(vm.text.slotState().first().link)
+    }
 }

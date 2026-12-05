@@ -46,6 +46,23 @@ internal fun textPressAt(
     return TextPress(page, point, hit?.first?.id, TextGrip.Move, hit?.second)
 }
 
+internal fun linkAt(
+    screenPoint: Offset,
+    placements: List<PagePlacement>,
+    boxes: List<TextBox>,
+    typingId: Long?,
+    reach: TextReach,
+    shown: (TextBox, PagePlacement) -> Rect,
+): TextBox? {
+    val page = placements.firstOrNull { it.holds(screenPoint) } ?: return null
+    val point = page.toPage(screenPoint)
+    val tapReach = page.pagePoints(reach.tap)
+    return boxes
+        .filter { it.pageIndex == page.pageIndex && it.link != null && it.id != typingId }
+        .filter { shown(it, page).inflate(tapReach).contains(point) }
+        .maxByOrNull { it.id }
+}
+
 private fun selectedPress(
     screenPoint: Offset,
     placements: List<PagePlacement>,

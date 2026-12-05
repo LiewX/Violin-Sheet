@@ -1,6 +1,7 @@
 package com.violinsheet.feature.annotation
 
 import androidx.compose.ui.geometry.Offset
+import com.violinsheet.core.data.text.TextBox
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.lifecycle.ViewModel
@@ -234,12 +235,22 @@ class AnnotationViewModel(
 
     fun onFingerTap(atEdge: Boolean = false, position: Offset = Offset.Unspecified): Boolean {
         if (text.typing.value != null) {
-            if (!text.requestCursor(position) && (atEdge || !text.fingerTap(position))) clearSelection()
+            if (text.requestCursor(position)) return true
+            val link = text.links.at(position)
+            if (link != null) {
+                clearSelection()
+                text.links.tapped(link)
+            } else if (atEdge || !text.fingerTap(position)) clearSelection()
             return true
         }
+        if (!gestureRunning) text.links.at(position)?.let { text.links.tapped(it); return true }
         if (!atEdge && !gestureRunning && !text.fingerTap(position)) clearSelection()
         return false
     }
+
+    fun linkAt(position: Offset): TextBox? = if (gestureRunning) null else text.links.at(position)
+
+    fun dismissLink() = text.links.dismiss()
 
     /** One drawn stroke, as [parts]: one per Page it ran over (InkStroke.splitAtPages). One undo step takes them all. */
     fun addStrokes(parts: List<InkStroke>) = inkState.addStrokes(parts)

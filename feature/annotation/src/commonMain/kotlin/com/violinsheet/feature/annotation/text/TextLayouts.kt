@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -30,14 +31,21 @@ private const val AUTOMATIC_WIDTH_SHARE = 0.5f
 internal val textLayoutDensity = Density(LAYOUT_PX_PER_POINT, fontScale = 1f)
 
 internal class TextLayouts(private val measurer: TextMeasurer, private val fontFamily: FontFamily) {
-    private data class Key(val text: String, val italic: Boolean, val size: Float, val width: Float?, val pageWidth: Float)
+    private data class Key(
+        val text: String,
+        val italic: Boolean,
+        val size: Float,
+        val width: Float?,
+        val pageWidth: Float,
+        val underline: Boolean,
+    )
 
     private class Entry(val key: Key, val layout: TextLayoutResult)
 
     private val entries = HashMap<Long, Entry>()
 
     fun layout(box: TextBox, pageWidth: Float): TextLayoutResult {
-        val key = Key(box.text, box.italic, box.size, box.width, pageWidth)
+        val key = Key(box.text, box.italic, box.size, box.width, pageWidth, box.link != null)
         entries[box.id]?.takeIf { it.key == key }?.let { return it.layout }
         return measure(key).also { entries[box.id] = Entry(key, it) }
     }
@@ -45,7 +53,7 @@ internal class TextLayouts(private val measurer: TextMeasurer, private val fontF
     fun measuredSize(layout: TextLayoutResult): Size =
         Size(layout.size.width / LAYOUT_PX_PER_POINT, layout.size.height / LAYOUT_PX_PER_POINT)
 
-    fun style(italic: Boolean, size: Float): TextStyle = TextStyle(
+    fun style(italic: Boolean, size: Float, underline: Boolean = false): TextStyle = TextStyle(
         fontFamily = fontFamily,
         fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
         fontSynthesis = FontSynthesis.None,
@@ -53,6 +61,7 @@ internal class TextLayouts(private val measurer: TextMeasurer, private val fontF
         lineHeight = 1.2.em,
         textAlign = TextAlign.Left,
         textMotion = TextMotion.Animated,
+        textDecoration = if (underline) TextDecoration.Underline else null,
     )
 
     fun constraints(width: Float?, pageWidth: Float): Constraints {
@@ -61,7 +70,7 @@ internal class TextLayouts(private val measurer: TextMeasurer, private val fontF
     }
 
     private fun measure(key: Key): TextLayoutResult = measurer.measure(
-        key.text, style(key.italic, key.size), constraints = constraints(key.width, key.pageWidth),
+        key.text, style(key.italic, key.size, key.underline), constraints = constraints(key.width, key.pageWidth),
         layoutDirection = LayoutDirection.Ltr, density = textLayoutDensity,
     )
 }
