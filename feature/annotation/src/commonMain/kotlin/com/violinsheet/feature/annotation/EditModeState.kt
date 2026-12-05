@@ -178,6 +178,14 @@ internal class EditModeState(
         scales.pagesShown(pages)
     }
 
+    fun copied(): Pair<List<Symbol>, List<Cover>> {
+        val coverIds = editSelection.value?.coverIds.orEmpty().toHashSet()
+        return selecting.selectedSymbols().map(selecting::drawn) to covers.value.filter { it.id in coverIds }
+    }
+
+    fun paste(symbols: List<Symbol>, covers: List<Cover>, pageSize: Size, wrap: (Command) -> Command) =
+        symbolEditing.paste(symbols, covers, pageSize, wrap)
+
     fun deleteSelection() = symbolEditing.deleteSelection()
 
     fun clearSelection() = symbolEditing.clearSelection()

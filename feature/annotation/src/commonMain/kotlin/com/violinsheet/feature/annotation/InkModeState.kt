@@ -33,12 +33,9 @@ internal class InkModeState(
     val lasso = LassoSelection(
         _strokes, history, tools, reselects, { remove, add -> watch(ink.replace(sheetId, remove, add)) },
         { strokes, frame -> swapStrokes(out = strokes, into = emptyList(), frameOnRevert = frame) },
-        newStrokeId, drawnHere, tapCycle,
+        drawnHere, tapCycle,
     )
     val selection: StateFlow<Selection?> = lasso.selection
-
-    /** Something has been copied, so Paste has something to do. */
-    val canPaste: StateFlow<Boolean> = lasso.canPaste
 
     private val inkErasing = InkErasing(_strokes, newStrokeId, drawnHere) { out, into, places, cancelled ->
         val command = swapStrokes(out, into, places)

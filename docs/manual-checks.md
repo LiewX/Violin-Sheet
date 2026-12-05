@@ -355,3 +355,7 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] #37: Lasso on All with a Symbol selected: hold the side button and erase across it and a stroke in one gesture. Both go, the circle shows the whole way, and one Undo restores both.
 - [ ] #37: Lasso on All: start a loop on a Cover just outside a selected Symbol's frame. A dashed loop is drawn (nothing moves), and the Symbol's frame disappears at pen down.
 - [ ] #37: Lasso on All, a Text box alone selected: its frame keeps a small gap around the text, like a Symbol's.
+- [ ] (#38, after part 2) Copy a fingering and a Cover with the Lasso, Paste on the same Page twice and on the facing Page: each copy lands where expected, selected, and one Undo removes each paste.
+- [ ] #38: copy a Cover on Test Paper and paste it on another Page: the pasted Cover blends with the paper there, and while it samples (under 1 s) it shows the copied colour.
+- [ ] #38: Copy, then Paste several times on the same Page: each paste steps 12 pt down-right and is selected; one Undo removes only the last.
+- [ ] #38: on target All, a selection holding Ink plus a Symbol, or a Text box, shows Copy greyed and Paste enabled while something is copied.

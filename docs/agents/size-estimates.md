@@ -136,3 +136,5 @@ backfilled rows were assigned afterwards from the issue's content.
 | #37 | 6 | opus | UI | 4 / 1 / 3 / 0 | 105 | 151 | | 1.44 | v10 | union frame, Text measuring hook, Lasso slot; scripts cover parts 4–6 |
 | #37 | 7 | opus | gestures | 6 / 2 / 2 / 0 | 112 | 201 | 125 (fresh fix-round implementer) | 1.79 | v10 | pure-Edit layer on All, drag-loops rule in EditPress; + group-frame gap rule (GroupFrame, MisfitPen) from part 6's open question |
 | #42 | 1 | sonnet | logic/storage | 8 / 0 / 4 / 0 | 120 | 138 | 153 | 1.15 | v10 | install skip, seed_text_box, delete_symbols, side-button runs, enabled_of swatch, speed comparison; Final includes a stop and resume after auto mode denied a script (idea 297) |
+| #38 | 1 | opus | logic/storage | 6 / 2 / 0 / 0 | 104 | 121 | | 1.16 | v10 | one clipboard (Clipboard.kt), Symbol/Cover paste with copied colour |
+| #38 | 2 | opus | logic/storage | 4 / 2 / 4 / 0 | 117 | 152 | 73 (fresh fix-round implementer) | 1.30 | v10 | Cover resampling on paste, Copy rule, tablet scripts covering parts 1–2; +30% scripts, +10k part 1's For later parts |

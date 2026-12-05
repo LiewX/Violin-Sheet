@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Size
 import com.violinsheet.core.data.symbol.Cover
 import com.violinsheet.core.data.symbol.Symbol
 import com.violinsheet.core.ink.FrameHit
+import com.violinsheet.feature.annotation.Command
 import com.violinsheet.feature.annotation.TapCycle
 import com.violinsheet.feature.annotation.Tool
 import com.violinsheet.feature.annotation.UndoStack
@@ -184,6 +185,12 @@ internal class SymbolEditing(
 
     fun swap(out: List<Symbol>, into: List<Symbol>, outCovers: List<Cover> = emptyList(), intoCovers: List<Cover> = emptyList()) =
         steps.swap(out, into, outCovers, intoCovers)
+
+    fun paste(symbols: List<Symbol>, covers: List<Cover>, pageSize: Size, wrap: (Command) -> Command) {
+        placedHere += symbols.map { it.id }
+        if (covers.isEmpty()) history.perform(wrap(ReplaceSymbols(emptyList(), symbols, this)))
+        else coverEditing.pasted(symbols, covers, pageSize, wrap)
+    }
 
     fun reselect(symbols: List<Symbol>, covers: List<Cover> = emptyList()) = selecting.reselect(symbols, covers)
 

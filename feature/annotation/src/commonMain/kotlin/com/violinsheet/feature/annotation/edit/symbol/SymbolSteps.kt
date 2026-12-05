@@ -46,7 +46,8 @@ internal class SymbolSteps(
     /** Takes [out] out of the list and adds [into], keeping it sorted by id, and saves the change. */
     fun swap(out: List<Symbol>, into: List<Symbol>, outCovers: List<Cover> = emptyList(), intoCovers: List<Cover> = emptyList()) {
         val outIds = out.mapTo(HashSet()) { it.id }
-        symbols.update { list -> (list.filter { it.id !in outIds } + into).sortedBy { it.id } }
+        val gone = outIds + into.map { it.id }
+        symbols.update { list -> (list.filter { it.id !in gone } + into).sortedBy { it.id } }
         coverEditing.swap(outCovers, intoCovers)
         save(outIds.toList(), into, outCovers.map { it.id }, intoCovers)
     }

@@ -29,7 +29,7 @@ internal fun lassoEnabled(
     val fits = misfitOf(state, selection, editSelection, textIds) == null
     return LassoEnabled(
         delete = selection != null || editSelection != null || textIds.isNotEmpty(),
-        copy = fits && selection != null,
+        copy = fits && (selection != null || editSelection != null),
         paste = canPaste,
         recolour = fits && editSelection?.ids?.isNotEmpty() == true,
     )

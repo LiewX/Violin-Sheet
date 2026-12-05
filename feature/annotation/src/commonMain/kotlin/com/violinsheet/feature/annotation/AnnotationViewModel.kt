@@ -77,13 +77,15 @@ class AnnotationViewModel(
     val strokes: StateFlow<List<InkStroke>> = inkState.strokes
     val selection: StateFlow<Selection?> = inkState.selection
 
-    /** Something has been copied, so Paste has something to do. */
-    val canPaste: StateFlow<Boolean> = inkState.canPaste
-
     private val editState: EditModeState = EditModeState(
         sheetId, symbolRepository, settings, history, toolState, newStrokeId, viewModelScope, ::watch, scaleRepository,
         detectStaffSpace, samplePaper, tapCycle,
     ) { pageIndex, point, reach -> all.tapAt(pageIndex, point, reach, reach, reach) }
+
+    private val clipboard = Clipboard(history, strokes, lasso, editState, newStrokeId)
+
+    /** Something has been copied, so Paste has something to do. */
+    val canPaste: StateFlow<Boolean> = clipboard.canPaste
 
     internal val text = TextModeState(
         sheetId, symbolRepository, history, { toolState.value.tool },
@@ -179,23 +181,25 @@ class AnnotationViewModel(
         lasso.onVisiblePages(pages)
         editState.onVisiblePages(pages)
         text.onVisiblePages(pages.keys)
+        clipboard.onVisiblePages(pages)
     }
 
     /** The pen went down on Page [pageIndex], with any tool: Paste goes there. */
-    fun onPenDown(pageIndex: Int) = lasso.onPenDown(pageIndex)
+    fun onPenDown(pageIndex: Int) = clipboard.onPenDown(pageIndex)
 
     fun copySelection() {
-        if (misfit.current == null) lasso.copySelection()
+        if (misfit.current == null) clipboard.copy()
     }
 
     fun paste() {
         // Like undo: a paste waits for the pen to lift, as an erase or a drag in progress is not in the history yet.
         if (gestureRunning) return
         if (canPaste.value) {
+            lasso.clearSelection()
             editState.clearSelection()
             text.lasso.clear()
         }
-        lasso.paste()
+        clipboard.paste()
     }
 
     override fun lassoDone(pageIndex: Int, pagePoints: List<Offset>) = all.inkLoop(pageIndex, pagePoints)

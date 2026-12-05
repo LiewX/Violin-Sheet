@@ -112,6 +112,18 @@ internal class CoverEditing(
         }
     }
 
+    fun pasted(pastedSymbols: List<Symbol>, pastedCovers: List<Cover>, page: Size, wrap: (Command) -> Command) {
+        placedHere += pastedCovers.map { it.id }
+        symbols.update { list -> (list + pastedSymbols).sortedBy { it.id } }
+        swap(emptyList(), pastedCovers)
+        selecting.selection.value = selecting.selectionWith(pastedSymbols, pastedCovers)
+        waitingSymbols = pastedSymbols.mapTo(HashSet()) { it.id }
+        sampling.sample(pastedCovers, page, { it.colour }) { sampled ->
+            waitingSymbols = emptySet()
+            record(emptyList(), pastedSymbols, emptyList(), sampled, wrap)
+        }
+    }
+
     private fun resized(cover: Cover, page: Size, after: Cover?) {
         val changed = after?.takeIf { it != cover }
         selecting.selection.value = selecting.selectionWith(emptyList(), listOf(changed ?: cover))
@@ -144,12 +156,18 @@ internal class CoverEditing(
         selecting.selection.value = hit?.let { selecting.selectionWith(emptyList(), listOf(it)) }
     }
 
-    private fun record(before: List<Symbol>, after: List<Symbol>, beforeCovers: List<Cover>, sampled: List<Cover>) {
+    private fun record(
+        before: List<Symbol>,
+        after: List<Symbol>,
+        beforeCovers: List<Cover>,
+        sampled: List<Cover>,
+        wrap: (Command) -> Command = { it },
+    ) {
         val shown = selecting.selection.value
         val stillSelected = shown != null &&
             shown.coverIds == sampled.mapTo(HashSet()) { it.id } &&
             shown.ids == after.mapTo(HashSet()) { it.id }
-        history.perform(step(before, after, beforeCovers, sampled))
+        history.perform(wrap(step(before, after, beforeCovers, sampled)))
         selecting.selection.value = if (stillSelected) selecting.selectionWith(after, sampled) else shown
     }
 }
