@@ -143,4 +143,4 @@ backfilled rows were assigned afterwards from the issue's content.
 | #20 | 2 | sonnet | UI | 5 / 1 / 1 / 0 | 116 | 97 | | 0.83 | v11 | Link button, LinkPanel; +10k part 1's For later parts |
 | #20 | 3 | sonnet | gestures | 4 / 3 / 0 / 0 | 105 | 64 | | 0.61 | v11 | linkAt, finger-tap routing, prompt state; parts 1–2 items quoted |
 | #20 | 4 | sonnet | gestures | 6 / 2 / 1 / 0 | 105 | 92 | | 0.88 | v11 | Open-site bar, panel + Link tap, stale-Link dismiss; items quoted |
-| #20 | 5 | sonnet | gestures | 3 / 1 / 2 / 2 | 110 | 112 | | 1.02 | v11 | pan + rotation dismiss, Back in the Link field, browser and tool scripts; unknowns: pan path, dumpsys browser |
+| #20 | 5 | sonnet | gestures | 3 / 1 / 2 / 2 | 110 | 112 | 129 (same implementer) | 1.02 | v11 | pan + rotation dismiss, Back in the Link field, browser and tool scripts; unknowns: pan path, dumpsys browser |
