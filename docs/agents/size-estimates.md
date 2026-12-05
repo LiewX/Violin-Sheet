@@ -144,10 +144,10 @@ backfilled rows were assigned afterwards from the issue's content.
 | #20 | 3 | sonnet | gestures | 4 / 3 / 0 / 0 | 105 | 64 | | 0.61 | v11 | linkAt, finger-tap routing, prompt state; parts 1–2 items quoted |
 | #20 | 4 | sonnet | gestures | 6 / 2 / 1 / 0 | 105 | 92 | | 0.88 | v11 | Open-site bar, panel + Link tap, stale-Link dismiss; items quoted |
 | #20 | 5 | sonnet | gestures | 3 / 1 / 2 / 2 | 110 | 112 | 129 (same implementer) | 1.02 | v11 | pan + rotation dismiss, Back in the Link field, browser and tool scripts; unknowns: pan path, dumpsys browser |
-| #21 | 1 | sonnet | refactor | 2 / 0 / 0 / 0 | 50 | | | | v11 | finger taps out of the ViewModel |
-| #21 | 2 | sonnet | logic/storage | 4 / 1 / 1 / 0 | 87 | | | | v11 | Sheet.hiddenLayers, DB v11 |
-| #21 | 3 | sonnet | logic/storage | 7 / 2 / 1 / 0 | 104 | | | | v11 | layer state model, target rule, Link filter |
-| #21 | 4 | sonnet | UI | 8 / 0 / 2 / 0 | 109 | | | | v11 | drawing: Ink/Edit/Text alpha, out of view, Link bar close |
-| #21 | 5 | sonnet | gestures | 7 / 1 / 1 / 1 | 118 | | | | v11 | side button while hovering; unknown: injected hover with the button |
-| #21 | 6 | sonnet | UI | 4 / 2 / 2 / 0 | 115 | | | | v11 | Layers panel, dot, see-through message |
-| #21 | 7 | sonnet | UI | 6 / 2 / 2 / 0 | 113 | | | | v11 | every toolbar panel above its button |
+| #21 | 1 | sonnet | refactor | 2 / 0 / 0 / 0 | 50 | 29 | | 0.58 | v11 | finger taps out of the ViewModel |
+| #21 | 2 | sonnet | logic/storage | 4 / 1 / 1 / 0 | 87 | 42 | 59 (install after the storage review) | 0.48 | v11 | Sheet.hiddenLayers, DB v11 |
+| #21 | 3 | sonnet | logic/storage | 7 / 2 / 1 / 0 | 104 | 138 | 145 (VM block moved out) | 1.33 | v11 | layer state model, target rule, Link filter |
+| #21 | 4 | sonnet | UI | 8 / 0 / 2 / 0 | 109 | 142 | | 1.30 | v11 | drawing: Ink/Edit/Text alpha, out of view, Link bar close |
+| #21 | 5 | sonnet | gestures | 7 / 1 / 1 / 1 | 118 | 70 | | 0.59 | v11 | side button while hovering; unknown: injected hover with the button |
+| #21 | 6 | sonnet | UI | 4 / 2 / 2 / 0 | 115 | 121 | 130 (Target-tap close) | 1.05 | v11 | Layers panel, dot, see-through message |
+| #21 | 7 | sonnet | UI | 6 / 2 / 2 / 0 | 113 | 171 | | 1.51 | v11 | every toolbar panel above its button; includes a mid-issue change (bar-width clamp), a pause and 5 failing portrait runs (a Link tap adb couldn't land) |
