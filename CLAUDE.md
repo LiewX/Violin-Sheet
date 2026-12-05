@@ -65,7 +65,7 @@ Cross-platform violin sheet music app. V1.0 ships on **Samsung Galaxy Tab S9+ (A
 - `androidApp/` is the Android shell (Application, MainActivity, manifest, wiring) and holds no feature logic.
 - `iosApp/` will be the Xcode project (after V1.0).
 - `feature/settings/` controls (colour picker, step slider) are shared with the toolbars.
-- `handoffs/` holds the orchestrator ↔ implementer plan and report files; it is git-ignored and deleted after each push.
+- `handoffs/` holds the orchestrator ↔ implementer plan and report files; it is git-ignored, and an issue's files in it are deleted after its push (the resume file and the next issue's design stay).
 - Inside a module: `src/{commonMain,androidMain,iosMain,commonTest}/kotlin/com/violinsheet/<module>/`, where the package matches the Gradle path (`:core:data` → `com.violinsheet.core.data`).
 - One main class per file, named after it. A platform file that is the counterpart of a common file of the same name takes a `.android.kt`/`.ios.kt` suffix (`AppDatabase.android.kt` builds the `AppDatabase` from `AppDatabase.kt`).
 - Keep packages flat until a module has around ten files, then split by feature area (`viewer/home`, `viewer/page`), not by layer.
