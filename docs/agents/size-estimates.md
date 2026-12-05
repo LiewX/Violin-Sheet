@@ -151,3 +151,5 @@ backfilled rows were assigned afterwards from the issue's content.
 | #21 | 5 | sonnet | gestures | 7 / 1 / 1 / 1 | 118 | 70 | | 0.59 | v11 | side button while hovering; unknown: injected hover with the button |
 | #21 | 6 | sonnet | UI | 4 / 2 / 2 / 0 | 115 | 121 | 130 (Target-tap close) | 1.05 | v11 | Layers panel, dot, see-through message |
 | #21 | 7 | sonnet | UI | 6 / 2 / 2 / 0 | 113 | 171 | | 1.51 | v11 | every toolbar panel above its button; includes a mid-issue change (bar-width clamp), a pause and 5 failing portrait runs (a Link tap adb couldn't land) |
+| #53 | 1 | opus | UI | 8 / 0 / 0 / 0 | 101 | | | | v11 | dev package `com.violinsheet.debug`, version 1.0.0, helper package names; no tablet |
+| #53 | 2 | opus | UI | 5 / 0 / 0 / 2 | 114 | | | | v11 | R8, rotated signing scripts; unknowns: R8 rules, apksigner rotation from Git Bash; +10k part 1 |

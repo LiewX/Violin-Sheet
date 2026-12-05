@@ -7,6 +7,8 @@ description: How to check the app on the Galaxy Tab S9+ over adb from Git Bash. 
 
 The tablet holds the user's own data (Sheets, Ink). The test Sheets are "Test Etude" (1 Page), "Test Spread" (4 blank staff Pages; a landscape spread shows Pages 1–2 with no gap between them), "Test Music" (a short public-domain part with real printed staves, for size checks and staff detection), and "Test Paper" (a scan on off-white paper, for Cover colour sampling checks, where Test Music's pure white paper can't tell a sampled colour from the fallback): draw and place only there, always restore them (0 strokes, their starting Symbols, 0 Covers), and leave them otherwise as found. Every other Sheet is the user's (today "Scales", which may only be viewed, and "Adagio v2", the user's manual-test Sheet, never opened); new ones the user imports are the user's too. No helper call names a user Sheet, not even one read from the database to prove a refusal: a refusal is proved with a name that matches no Sheet and the device test's own check against its test-Sheet list (auto mode denies such a script, workflow idea 297). Name Sheets by name, never by number, in scripts, plans, reports and to the user: a script resolves each test Sheet with `sheet_id "<name>"` at its start and stops if one is missing or doubled (a re-imported Sheet gets a new id). The rules in `CLAUDE.md` → Build & run apply (never `connectedAndroidTest`; no `pm clear` or uninstall; never change an installed database version).
 
+Checks run against the dev copy `com.violinsheet.debug`; the user's copy `com.violinsheet` is never launched, read, installed over or cleared by a check.
+
 ## Helpers
 
 `source scripts/device.sh` takes the tablet lock `handoffs/.device-lock` (a `mkdir`; it stops with "another script runs, or one was killed: stop and report" when the lock is already there) and removes it when the shell exits, so every shell that sources it, the orchestrator's included, runs alone (a child `bash` or a re-source inherits the lock through `DEVICE_LOCK_OWNER`). The lock, the single `EXIT` trap and `begin_check` live in `scripts/device-run.sh`, which device.sh sources first: scripts set no `EXIT` trap of their own and add exit work with `on_exit '<command>'` (run in reverse order; `$DEVICE_EXIT_CODE` holds the exit code). It gives (the Sheet helpers `ids_same`, `sheet_id`, `guard_*`, `delete_strokes`, `delete_covers`, `clear_staff_spaces` and the test-Sheet name list live in `scripts/device-sheets.sh`, which device.sh sources):
@@ -120,8 +122,8 @@ Implementers check with text: `db` rows, the `ui` dump, and `pixels` for colours
 
 ## Raw commands (debug build)
 
-- Launch: `adb shell am start -n com.violinsheet/com.violinsheet.android.MainActivity`
+- Launch: `adb shell am start -n com.violinsheet.debug/com.violinsheet.android.MainActivity`
 - Screenshot: `adb exec-out screencap -p > shot.png`
 - Crashes: `adb logcat -d -b crash`
-- Database: copy `violinsheet.db`, `-wal` and `-shm` with `adb exec-out run-as com.violinsheet cat databases/<file>` and open them with Python's `sqlite3`.
+- Database: copy `violinsheet.db`, `-wal` and `-shm` with `adb exec-out run-as com.violinsheet.debug cat databases/<file>` and open them with Python's `sqlite3`.
 - From Git Bash, prefix adb with `MSYS_NO_PATHCONV=1` (device.sh does), or `/sdcard/...` becomes `C:/Program Files/Git/sdcard/...`. Pass local files as Windows paths (`C:/...`).

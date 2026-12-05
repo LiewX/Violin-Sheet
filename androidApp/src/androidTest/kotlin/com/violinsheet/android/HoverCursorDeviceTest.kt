@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
  * The size cursor under a hovering pen (adb can't hover, so this injects stylus hover events). For each case it takes a
  * screenshot and measures the circle as the pixels that differ from a screenshot taken with the pen away: the radius
  * (distance of the farthest differing pixel from the tip) and the count. Results and the screenshots go to the app's
- * external files dir (`/sdcard/Android/data/com.violinsheet/files/hover/`); pull them with adb. Draws nothing.
+ * external files dir (`/sdcard/Android/data/com.violinsheet.debug/files/hover/`); pull them with adb. Draws nothing.
  * Arguments: `sheet` (default "Test Etude"). Run with `source scripts/device.sh; device_test HoverCursorDeviceTest`.
  */
 @RunWith(AndroidJUnit4::class)

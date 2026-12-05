@@ -372,3 +372,9 @@ Checks where a finger touches while the pen is down or hovering are left out: fi
 - [ ] #21: Layers panel: tap Layers, flip each switch; the panel stays open, the dot appears while any is off, and the message pill looks right (dark pill, eye-off icon, "Toggle back") above the Link bar.
 - [ ] #21: Portrait: select a Text box, scroll the slot to Link and tap it with the pen: the Link field opens above the keyboard, centred on the toolbar (the scripted tap never opened it in portrait).
 - [ ] #21: Near either end of the toolbar, a panel lines up with that end of the bar (Layers at the right end).
+
+## Release (#53)
+
+- [ ] After #55 installs the dev copy: the launcher shows two icons, "Violin Sheet" and "Violin Sheet (dev)", and opening "Violin Sheet" still shows your own Sheets and Ink.
+- [ ] Run `bash scripts/make-release-key.sh <folder outside the repo and OneDrive>` in your own Git Bash terminal; the password prompt shows no characters; back up the folder and `~/.android/debug.keystore`.
+- [ ] Add the printed lines (with the password) to `~/.gradle/gradle.properties`, run `bash scripts/sign-release.sh`, and check it prints "Signed APK: ...".

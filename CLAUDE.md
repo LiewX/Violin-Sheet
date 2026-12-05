@@ -37,13 +37,17 @@ Cross-platform violin sheet music app. V1.0 ships on **Samsung Galaxy Tab S9+ (A
 | Check after each edit | `./gradlew :core:data:testDebugUnitTest :androidApp:assembleDebug` | ~15 s warm |
 | Before committing | `./gradlew build` (all tests, lint, release variants) | ~5–7 min |
 | Install on the tablet | `./gradlew :androidApp:installDebug` | ~15 s |
+| Release APK (R8, signed with the rotated release key) | `bash scripts/sign-release.sh` | ~2 min |
 
+- **Release key:** created once by the user with `bash scripts/make-release-key.sh <folder outside the repo>` (ADR 0004).
+- **Dev copy:** `installDebug` installs the dev copy `com.violinsheet.debug` ("Violin Sheet (dev)"), which tablet checks use; it sits beside the user's copy `com.violinsheet`.
 - **Edits and new files:** new files with the Write tool, small changes with the Edit tool. An edit script, only for a mechanical change across many files, is written with the Write tool into the scratchpad (never the repo, so the tree stays clean), then run with `python -I <file>`; it must pass `newline="\n"` to `write_text`/`open` (Windows Python otherwise writes CRLF; Git Bash can't source a CRLF `device.sh`). A project hook (`.claude/hooks/block_inline_edits.py`) blocks inline edits for every agent: `python -c` that writes, Python heredocs, heredocs into files and `sed -i`. These silently miss (no match, CRLF), repeat when run twice, and mangle `\` and `$` through several quoting layers. The Edit tool fails loudly on a missing or ambiguous match instead. Read-only heredocs (commit messages, `gh` bodies) stay allowed. Long multi-line heredocs passed to the Bash tool fail to parse (`unexpected EOF while looking for matching '`), and then nothing runs.
 - **Read build output** with `--console=plain 2>&1 | grep -vE "^> Task|^\[=|^$"`. It drops the task lines but keeps every warning and error. Don't pipe Gradle into `head`, which cuts off the error. If a build fails with "The process cannot access the file because it is being used by another process" (a daemon holds a jar), run `./gradlew --stop` and rebuild. After moving or deleting a `composeResources` file, run `./gradlew :<module>:clean`: an incremental build keeps the old copy in the APK.
 - **Tests:** `advanceUntilIdle()` skips coroutines in `backgroundScope`; when a writer runs there, use `advanceTimeBy` + `runCurrent` (the `settle()` helper in `AnnotationViewModelTest`).
 - **Hook tests:** write the event JSON with the Write tool into the scratchpad and redirect it to the hook's stdin; a `printf` JSON in Git Bash comes out malformed.
 - **Tablet checks:** load the `device-check` skill (helpers in `scripts/device.sh`, pen strokes, screenshots, traps). `adb` lives at `$ANDROID_HOME/platform-tools/adb.exe`.
 - **The tablet holds the user's own data** (Sheets, Ink). Never run `connectedAndroidTest` (it uninstalls the app). Never `pm clear` or uninstall the app: subagents never, the orchestrator only after asking the user. Never change a database version that has already been installed on the tablet, even before it is committed: add the next version with a migration instead.
+- **The user's copy** `com.violinsheet` is never installed over, cleared or uninstalled by any agent; tablet checks run against the dev copy `com.violinsheet.debug`.
 - **Versions** live only in `gradle/libs.versions.toml`. Its header lists which versions must move together.
 
 ## Architecture

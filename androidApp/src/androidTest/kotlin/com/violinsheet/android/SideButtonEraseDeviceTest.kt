@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
  * in screen pixels; `target` (All, Symbols or Ink, set with the Eraser); `undoAfterMs` to tap Undo that long after the
  * erase; `tool` (default Pen; any other tool skips the second swipe); `selectX`, `selectY` (default `eraseFromY`) to
  * pen-tap there after the tool is chosen; `hover` true to measure the size circle into
- * `/sdcard/Android/data/com.violinsheet/files/side-button/results.txt`.
+ * `/sdcard/Android/data/com.violinsheet.debug/files/side-button/results.txt`.
  * `runs` replaces tool, target and the swipe with several runs in one launch: `tool/target/fromX,fromY,toX,toY`
  * joined by `+` (no spaces, no `;`: adb shell splits there; target `-` leaves the Eraser alone), e.g.
  * `Symbol/All/1000,500,1100,500+Cover/All/900,600,1000,600`.

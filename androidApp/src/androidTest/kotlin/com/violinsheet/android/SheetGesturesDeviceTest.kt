@@ -54,7 +54,7 @@ class SheetGesturesDeviceTest {
         page(1).pinchOpen(0.7f)
         // The Page's label carries the zoom level ("Page 1 of 5, zoomed 250%").
         assertNotNull("pinch didn't zoom", device.wait(Until.findObject(By.descContains("zoomed")), 2_000))
-        // For checking by eye that the zoomed view turns sharp: adb pull /sdcard/Android/data/com.violinsheet/files/zoomed.png
+        // For checking by eye that the zoomed view turns sharp: adb pull /sdcard/Android/data/com.violinsheet.debug/files/zoomed.png
         Thread.sleep(1_000)
         device.takeScreenshot(File(instrumentation.targetContext.getExternalFilesDir(null), "zoomed.png"))
 

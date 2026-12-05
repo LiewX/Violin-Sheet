@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
  * app's own process, so no root. Arguments: `keys`, comma-separated Setting keys to delete (they read their defaults
  * again); `put`, `key=value` pairs joined by `~` to store (values may hold commas). Run with
  * `adb shell am instrument -w -e class com.violinsheet.android.RestoreSettingsDeviceTest -e keys a,b -e put a=1~b=2
- * com.violinsheet.test/androidx.test.runner.AndroidJUnitRunner` after the test APK is installed.
+ * com.violinsheet.debug.test/androidx.test.runner.AndroidJUnitRunner` after the test APK is installed.
  */
 @RunWith(AndroidJUnit4::class)
 class RestoreSettingsDeviceTest {

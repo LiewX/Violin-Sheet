@@ -3,7 +3,8 @@
 
 export MSYS_NO_PATHCONV=1 # Git Bash would otherwise rewrite device paths like /sdcard
 ADB="${ANDROID_HOME:-$HOME/scoop/apps/android-clt/current}/platform-tools/adb.exe"
-APP=com.violinsheet
+APP=com.violinsheet.debug
+KT_PKG=com.violinsheet.android
 
 export UI_CACHE="${UI_CACHE:-${TMPDIR:-/tmp}/violinsheet-ui-$$.xml}"
 rm -f "$UI_CACHE"
@@ -69,7 +70,7 @@ launch() {
     dim # stay awake on AC/USB power while testing, dimmed
     adb shell am force-stop $APP
     adb logcat -c
-    adb shell am start -W -n $APP/$APP.android.MainActivity >/dev/null
+    adb shell am start -W -n $APP/$KT_PKG.MainActivity >/dev/null
     sleep 2
     testing_label true
 }
@@ -175,7 +176,7 @@ restore_settings() {
     keys=$(db_col "select key from SettingValue" | paste -sd,)
     put=$(paste -sd'~' "$1")
     install_if_changed test || { echo "restore_settings: install failed" >&2; return 1; }
-    out=$(adb shell "am instrument -w -e class $APP.android.RestoreSettingsDeviceTest -e keys '$keys' -e put '$put' $APP.test/androidx.test.runner.AndroidJUnitRunner")
+    out=$(adb shell "am instrument -w -e class $KT_PKG.RestoreSettingsDeviceTest -e keys '$keys' -e put '$put' $APP.test/androidx.test.runner.AndroidJUnitRunner")
     echo "$out" | tail -3
     echo "$out" | grep -q '^OK (' || { echo "restore_settings: instrumentation failed" >&2; return 1; }
     launch; sleep 2
@@ -214,7 +215,7 @@ device_test() {
     # and stop as soon as the test ends, so a late "on" can't land after the script's `finish`.
     (for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 1; testing_label true; done) &
     local resend=$!
-    adb shell am instrument -w -e class "$APP.android.$1" "${@:2}" "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tail -15
+    adb shell am instrument -w -e class "$KT_PKG.$1" "${@:2}" "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tail -15
     kill "$resend" 2>/dev/null; wait "$resend" 2>/dev/null
     return 0
 }
