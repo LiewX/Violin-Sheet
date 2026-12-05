@@ -58,7 +58,7 @@ internal fun ToolPanel(panel: ToolPanelState, content: @Composable (Panel) -> Un
             }
             .offset {
                 val bar = panel.bar
-                val shift = if (bar == null) 0f else home.shiftTo(panel.anchors[open], bar.left, bar.right)
+                val shift = if (bar == null) 0f else home.shiftTo(panel.frozenAnchor, bar.left, bar.right)
                 IntOffset(shift.roundToInt(), 0)
             }
             .onGloballyPositioned { panel.bounds = it.boundsInRoot() },

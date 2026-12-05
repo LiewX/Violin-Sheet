@@ -73,8 +73,30 @@ class ToolPanelState {
     internal var bounds: Rect? = null
     internal var origin = Offset.Zero
 
-    internal var bar by mutableStateOf<Rect?>(null)
+    private var barRect by mutableStateOf<Rect?>(null)
+    internal var bar: Rect?
+        get() = barRect
+        set(value) {
+            if (value == barRect) return
+            barRect = value
+            val shown = open
+            if (shown != null) {
+                frozenAnchor = anchors[shown]
+                retaking = true
+            }
+        }
     internal val anchors = mutableStateMapOf<Panel, Float>()
+
+    internal var frozenAnchor by mutableStateOf<Float?>(null)
+        private set
+    private var retaking = false
+
+    internal fun anchorMoved(panel: Panel, centreX: Float) {
+        if (retaking && open == panel) {
+            frozenAnchor = centreX
+            retaking = false
+        }
+    }
 
     /** The panel this gesture's first touch closed: the tap that follows, on what opened it, must not reopen it. */
     private var dismissed: Panel? = null
@@ -88,6 +110,8 @@ class ToolPanelState {
             close()
         } else {
             draft = colour
+            frozenAnchor = anchors[panel]
+            retaking = false
             open = panel
         }
     }
@@ -142,7 +166,9 @@ class ToolPanelState {
 }
 
 internal fun Modifier.anchorsPanel(panel: ToolPanelState, opens: Panel): Modifier = onGloballyPositioned {
-    panel.anchors[opens] = it.positionInRoot().x + it.size.width / 2f
+    val centre = it.positionInRoot().x + it.size.width / 2f
+    panel.anchors[opens] = centre
+    panel.anchorMoved(opens, centre)
 }
 
 /**

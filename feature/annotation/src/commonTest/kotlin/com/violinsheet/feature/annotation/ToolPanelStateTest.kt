@@ -43,6 +43,41 @@ class ToolPanelStateTest {
         assertNull(panel.open)
     }
 
+    @Test fun anchorTakenAtOpenStaysWhileTheButtonMoves() {
+        val state = ToolPanelState()
+        state.anchors[Panel.SymbolScale] = 100f
+        state.toggle(Panel.SymbolScale)
+        state.anchors[Panel.SymbolScale] = 40f
+        state.anchorMoved(Panel.SymbolScale, 40f)
+        assertEquals(100f, state.frozenAnchor)
+        state.close()
+        state.toggle(Panel.SymbolScale)
+        assertEquals(40f, state.frozenAnchor)
+    }
+
+    @Test fun followKeepsTheAnchor() {
+        val state = ToolPanelState()
+        state.anchors[Panel.EditPreset(0)] = 100f
+        state.toggle(Panel.EditPreset(0))
+        state.anchors[Panel.EditPreset(1)] = 300f
+        state.follow(Panel.EditPreset(1))
+        assertEquals(100f, state.frozenAnchor)
+    }
+
+    @Test fun barChangeWhileOpenRetakesTheAnchor() {
+        val state = ToolPanelState()
+        state.bar = Rect(0f, 0f, 500f, 50f)
+        state.anchors[Panel.SymbolScale] = 100f
+        state.toggle(Panel.SymbolScale)
+        state.anchors[Panel.SymbolScale] = 70f
+        state.bar = Rect(0f, 0f, 800f, 50f)
+        assertEquals(70f, state.frozenAnchor)
+        state.anchorMoved(Panel.SymbolScale, 90f)
+        assertEquals(90f, state.frozenAnchor)
+        state.anchorMoved(Panel.SymbolScale, 20f)
+        assertEquals(90f, state.frozenAnchor)
+    }
+
     @Test fun fingerTapWithNoPanelOpenIsLeftToTheSheet() = assertFalse(ToolPanelState().fingerTapped())
 
     @Test fun edgeTapNotTypingIsLeftToTheTurnWithThePanelOpen() {

@@ -32,6 +32,7 @@ import com.violinsheet.feature.annotation.CaretIcon
 import com.violinsheet.feature.annotation.DISABLED_ALPHA
 import com.violinsheet.feature.annotation.DeleteIcon
 import com.violinsheet.feature.annotation.ColourDot
+import com.violinsheet.feature.annotation.LocalSlotFullWidth
 import com.violinsheet.feature.annotation.Panel
 import com.violinsheet.feature.annotation.SWATCH_GAP
 import com.violinsheet.feature.annotation.ToolPanelState
@@ -78,7 +79,8 @@ internal fun SymbolSlot(tools: EditTools, onTools: (EditTools) -> Unit, panel: T
         Icon(CaretIcon, contentDescription = null, modifier = Modifier.size(16.dp))
     }
     ToolbarDivider()
-    Row(Modifier.width(SYMBOLS_WIDTH), horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP)) {
+    val symbolsWidth = if (LocalSlotFullWidth.current) Modifier.width(SYMBOLS_WIDTH) else Modifier
+    Row(symbolsWidth, horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP)) {
         tools.group.kinds.forEach { kind ->
             Choice(tools.kind == kind, kind.label, { onTools(tools.copy(kind = kind)) }) {
                 when (kind.shape) {

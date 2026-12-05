@@ -113,3 +113,9 @@ The 12 notes that changed behaviour were grilled on 2026-12-05 and are in SPECS;
 - [ ] After #55 installs the dev copy: the launcher shows two icons, "Violin Sheet" and "Violin Sheet (dev)", and opening "Violin Sheet" still shows your own Sheets and Ink.
 - [ ] Run `bash scripts/make-release-key.sh <folder outside the repo and OneDrive>` in your own Git Bash terminal; the password prompt shows no characters; back up the folder and `~/.android/debug.keystore`.
 - [ ] Add the printed lines (with the password) to `~/.gradle/gradle.properties`, run `bash scripts/sign-release.sh`, and check it prints "Signed APK: ...".
+
+## Toolbar (#56)
+
+- [ ] Portrait, Symbol tool, Slur and Hairpin groups: the swatch and AA sit right after the Symbols; changing group moves only those two.
+- [ ] Open a Symbol panel (group, swatch, AA) or the Text Aa panel in portrait, then scroll the slot with a finger: the panel stays put. With the Aa panel open while typing, show/hide the keyboard: the panel stays above Aa.
+- [ ] Eraser and Lasso target badges read clearly on the selected and unselected button, clear of the ring and the icon.
