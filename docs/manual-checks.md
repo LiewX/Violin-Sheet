@@ -16,29 +16,7 @@ The user's notes from the checks of 2026-12-05 that change behaviour; settled in
 - Slurs (#16, direction dot): "For slurs, I would like to change the direction dot to a flip button that requires a tap to change the direction. The direction dot currently is not that intuitive and not obvious to the user that it can be dragged vertically to the other direction."
 - Slurs (#16, Lasso with a short tie selected): "It's hard to drag the slur around", with the Lasso only (fine with the Symbol tool).
 - Lasso (#34): tapping a fingering with the Lasso selects the overlapping slur instead of the fingering. Spec: a still tap selects the topmost item, and a second tap steps to the next.
-
-## Every Symbol stays inside its Page (#33)
-
-- [ ] #33: On Test Etude, place a fingering against the right edge, raise the Symbol scale slider to 200 %: the glyph grows inward and stays whole on the paper; back to 100 % it sits where it was.
-- [ ] #33: At 200 %, tap the grown edge fingering with the pen: the frame is drawn around the glyph as shown (not off the paper), and dragging it moves it from there.
-- [ ] Place a slur with its start right at the top edge of a Page: its arch is fully visible, and the slur sits just below the edge.
-- [ ] Drag a slur's end dot towards the edge while its arch touches the top: the end stops, and doesn't jump or jitter.
-- [ ] Flip a slur that sits near the bottom of a Page (zoomed in, or in portrait): it moves up so its arch stays on the Page, and one Undo puts it back above.
-
-## Hairpins (#17)
-
-- [ ] #17: Crescendo and Decrescendo buttons in the Hairpin group: the Decrescendo icon is the Crescendo icon mirrored and reads as a diminuendo.
-- [ ] #17: A placed crescendo and decrescendo look printed: thin straight lines with round tips, opening as wide as you'd expect for their length; a short one (about 2 staff spaces) is still readable.
-- [ ] #17: Placing a hairpin by a drag shows it growing under the pen. A very short drag beyond the tap slop jumps to 1 staff space long rather than a sliver.
-- [ ] #17: The Symbol scale slider at 200 % makes a hairpin's opening and line thickness grow, while its ends stay where they were placed.
-- [ ] Hairpins: select a hairpin on a real staff and drag its end dot past the start with the S Pen. It flips (crescendo ↔ decrescendo), the open end stays under the dot you hold, it jumps over the 1-staff-space zone, and one Undo restores both the end and the kind.
-- [ ] Hairpins: a selected hairpin shows only two dots on its centre line (no direction dot, no corner handles), and a drag from anywhere inside its frame moves it.
-- [x] #17 (review Spec 1, Q16): answered: a short hairpin's end dots touch the inside of its frame at full size (fixed after #17, checks below).
-- [ ] Select a short crescendo (just over the tap slop): both end dots are full size, apart, touching the inside of the frame; dragging either one moves that end smoothly with no jump.
-- [ ] While a short hairpin's end dot is dragged, the dot may trail the pen (moving at about half its speed) until the hairpin is longer than the frame's minimum side. The end itself follows the pen exactly; this is expected, not a bug.
-- [ ] Zoom in on a short hairpin until it is longer than the frame minimum: the dots sit back at its ends.
-- [ ] Zoom in on a Sheet and pan to the bottom: the Page's bottom strip can be brought above the toolbar; the middle may pass under it.
-- [ ] Open the Layers/tool panel: the Page does not shrink or move.
+- Hairpins (#17, end dot dragged past the start): "Why does the selection box seem to shift in addition to resizing just before flipping the direction? Happens more when I am zoomed out, and doesn't happen if I am fully zoomed in." Cause: a short hairpin's frame is held at the minimum side on screen (`minSidePx`), centred on the hairpin, so it slides at half the pen's speed. Waiting on the user: fine, or change (e.g. anchor the frame to the end not being dragged)?
 
 ## Covers (#18)
 
